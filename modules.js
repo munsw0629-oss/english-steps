@@ -346,7 +346,7 @@ VIEWS.speaking = ([sub = 'repeat']) => {
     body = `<div class="row between"><span class="muted">Phrase ${i + 1} of ${list.length}</span><button class="small ${S.speaking_hide ? 'on' : ''}" data-act="spHide">${S.speaking_hide ? '👁 Show text' : '🙈 Hide text'}</button></div>
       <div class="panel flash" style="min-height:180px"><p class="big">${S.speaking_hide && !SP.heard ? '<span class="muted">Listen, then say what you heard.</span>' : esc(ph)}</p></div>
       <div class="grid2"><button class="primary" data-say="${esc(ph)}">🔊 Listen</button><button data-say="${esc(ph)}" data-slow="1">🐢 Slowly</button>
-      ${canRecognize ? `<button class="${SP.listening ? 'on' : ''}" data-act="spSay" style="grid-column:span 2">${SP.listening ? '<span class="rec">Listening… tap to stop</span>' : '🎤 Say it — check my speech'}</button>` : ''}
+      ${canRecognize ? `<button class="${SP.listening ? 'on' : ''}" data-act="spSay" style="grid-column:span 2">${SP.listening ? '<span class="rec">Listening… tap to stop</span>' : '🎤 Say it — check my speech' + (navigator.onLine ? '' : ' (needs internet)')}</button>` : ''}
       ${canRecord ? `<button data-act="spRec">${SP.rec ? '<span class="rec">Recording… tap to stop</span>' : '⏺ Record myself'}</button><button data-act="spPlay" ${SP.url ? '' : 'disabled'}>▶ My recording</button>` : ''}</div>
       ${SP.heard != null ? `<div class="panel" style="margin-top:14px"><div class="row between"><h2>${SP.score >= 85 ? '🌟 Excellent' : SP.score >= 60 ? '👍 Good try' : '🔁 Try again'}</h2><span class="badge ${SP.score >= 85 ? 'good' : 'warn'}">${SP.score}%</span></div>
         <p class="small muted" style="margin-top:6px">We heard: “${esc(SP.heard || '(nothing)')}”</p><p style="margin-top:8px">${SP.tokens}</p>
@@ -373,6 +373,7 @@ ACT.spMove = b => { stopMic(); const n = C.speaking.phrases[modLv('speaking')].l
 ACT.spSay = () => {
   const SP = S.speaking_r || (S.speaking_r = {});
   if (SP.listening) { recog && recog.stop(); return; }
+  if (!navigator.onLine) { toast(offlineSpeechMsg, 5000); return; }
   TTS.stop(true);
   const ph = C.speaking.phrases[modLv('speaking')][Math.min(S.speaking_i || 0, C.speaking.phrases[modLv('speaking')].length - 1)];
   SP.listening = true; render();
@@ -393,7 +394,7 @@ ACT.tkStart = async () => {
   const T = S.speaking_t = {p: (S.speaking_t || {}).p || 0, on: true, left: S.speaking_dur || 60, text: '', start: Date.now()};
   TTS.stop(true);
   if (canRecord) { try { await Rec.start(); } catch (e) { micError(e); T.on = false; render(); return; } }
-  if (canRecognize) recog = recognize({continuous: true, onPartial: t => { T.text = t; const el = $('tkLive'); if (el) el.textContent = t; }, onError: () => {}});
+  if (canRecognize && navigator.onLine) recog = recognize({continuous: true, onPartial: t => { T.text = t; const el = $('tkLive'); if (el) el.textContent = t; }, onError: () => {}});
   talkTimer = setInterval(() => { T.left--; const el = $('tkTime'); if (el) el.textContent = fmtTime(Math.max(0, T.left)); if (T.left <= 0) ACT.tkStop(); }, 1000);
   render();
 };

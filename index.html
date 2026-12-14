@@ -182,6 +182,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .audiobar button.primary{background:var(--accent);color:var(--on-accent)}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg0);padding:12px 18px;border-radius:14px;font-weight:650;box-shadow:0 10px 30px #0004;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.show{opacity:1;pointer-events:auto}
+.offbar{position:sticky;top:calc(env(safe-area-inset-top) + 61px);z-index:19;text-align:center;font-size:.82rem;font-weight:650;padding:6px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
 .warnbox{background:color-mix(in srgb,var(--warn) 18%,var(--panel));border:1px solid var(--warn);border-radius:12px;padding:12px;margin-bottom:14px;font-size:.92rem}
 @media(min-width:700px){.tilegrid{grid-template-columns:repeat(3,1fr)!important}}
 @media print{.nav,.top,.audiobar{display:none}}
@@ -189,6 +190,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 </head>
 <body>
 <header class="top"><div class="top-in" id="top"></div></header>
+<div id="offlineBanner" class="offbar" hidden>📴 Offline — everything works except speech checking.</div>
 <main id="app" aria-live="polite"><div class="panel center">Loading…</div></main>
 <div class="audiobar" id="audiobar" hidden></div>
 <div class="toast" id="toast" role="status"></div>

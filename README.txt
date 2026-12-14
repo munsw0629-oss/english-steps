@@ -1,9 +1,19 @@
-ENGLISH STEPS 1.0 — free English study app (GitHub Pages)
+ENGLISH STEPS 1.0.1 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
 no ads, no paid services. Progress is saved in the phone's browser storage.
-After the first visit it works offline (except speech checking, see below).
+It is an OFFLINE app: the first time it opens (online), it saves all of its
+files on the phone. From then on it opens and runs from the phone with no
+internet, even in airplane mode. Settings > Offline use shows
+"Ready to use offline" when everything is saved.
+
+WORKS OFFLINE: all lessons, flashcards, quizzes, grammar, reading, writing
+and writing checks, dictation and conversations, reading aloud with the
+phone's voice, recording yourself, plan, progress, themes, backup.
+NEEDS INTERNET: 🎤 speech checking (the browser's speech service) and the
+VOA Learning English link. Offline, the app shows a banner and suggests
+"Record myself" instead.
 
 FEATURES
 - Levels: Beginner / Intermediate / Fluent, chosen by the learner (or suggested
@@ -51,14 +61,18 @@ INSTALL ON THE PHONE
 - Android (Chrome): open the site > menu (⋮) > "Add to Home screen" or
   "Install app".
 - iPhone (Safari): open the site > Share > "Add to Home Screen".
-Open it once while online so it is saved for offline use.
+Open it once while online and wait a few seconds so it saves itself.
+Then check Settings > Offline use for "Ready to use offline". After that it
+works with no internet.
 
 UPDATING LATER
 1. Upload the changed files to the same repo (same names overwrite).
 2. In sw.js, raise the version in the first line, e.g.
-   const CACHE = 'english-steps-v1.0.1';
+   const CACHE = 'english-steps-v1.0.2';
    Without this, installed phones may keep the older cached files.
-3. Close and reopen the app (sometimes twice) to get the new version.
+3. Open the app while online, close it, and open it again. The app always
+   starts from its saved copy, so new files arrive in the background and
+   appear on the next opening.
 
 ADDING YOUR OWN LESSONS (developers)
 Everything the learner sees comes from the files in content/. Each file
@@ -68,6 +82,10 @@ reading and listening ids unique (scores are saved by id). Raise the sw.js
 version after editing.
 
 DEVICE NOTES AND LIMITATIONS
+- Offline voices: reading aloud uses the phone's own voices. iPhone voices
+  are on the device. On Android, open Settings > Text-to-speech (or the
+  Speech Services by Google app) and download the English voice pack so it
+  also works with no internet.
 - Voices: the app uses the phone's built-in text-to-speech, which is free.
   Voice quality depends on the device. Android: install or update "Speech
   Services by Google". iPhone: Settings > Accessibility > Spoken Content >

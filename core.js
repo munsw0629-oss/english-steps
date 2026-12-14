@@ -2,7 +2,7 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -274,7 +274,8 @@ const Rec = {
   },
   play() { if (this.url) new Audio(this.url).play().catch(() => toast('Could not play the recording.')); }
 };
-const micError = e => toast(/not-allowed|NotAllowed|denied/i.test(String(e && (e.name || e.message || e))) ? 'Microphone permission was denied. Allow it in your browser settings.' : 'Microphone problem: ' + (e && (e.message || e)));
+const offlineSpeechMsg = 'Speech checking needs an internet connection. Offline, use ⏺ Record myself and compare with 🔊 Listen.';
+const micError = e => /network|service-not-allowed/i.test(String(e)) ? toast(offlineSpeechMsg, 5000) : toast(/not-allowed|NotAllowed|denied/i.test(String(e && (e.name || e.message || e))) ? 'Microphone permission was denied. Allow it in your browser settings.' : 'Microphone problem: ' + (e && (e.message || e)));
 
 // ---------- Comparing words (dictation and speech) ----------
 const NUMS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -496,7 +497,7 @@ $('importFile').addEventListener('change', async e => {
 SHELL.settings = () => {
   const s = state.settings, p = state.profile;
   const voices = TTS.voices;
-  return {title: 'Settings', html: `
+  return {title: 'Settings', after: checkOffline, html: `
   <div class="hero"><h1>Settings</h1></div>
   <div class="panel"><h2>About you</h2>
     <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
@@ -530,6 +531,8 @@ SHELL.settings = () => {
     <label class="row between" style="margin-top:14px"><span><b>Listen to highlighted text</b><br><span class="small muted">Shows a Listen button when you highlight words</span></span><input type="checkbox" ${s.selTTS ? 'checked' : ''} data-chg="selTTS" style="width:28px;height:28px;accent-color:var(--accent)"></label>`
     : '<p class="muted">This browser does not support text-to-speech. Try Chrome, Edge or Safari.</p>'}</div>
   ${backupPanel()}
+  <div class="panel"><h2>Offline use</h2><p id="offlineStatus" class="small">Checking…</p>
+    <p class="note">Works without internet: all lessons, flashcards, quizzes, writing checks, your plan and progress, reading aloud (device voice) and recording yourself.<br>Needs internet: 🎤 speech checking and the VOA Learning English link.</p></div>
   <div class="panel"><h2>Start over</h2><p class="small muted">Erase all progress on this device. Save a backup first if you may want it later.</p><button style="margin-top:10px;color:var(--bad)" data-act="resetAll">Erase all progress</button></div>
   <p class="note center">English Steps ${APP_VERSION} · free and open · works offline after the first visit<br>Speech checking uses your browser's built-in speech service, which may need internet.</p>`};
 };
@@ -639,8 +642,24 @@ ACT.plAgain = () => { delete S.pl; render(); };
 ACT.plUse = b => { state.profile.level = b.dataset.lv; save(); delete S.pl; toast('Level set to ' + lvName(b.dataset.lv)); if (state.profile.setup) go('#/today'); else { S.wz = 3; go('#/welcome'); } };
 
 // ---------- Offline support ----------
+function checkOffline() {
+  const el = $('offlineStatus'); if (!el) return;
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
+    el.innerHTML = location.protocol === 'file:' ? '⚠️ Opened as a local file. Offline saving only works from the website address (https).' : '⏳ Not saved for offline yet. Keep the app open for a moment while online, then reopen it.';
+    return;
+  }
+  navigator.serviceWorker.controller.postMessage('offline-status');
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  const d = e.data, el = $('offlineStatus');
+  if (!d || d.type !== 'offline-status' || !el) return;
+  el.innerHTML = d.have >= d.total ? `✅ <b>Ready to use offline.</b> All ${d.total} app files are saved on this device (${esc(d.version.replace('english-steps-', ''))}).`
+    : `⏳ ${d.have} of ${d.total} files saved. Stay online a moment and reopen the app.`;
+});
+function offlineBanner() { const b = $('offlineBanner'); if (b) b.hidden = navigator.onLine; }
+addEventListener('online', offlineBanner); addEventListener('offline', offlineBanner);
 function boot() {
-  applyTheme(); render();
+  applyTheme(); render(); offlineBanner();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     let had = !!navigator.serviceWorker.controller;
