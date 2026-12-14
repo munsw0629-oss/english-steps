@@ -1,0 +1,649 @@
+/* English Steps — core: storage, themes, audio (text-to-speech, speech recognition, recording),
+   routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
+   No accounts, no server: everything is saved in this browser's local storage. */
+'use strict';
+const APP_VERSION = '1.0.0';
+const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
+const C = window.CONTENT;
+
+// ---------- Fixed definitions ----------
+const LV = {
+  B: {name: 'Beginner', desc: 'Everyday words, short sentences, simple present and past.'},
+  I: {name: 'Intermediate', desc: 'Longer conversations, more tenses, emails and short paragraphs.'},
+  F: {name: 'Fluent', desc: 'Advanced vocabulary, complex grammar, full paragraphs and opinions.'}
+};
+const LVS = ['B', 'I', 'F'];
+const MODS = {
+  roots:     {name: 'Root words', icon: '🌱', unit: 'questions', desc: 'Decode new words from their parts.'},
+  vocab:     {name: 'Vocabulary', icon: '🗂️', unit: 'cards', desc: 'Flashcards that come back when you need them.'},
+  grammar:   {name: 'Grammar', icon: '🧩', unit: 'lessons', desc: 'Short lessons with practice.'},
+  reading:   {name: 'Reading', icon: '📖', unit: 'passages', desc: 'Read, listen and answer questions.'},
+  writing:   {name: 'Writing', icon: '✍️', unit: 'pieces', desc: 'From one sentence to full paragraphs.'},
+  speaking:  {name: 'Speaking', icon: '🗣️', unit: 'phrases', desc: 'Listen, repeat and check your speech.'},
+  listening: {name: 'Listening', icon: '🎧', unit: 'exercises', desc: 'Dictation and conversations.'}
+};
+const MODLIST = Object.keys(MODS);
+const PRESETS = {
+  light:    {name: 'Light', min: 15, items: {vocab: 8, speaking: 3, listening: 3}},
+  balanced: {name: 'Balanced', min: 30, items: {vocab: 10, roots: 6, grammar: 1, reading: 1, speaking: 5, listening: 5}},
+  full:     {name: 'Intensive', min: 45, items: {vocab: 15, roots: 8, grammar: 1, reading: 1, writing: 1, speaking: 8, listening: 6}}
+};
+const THEMES = {
+  sage: {name: 'Sage', l: '#27665c', d: '#8fd1b8'}, ocean: {name: 'Ocean', l: '#1d5f9c', d: '#8cc2f5'},
+  sunset: {name: 'Sunset', l: '#b3501f', d: '#f4a77f'}, plum: {name: 'Plum', l: '#743d8a', d: '#d3a4e6'},
+  forest: {name: 'Forest', l: '#3f6b26', d: '#a9d48b'}, rose: {name: 'Rose', l: '#ad3558', d: '#f19ab2'},
+  graphite: {name: 'Graphite', l: '#3b4550', d: '#c3ccd6'}, contrast: {name: 'High contrast', l: '#0000c8', d: '#ffd400', hc: true}
+};
+const BGS = {plain: 'Plain', dots: 'Dots', grid: 'Grid', notebook: 'Notebook', glow: 'Soft glow', photo: 'My photo'};
+const FONTS = {
+  sans: {name: 'Clean', css: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'},
+  readable: {name: 'Wide & clear', css: 'Verdana,Tahoma,"DejaVu Sans",sans-serif'},
+  serif: {name: 'Book', css: 'Georgia,"Times New Roman",serif'}
+};
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => dateKey();
+const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dateKey(new Date(y, m - 1, d + n)); };
+const pct = (a, b) => b ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = (a, n) => shuffle(a).slice(0, n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const sayBtn = (text, label = '🔊') => `<button class="say" data-say="${esc(text)}" aria-label="Listen: ${esc(text)}">${label}</button>`;
+const lvName = l => LV[l].name;
+
+// ---------- Saved state ----------
+function defaults() {
+  return {
+    v: 1, created: today(),
+    profile: {name: '', level: 'B', setup: false},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true},
+    plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
+    log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}
+  };
+}
+function presetItems(k) { return MODLIST.filter(m => PRESETS[k].items[m]).map(m => ({m, n: PRESETS[k].items[m]})); }
+let storageOK = true;
+let state = load();
+function load() {
+  const d = defaults();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return d;
+    return mergeState(JSON.parse(raw));
+  } catch (e) { storageOK = false; return d; }
+}
+function mergeState(s) {
+  const d = defaults();
+  if (!s || typeof s !== 'object') return d;
+  const out = Object.assign(d, s);
+  for (const k of ['profile', 'settings', 'plan']) out[k] = Object.assign(defaults()[k], s[k] || {});
+  for (const k of ['log', 'srs', 'scores', 'rootsKnown', 'drafts']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+  for (const k of ['myWords', 'journal']) if (!Array.isArray(out[k])) out[k] = [];
+  if (!Array.isArray(out.plan.days) || out.plan.days.length !== 7) out.plan.days = d.plan.days;
+  if (!Array.isArray(out.plan.items)) out.plan.items = d.plan.items;
+  if (!out.plan.custom || typeof out.plan.custom !== 'object') out.plan.custom = {};
+  if (!LV[out.profile.level]) out.profile.level = 'B';
+  return out;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; } catch (e) { storageOK = false; }
+}
+
+// ---------- Daily log, plan and streak ----------
+function dayLog(k = today()) { return state.log[k] || (state.log[k] = {sec: 0, u: {}}); }
+function planItems(d = new Date()) { const c = state.plan.custom[d.getDay()]; return (c || state.plan.items).filter(x => MODS[x.m]); }
+function isStudyDay(d = new Date()) { return !!state.plan.days[d.getDay()]; }
+function targetFor(m) { const it = planItems().find(x => x.m === m); return it ? it.n : 0; }
+function addUnits(m, n = 1) {
+  const L = dayLog(), before = L.u[m] || 0;
+  L.u[m] = before + n; save();
+  const t = targetFor(m);
+  if (isStudyDay() && t && before < t && L.u[m] >= t) {
+    const all = planItems().every(x => (L.u[x.m] || 0) >= x.n);
+    toast(all ? '🎉 You finished today\'s whole plan!' : `${MODS[m].icon} ${MODS[m].name} goal done for today!`);
+  }
+}
+function activeDay(k) { const L = state.log[k]; return !!L && (Object.values(L.u || {}).some(v => v > 0) || L.sec >= 120); }
+function streak() {
+  let k = today(), n = 0;
+  if (!activeDay(k)) k = addDays(k, -1);
+  // Rest days in the plan don't break the streak.
+  for (let i = 0; i < 3650; i++) {
+    const [y, m, d] = k.split('-').map(Number), dow = new Date(y, m - 1, d).getDay();
+    if (activeDay(k)) n++;
+    else if (state.plan.days[dow]) break;
+    if (k <= state.created) break;
+    k = addDays(k, -1);
+  }
+  return n;
+}
+// Study time: counts 15-second ticks while the app is visible and you touched it in the last 2 minutes.
+let lastTouch = Date.now();
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, {passive: true}));
+setInterval(() => {
+  if (document.visibilityState === 'visible' && (Date.now() - lastTouch < 120000 || TTS.busy)) { dayLog().sec += 15; save(); }
+}, 15000);
+
+// ---------- Themes ----------
+const mq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const s = state.settings, root = document.documentElement, th = THEMES[s.theme] || THEMES.sage;
+  const dark = s.mode === 'dark' || (s.mode === 'auto' && mq.matches);
+  root.dataset.mode = dark ? 'dark' : 'light';
+  root.dataset.hc = th.hc ? 'on' : 'off';
+  let accent = dark ? th.d : th.l;
+  if (s.accent && !th.hc) accent = dark ? `color-mix(in srgb, ${s.accent} 55%, white)` : s.accent;
+  root.style.setProperty('--accent', accent);
+  root.style.setProperty('--scale', s.scale);
+  root.style.setProperty('--font', (FONTS[s.font] || FONTS.sans).css);
+  document.body.className = 'bg-' + (s.bg in BGS ? s.bg : 'plain');
+  if (s.bg === 'photo') {
+    let ph = null; try { ph = localStorage.getItem(PHOTO_KEY); } catch (e) {}
+    if (ph) document.body.style.setProperty('--photo', `url("${ph}")`); else document.body.className = 'bg-plain';
+  }
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = dark ? '#111615' : (s.accent || th.l);
+}
+mq.addEventListener ? mq.addEventListener('change', applyTheme) : mq.addListener(applyTheme);
+
+// ---------- Text-to-speech (free, built into the device) ----------
+const TTS = {
+  ok: 'speechSynthesis' in window, voices: [], busy: false, token: 0,
+  load() {
+    if (!this.ok) return;
+    const all = speechSynthesis.getVoices();
+    this.voices = all.filter(v => /^en([-_]|$)/i.test(v.lang));
+  },
+  voice(speaker) {
+    const s = state.settings, list = this.voices;
+    if (!list.length) return null;
+    const pref = (s.lang || 'en-US').toLowerCase().replace('_', '-');
+    const sameLang = list.filter(v => v.lang.toLowerCase().replace('_', '-') === pref);
+    const pool = sameLang.length ? sameLang : list;
+    let main = list.find(v => v.voiceURI === s.voice) || pool.find(v => v.default) || pool[0];
+    if (speaker === 'B') {
+      const other = pool.find(v => v !== main) || list.find(v => v !== main);
+      return other || main;
+    }
+    return main;
+  },
+  // Splits long text into sentence-sized pieces (some browsers stop long speech early).
+  chunks(text) {
+    const out = []; const re = /[^.!?;:\n]+[.!?;:]*["”']?\s*|\n+/g; let m, buf = '', start = 0;
+    while ((m = re.exec(text))) {
+      if (!buf) start = m.index;
+      buf += m[0];
+      if (buf.length > 120 || /[.!?]["”']?\s*$/.test(buf) || /\n/.test(m[0])) { if (buf.trim()) out.push({t: buf, at: start}); buf = ''; }
+    }
+    if (buf.trim()) out.push({t: buf, at: start});
+    return out;
+  },
+  speak(text, o = {}) {
+    if (!this.ok) { toast('Audio is not available in this browser.'); return; }
+    this.stop(true);
+    const my = ++this.token, parts = typeof text === 'string' ? [{t: text, sp: o.speaker}] : text; // or [{t, sp}]
+    const queue = [];
+    for (const p of parts) for (const c of this.chunks(p.t)) queue.push({t: c.t, at: (p.at || 0) + c.at, sp: p.sp});
+    this.busy = true; showAudioBar();
+    const next = i => {
+      if (my !== this.token) return;
+      if (i >= queue.length) { this.busy = false; showAudioBar(); o.onend && o.onend(); return; }
+      const q = queue[i], u = new SpeechSynthesisUtterance(q.t);
+      const v = this.voice(q.sp); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = state.settings.lang || 'en-US';
+      u.rate = (o.rate || state.settings.rate) * (o.slow ? 0.7 : 1);
+      u.pitch = q.sp === 'B' && this.voice('B') === this.voice('A') ? 0.75 : 1;
+      if (o.onword) u.onboundary = e => { if (e.name === 'word' || e.name === undefined) o.onword(q.at + e.charIndex); };
+      u.onend = () => next(i + 1);
+      u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { this.busy = false; showAudioBar(); toast('Audio stopped: ' + (e.error || 'unknown error')); } };
+      if (o.onpart) o.onpart(i);
+      speechSynthesis.speak(u);
+    };
+    next(0);
+  },
+  stop(silent) {
+    this.token++;
+    if (this.ok) speechSynthesis.cancel();
+    this.busy = false;
+    document.querySelectorAll('.w.hl').forEach(x => x.classList.remove('hl'));
+    if (!silent) showAudioBar();
+  }
+};
+if (TTS.ok) { TTS.load(); speechSynthesis.onvoiceschanged = () => { TTS.load(); if (route()[0] === 'settings') render(); }; }
+const say = (t, o) => TTS.speak(t, o);
+
+// ---------- Highlight a passage and hear it ----------
+let selText = '';
+document.addEventListener('selectionchange', () => {
+  clearTimeout(document._selT);
+  document._selT = setTimeout(() => {
+    const sel = getSelection(), t = sel ? sel.toString().trim() : '';
+    const a = document.activeElement;
+    const inField = a && /^(TEXTAREA|INPUT)$/.test(a.tagName);
+    selText = (!inField && state.settings.selTTS && t.length > 0 && t.length < 4000 && sel.anchorNode && $('app').contains(sel.anchorNode)) ? t : '';
+    showAudioBar();
+  }, 200);
+});
+function showAudioBar() {
+  const b = $('audiobar'); if (!b) return;
+  let h = '';
+  if (selText) h += `<button class="primary" data-act="saySel">🔊 Listen to selection</button>`;
+  if (TTS.busy) h += `<button data-act="stopAudio">⏹ Stop</button>`;
+  b.innerHTML = h; b.hidden = !h;
+}
+
+// ---------- Speech recognition and recording ----------
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+const canRecognize = !!SRC;
+const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+function recognize(o) {
+  const r = new SRC(); let finalText = '', stopped = false;
+  r.lang = state.settings.lang || 'en-US'; r.interimResults = true; r.continuous = !!o.continuous; r.maxAlternatives = 1;
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalText += t + ' '; else interim += t; }
+    o.onPartial && o.onPartial((finalText + interim).trim());
+  };
+  r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') o.onError && o.onError(e.error); };
+  r.onend = () => { if (o.continuous && !stopped) { try { r.start(); return; } catch (e) {} } o.onEnd && o.onEnd(finalText.trim()); };
+  try { r.start(); } catch (e) { o.onError && o.onError(e.message); }
+  return {stop() { stopped = true; try { r.stop(); } catch (e) {} }};
+}
+const Rec = {
+  mr: null, stream: null, chunks: [], url: null, on: false,
+  async start() {
+    this.stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    this.chunks = []; this.mr = new MediaRecorder(this.stream);
+    this.mr.ondataavailable = e => e.data.size && this.chunks.push(e.data);
+    this.mr.start(); this.on = true;
+  },
+  stop() {
+    return new Promise(res => {
+      if (!this.mr || this.mr.state === 'inactive') { this.on = false; res(this.url); return; }
+      this.mr.onstop = () => {
+        if (this.url) URL.revokeObjectURL(this.url);
+        this.url = URL.createObjectURL(new Blob(this.chunks, {type: this.mr.mimeType || 'audio/webm'}));
+        this.stream.getTracks().forEach(t => t.stop()); this.on = false; res(this.url);
+      };
+      this.mr.stop();
+    });
+  },
+  play() { if (this.url) new Audio(this.url).play().catch(() => toast('Could not play the recording.')); }
+};
+const micError = e => toast(/not-allowed|NotAllowed|denied/i.test(String(e && (e.name || e.message || e))) ? 'Microphone permission was denied. Allow it in your browser settings.' : 'Microphone problem: ' + (e && (e.message || e)));
+
+// ---------- Comparing words (dictation and speech) ----------
+const NUMS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const NOAPOS = {ive: 'i have', im: 'i am', dont: 'do not', doesnt: 'does not', didnt: 'did not', cant: 'can not', wont: 'will not', isnt: 'is not', arent: 'are not', wasnt: 'was not', werent: 'were not', youre: 'you are', theyre: 'they are', weve: 'we have', youve: 'you have', theyve: 'they have', couldnt: 'could not', shouldnt: 'should not', wouldnt: 'would not', hasnt: 'has not', havent: 'have not', hadnt: 'had not', thats: 'that is', whats: 'what is', theres: 'there is'};
+function normWords(s) {
+  s = String(s).toLowerCase().replace(/[’‘]/g, "'")
+    .replace(/\b(can't|cannot)\b/g, 'can not').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not')
+    .replace(/\b(it|that|there|here|what|where|he|she|who)'s\b/g, '$1 is').replace(/'re\b/g, ' are').replace(/'ve\b/g, ' have')
+    .replace(/'ll\b/g, ' will').replace(/'d\b/g, ' would').replace(/\bi'm\b/g, 'i am').replace(/\bok\b/g, 'okay');
+  s = s.replace(/\b(ive|im|dont|doesnt|didnt|cant|wont|isnt|arent|wasnt|werent|youre|theyre|weve|youve|theyve|couldnt|shouldnt|wouldnt|hasnt|havent|hadnt|thats|whats|theres)\b/g, w => NOAPOS[w]);
+  return s.replace(/[^a-z0-9'\s]/g, ' ').split(/\s+/).filter(Boolean).flatMap(w => {
+    w = w.replace(/^'+|'+$/g, '');
+    if (/^\d+$/.test(w) && +w <= 20) return [NUMS[+w]];
+    return w ? [w] : [];
+  });
+}
+// Returns the target words marked ok/miss, plus extra words the learner added. Uses longest common subsequence.
+function compareWords(target, said) {
+  const t = normWords(target), s = normWords(said), n = t.length, m = s.length;
+  const L = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = t[i] === s[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && t[i] === s[j]) { out.push({w: t[i], k: 'ok'}); i++; j++; }
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { out.push({w: s[j], k: 'extra'}); j++; }
+    else { out.push({w: t[i], k: 'miss'}); i++; }
+  }
+  const ok = out.filter(x => x.k === 'ok').length, extra = out.filter(x => x.k === 'extra').length;
+  return {out, score: n ? Math.round(ok / (n + extra * 0.5) * 100) : 0};
+}
+const showTokens = r => r.out.map(x => `<span class="tok ${x.k}">${esc(x.w)}</span>`).join(' ');
+
+// ---------- Routing ----------
+function route() { return (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent); }
+const go = h => { if (location.hash === h) render(); else location.hash = h; };
+const S = {}; // in-memory session state for the current exercises (not saved)
+const VIEWS = {}; // filled by modules.js for the seven practice areas
+let lastRoute = '';
+function render() {
+  if (!state.profile.setup && route()[0] !== 'welcome' && route()[0] !== 'placement') { location.replace('#/welcome'); return; }
+  const r = route(), key = r.join('/'), same = key === lastRoute, y = scrollY;
+  if (!same) TTS.stop(true);
+  lastRoute = key;
+  let v;
+  try {
+    v = r[0] === 'm' && VIEWS[r[1]] ? VIEWS[r[1]](r.slice(2)) : (SHELL[r[0]] || SHELL.today)(r.slice(1));
+  } catch (e) { console.error(e); v = {title: 'Something went wrong', html: `<div class="panel"><p>${esc(e.message)}</p><button class="primary" data-go="#/today">Go to Today</button></div>`}; }
+  $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><i>E</i></div>`) +
+    `<div class="title">${esc(v.title || 'English Steps')}</div><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
+  $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
+  const tab = r[0] === 'm' ? 'practice' : r[0];
+  document.querySelectorAll('#nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('nav').hidden = r[0] === 'welcome';
+  if (same) scrollTo(0, y); else scrollTo(0, 0);
+  if (v.after) v.after();
+  selText = ''; showAudioBar();
+}
+addEventListener('hashchange', render);
+
+// ---------- Event handling ----------
+const ACT = {}; // click actions: <button data-act="name" data-x="...">
+const INP = {}; // input handlers: <input data-inp="name">
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go); return; }
+  const s = e.target.closest('[data-say]'); if (s) { say(s.dataset.say, {slow: s.dataset.slow === '1'}); return; }
+  const a = e.target.closest('[data-act]');
+  if (a && !a.disabled && ACT[a.dataset.act]) { ACT[a.dataset.act](a, e); }
+});
+document.addEventListener('input', e => { const n = e.target.dataset && e.target.dataset.inp; if (n && INP[n]) INP[n](e.target, e); });
+document.addEventListener('change', e => { const n = e.target.dataset && e.target.dataset.chg; if (n && INP[n]) INP[n](e.target, e); });
+ACT.saySel = () => { if (selText) say(selText); };
+ACT.stopAudio = () => TTS.stop();
+
+let toastT;
+function toast(msg, ms = 3200) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+// ---------- Shared UI pieces ----------
+function levelTabs(mod) {
+  const cur = S['lv_' + mod] || state.profile.level;
+  return `<div class="chips" role="group" aria-label="Level">${LVS.map(l => `<button class="${cur === l ? 'on' : ''}" data-act="setModLv" data-mod="${mod}" data-lv="${l}">${lvName(l)}</button>`).join('')}</div>`;
+}
+const modLv = mod => S['lv_' + mod] || state.profile.level;
+ACT.setModLv = b => { S['lv_' + b.dataset.mod] = b.dataset.lv; for (const k of Object.keys(S)) if (k.startsWith(b.dataset.mod + '_')) delete S[k]; render(); };
+function tabs(list, cur, base) { return `<div class="tabs" role="tablist">${list.map(([k, label]) => `<button role="tab" class="${cur === k ? 'on' : ''}" data-go="${base}/${k}">${label}</button>`).join('')}</div>`; }
+function todayBadge(m) { const t = targetFor(m), n = dayLog().u[m] || 0; return t ? `<span class="badge ${n >= t ? 'good' : ''}">${Math.min(n, t)}/${t} today</span>` : (n ? `<span class="badge">${n} today</span>` : ''); }
+function stepper(act, val, attrs = '') { return `<div class="stepper"><button data-act="${act}" data-d="-1" ${attrs} aria-label="Less">−</button><b>${val}</b><button data-act="${act}" data-d="1" ${attrs} aria-label="More">+</button></div>`; }
+
+// ============================================================
+//   SHELL SCREENS
+// ============================================================
+const SHELL = {};
+
+// ---------- Today ----------
+SHELL.today = () => {
+  const d = new Date(), L = dayLog(), items = planItems(d), study = isStudyDay(d), h = d.getHours();
+  const name = state.profile.name ? ', ' + esc(state.profile.name) : '';
+  const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const mins = Math.floor(L.sec / 60), goal = state.plan.goal;
+  const doneN = items.filter(x => (L.u[x.m] || 0) >= x.n).length;
+  const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
+  const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
+  const html = `
+  <div class="hero"><div class="eyebrow">${d.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>
+  <div class="panel"><div class="row">
+    <div class="ring" style="--p:${pct(mins, goal)}"><div><span><b>${mins}</b><br><small class="muted">of ${goal} min</small></span></div></div>
+    <div class="grow stack">
+      <div><b>🔥 ${streak()}-day streak</b><div class="small muted">Days in a row you practiced</div></div>
+      <div><b>${study ? `${doneN} of ${items.length} activities done` : 'Rest day'}</b><div class="small muted">${study ? 'From your plan for today' : 'Today is a rest day in your plan. Extra practice is welcome!'}</div></div>
+    </div></div>
+    ${nextItem && study ? `<button class="primary" style="width:100%;margin-top:14px" data-go="#/m/${nextItem.m}">▶ Continue: ${MODS[nextItem.m].name}</button>` : ''}
+  </div>
+  <div class="panel"><div class="row between"><h2>${study ? 'Today\'s plan' : 'Your usual plan'}</h2><button class="small ghost" data-go="#/plan">Edit</button></div>
+    ${items.length ? items.map(x => { const n = L.u[x.m] || 0, done = n >= x.n; return `
+      <div class="item ${done ? 'done' : ''}"><div class="ic" aria-hidden="true">${done ? '✅' : MODS[x.m].icon}</div>
+      <div class="grow"><b>${MODS[x.m].name}</b><div class="small muted">${Math.min(n, x.n)} / ${x.n} ${MODS[x.m].unit}</div><div class="bar" style="margin-top:6px"><span style="width:${pct(n, x.n)}%"></span></div></div>
+      <button class="small ${done ? '' : 'primary'}" data-go="#/m/${x.m}">${done ? 'More' : 'Start'}</button></div>`; }).join('') : '<p class="muted">No activities in your plan yet. Tap Edit to add some.</p>'}
+  </div>
+  <div class="panel soft"><div class="eyebrow">Word of the day · ${lvName(state.profile.level)}</div>
+    <div class="row" style="margin-top:6px"><h2 class="grow">${esc(wod[0])} <span class="small muted">(${esc(wod[1])})</span></h2>${sayBtn(wod[0])}</div>
+    <p>${esc(wod[2])}</p><div class="example"><div class="grow"><i>"${esc(wod[3])}"</i></div>${sayBtn(wod[3])}</div>
+  </div>
+  <p class="note center">Tip: highlight any text in the app, then tap <b>🔊 Listen</b> to hear it.</p>`;
+  return {title: 'English Steps', html};
+};
+
+// ---------- Practice menu ----------
+SHELL.practice = () => ({title: 'Practice', html: `
+  <div class="hero"><h1>Practice</h1><p class="muted">Choose an area. Each one has Beginner, Intermediate and Fluent material.</p></div>
+  <div class="grid2 tilegrid">${MODLIST.map(m => `<button class="tile" data-go="#/m/${m}"><span class="ic" aria-hidden="true">${MODS[m].icon}</span><b>${MODS[m].name}</b><small>${MODS[m].desc}</small>${todayBadge(m)}</button>`).join('')}
+  <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>A short quiz that suggests a level.</small></button></div>`});
+
+// ---------- My plan ----------
+SHELL.plan = () => {
+  const p = state.plan, dsel = S.planDay ?? 'all';
+  const items = dsel === 'all' ? p.items : (p.custom[dsel] || p.items);
+  const used = new Set(items.map(x => x.m));
+  const est = estMinutes(items);
+  return {title: 'My plan', html: `
+  <div class="hero"><h1>My study plan</h1><p class="muted">Choose your days, your daily time goal and what to practice. Changes save automatically.</p></div>
+  <div class="panel"><h2>Quick start</h2><p class="small muted">Fill in a ready-made plan, then adjust it below.</p>
+    <div class="grid3" style="margin-top:10px">${Object.entries(PRESETS).map(([k, x]) => `<button data-act="preset" data-k="${k}"><b>${x.name}</b><br><small class="muted">${x.min} min</small></button>`).join('')}</div></div>
+  <div class="panel"><h2>Study days</h2><p class="small muted">Days that are off are rest days. They don't break your streak.</p>
+    <div class="days7" style="margin-top:10px">${DOW.map((d, i) => `<button class="${p.days[i] ? 'on' : ''}" data-act="toggleDay" data-i="${i}" aria-pressed="${p.days[i]}">${d}<br>${p.days[i] ? '✓' : '—'}</button>`).join('')}</div>
+    <div class="row between" style="margin-top:16px"><div><b>Daily time goal</b><div class="small muted">Minutes per study day</div></div>${stepper('goal', p.goal + ' min')}</div></div>
+  <div class="panel"><h2>Activities</h2>
+    <p class="small muted">Use the same activities every day, or set a different list for a specific day.</p>
+    <div class="tabs" style="margin-top:10px"><button class="${dsel === 'all' ? 'on' : ''}" data-act="planDay" data-d="all">Every day</button>${DOW.map((d, i) => `<button class="${String(dsel) === String(i) ? 'on' : ''}" data-act="planDay" data-d="${i}">${d}${p.custom[i] ? ' •' : ''}</button>`).join('')}</div>
+    ${dsel !== 'all' ? (p.custom[dsel] ? `<div class="fb">${DOW[dsel]} has its own list. <button class="small" data-act="clearCustom">Use the every-day list</button></div>` : `<div class="fb">${DOW[dsel]} uses the every-day list. Change anything below to give ${DOW[dsel]} its own list.</div>`) : ''}
+    ${items.map((x, i) => `<div class="item"><div class="ic" aria-hidden="true">${MODS[x.m].icon}</div><div class="grow"><b>${MODS[x.m].name}</b><div class="small muted">${MODS[x.m].unit} per day</div></div>
+      ${stepper('itemN', x.n, `data-i="${i}"`)}
+      <div class="row" style="gap:4px;flex-direction:column"><button class="small icon" data-act="itemMove" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>▲</button><button class="small icon" data-act="itemMove" data-i="${i}" data-d="1" aria-label="Move down" ${i < items.length - 1 ? '' : 'disabled'}>▼</button></div>
+      <button class="small icon" data-act="itemDel" data-i="${i}" aria-label="Remove ${MODS[x.m].name}">✕</button></div>`).join('') || '<p class="muted">No activities. Add some below.</p>'}
+    ${MODLIST.filter(m => !used.has(m)).length ? `<div class="eyebrow" style="margin-top:14px">Add an activity</div><div class="chips">${MODLIST.filter(m => !used.has(m)).map(m => `<button data-act="itemAdd" data-m="${m}">＋ ${MODS[m].icon} ${MODS[m].name}</button>`).join('')}</div>` : ''}
+    <p class="note">Estimated time for this list: about ${est} minutes.${est > p.goal + 5 ? ' That is more than your daily goal.' : ''}</p></div>`};
+};
+function estMinutes(items) { const per = {roots: .6, vocab: .5, grammar: 10, reading: 10, writing: 12, speaking: 1, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
+function editItems() { // returns the list being edited, creating a custom copy for a day if needed
+  const d = S.planDay ?? 'all', p = state.plan;
+  if (d === 'all') return p.items;
+  if (!p.custom[d]) p.custom[d] = JSON.parse(JSON.stringify(p.items));
+  return p.custom[d];
+}
+const defaultN = m => PRESETS.full.items[m] || 1;
+ACT.preset = b => { const k = b.dataset.k; if (!confirm(`Replace your plan with the ${PRESETS[k].name} plan (${PRESETS[k].min} min)?`)) return; state.plan.items = presetItems(k); state.plan.goal = PRESETS[k].min; state.plan.custom = {}; S.planDay = 'all'; save(); render(); toast('Plan updated'); };
+ACT.toggleDay = b => { const i = +b.dataset.i; state.plan.days[i] = !state.plan.days[i]; save(); render(); };
+ACT.goal = b => { state.plan.goal = Math.max(5, Math.min(180, state.plan.goal + 5 * b.dataset.d)); save(); render(); };
+ACT.planDay = b => { S.planDay = b.dataset.d === 'all' ? 'all' : +b.dataset.d; render(); };
+ACT.clearCustom = () => { delete state.plan.custom[S.planDay]; save(); render(); };
+ACT.itemN = b => { const it = editItems()[+b.dataset.i]; const step = it.n >= 10 ? 5 : 1; it.n = Math.max(1, Math.min(60, it.n + step * b.dataset.d)); save(); render(); };
+ACT.itemMove = b => { const a = editItems(), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); render(); };
+ACT.itemDel = b => { editItems().splice(+b.dataset.i, 1); save(); render(); };
+ACT.itemAdd = b => { editItems().push({m: b.dataset.m, n: defaultN(b.dataset.m)}); save(); render(); };
+
+// ---------- Progress ----------
+SHELL.progress = () => {
+  const days = Object.keys(state.log).filter(activeDay), totalSec = Object.values(state.log).reduce((a, x) => a + (x.sec || 0), 0);
+  const tot = {}; for (const L of Object.values(state.log)) for (const [m, n] of Object.entries(L.u || {})) tot[m] = (tot[m] || 0) + n;
+  const week = []; for (let i = 6; i >= 0; i--) { const k = addDays(today(), -i), [y, m, d] = k.split('-').map(Number); week.push({k, d: DOW[new Date(y, m - 1, d).getDay()], min: Math.round(((state.log[k] || {}).sec || 0) / 60)}); }
+  const maxMin = Math.max(state.plan.goal, ...week.map(x => x.min));
+  const heat = []; const start = addDays(today(), -34); for (let i = 0; i < 35; i++) { const k = addDays(start, i), L = state.log[k]; const u = L ? Object.values(L.u || {}).reduce((a, b) => a + b, 0) : 0; heat.push({k, l: !L || (!u && L.sec < 120) ? 0 : u < 10 ? 1 : u < 25 ? 2 : 3}); }
+  const srs = Object.values(state.srs), known = srs.filter(x => x.b >= 4).length;
+  const gs = Object.entries(state.scores).filter(([k]) => k.startsWith('g:')), rs = Object.entries(state.scores).filter(([k]) => k.startsWith('r:'));
+  const avg = a => a.length ? Math.round(a.reduce((s, [, v]) => s + v, 0) / a.length) + '%' : '—';
+  return {title: 'Progress', html: `
+  <div class="hero"><h1>Your progress</h1><p class="muted">Everything is saved on this device only.</p></div>
+  <div class="grid3" style="margin-bottom:14px"><div class="stat"><b>🔥 ${streak()}</b><small>day streak</small></div><div class="stat"><b>${days.length}</b><small>days practiced</small></div><div class="stat"><b>${Math.round(totalSec / 3600 * 10) / 10}</b><small>hours total</small></div></div>
+  <div class="panel"><h2>Last 7 days (minutes)</h2><div class="chart">${week.map(x => `<div><small>${x.min || ''}</small><span style="height:${pct(x.min, maxMin)}%"></span>${x.d}</div>`).join('')}</div></div>
+  <div class="panel"><h2>Last 5 weeks</h2><p class="small muted">Darker squares mean more practice. Today is the last square.</p><div class="heat">${heat.map(x => `<i class="l${x.l}" title="${x.k}"></i>`).join('')}</div></div>
+  <div class="panel"><h2>By area (all time)</h2>${MODLIST.map(m => `<div class="item"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b><div class="small muted">${tot[m] || 0} ${MODS[m].unit}</div></div></div>`).join('')}</div>
+  <div class="panel"><h2>Learning details</h2><ul>
+    <li><b>${srs.length}</b> vocabulary words in review, <b>${known}</b> well known</li>
+    <li><b>${Object.keys(state.rootsKnown).length}</b> word parts marked as learned</li>
+    <li><b>${gs.length}</b> grammar lessons practiced · best-score average ${avg(gs)}</li>
+    <li><b>${rs.length}</b> reading passages · best-score average ${avg(rs)}</li>
+    <li><b>${state.journal.length}</b> pieces in your writing journal</li></ul></div>
+  ${backupPanel()}`};
+};
+function backupPanel() {
+  return `<div class="panel"><h2>Backup</h2><p class="small muted">Your progress lives only in this browser. Save a backup file now and then, especially before changing phones or clearing browser data.</p>
+  <div class="row" style="margin-top:10px"><button class="primary" data-act="exportData">⬇ Save backup file</button><button data-act="importData">⬆ Restore from file</button></div></div>`;
+}
+ACT.exportData = () => {
+  const blob = new Blob([JSON.stringify(state, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `english-steps-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup file saved');
+};
+ACT.importData = () => $('importFile').click();
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.v !== 1 || !d.profile || !d.settings) throw new Error('This is not an English Steps backup file.');
+    if (!confirm('Restore this backup? It replaces the progress on this device.')) return;
+    state = mergeState(d); save(); applyTheme(); toast('Backup restored'); render();
+  } catch (err) { alert('Could not restore: ' + err.message); }
+});
+
+// ---------- Settings ----------
+SHELL.settings = () => {
+  const s = state.settings, p = state.profile;
+  const voices = TTS.voices;
+  return {title: 'Settings', html: `
+  <div class="hero"><h1>Settings</h1></div>
+  <div class="panel"><h2>About you</h2>
+    <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
+    <div class="eyebrow" style="margin-top:14px">Your level</div>
+    ${LVS.map(l => `<button class="lvpick ${p.level === l ? 'on' : ''}" data-act="setLevel" data-lv="${l}" aria-pressed="${p.level === l}"><b>${lvName(l)}</b><small>${LV[l].desc}</small></button>`).join('')}
+    <button class="ghost" style="margin-top:10px;width:100%" data-go="#/placement">🎯 Not sure? Take the level check</button></div>
+  <div class="panel"><h2>Colors</h2>
+    <div class="swatches" style="margin-top:10px">${Object.entries(THEMES).map(([k, t]) => `<button class="swatch ${s.theme === k && !s.accent ? 'on' : ''}" data-act="theme" data-k="${k}" aria-pressed="${s.theme === k}"><i style="background:${t.l}"></i>${t.name}</button>`).join('')}</div>
+    <div class="row between" style="margin-top:14px"><div><b>Custom color</b><div class="small muted">Pick any color you like</div></div><div class="row"><input type="color" value="${esc(s.accent || THEMES[s.theme].l)}" data-chg="accent" aria-label="Custom color">${s.accent ? '<button class="small" data-act="clearAccent">Reset</button>' : ''}</div></div>
+    <div class="eyebrow" style="margin-top:14px">Light or dark</div>
+    <div class="grid3" style="margin-top:6px">${[['auto', 'Automatic'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([k, l]) => `<button class="${s.mode === k ? 'on' : ''}" data-act="mode" data-k="${k}">${l}</button>`).join('')}</div></div>
+  <div class="panel"><h2>Background</h2>
+    <div class="grid3" style="margin-top:10px">${Object.entries(BGS).map(([k, l]) => `<button class="${s.bg === k ? 'on' : ''}" data-act="bg" data-k="${k}" style="padding:8px"><div class="bgprev bg-${k}-prev" style="${bgPreview(k)}"></div>${l}</button>`).join('')}</div>
+    <p class="note">"My photo" lets you choose a picture from your phone. It stays on this device.</p>
+    ${s.bg === 'photo' ? '<button class="small" data-act="pickPhoto">Choose a different photo</button>' : ''}</div>
+  <div class="panel"><h2>Text</h2>
+    <label class="row between" for="sc"><b>Text size</b><span class="badge">${Math.round(s.scale * 100)}%</span></label>
+    <input id="sc" type="range" min="0.9" max="1.6" step="0.05" value="${s.scale}" data-inp="scale" aria-label="Text size">
+    <p class="muted" style="font-size:1rem">The quick brown fox jumps over the lazy dog.</p>
+    <div class="eyebrow" style="margin-top:12px">Font</div>
+    <div class="grid3" style="margin-top:6px">${Object.entries(FONTS).map(([k, f]) => `<button class="${s.font === k ? 'on' : ''}" data-act="font" data-k="${k}" style="font-family:${esc(f.css)}">${f.name}</button>`).join('')}</div></div>
+  <div class="panel"><h2>Voice</h2>
+    ${TTS.ok ? `<label class="eyebrow" for="acc" style="display:block;margin-top:10px">Accent</label>
+    <select id="acc" data-chg="lang">${[['en-US', 'American English'], ['en-GB', 'British English'], ['en-AU', 'Australian English'], ['en-CA', 'Canadian English'], ['en-IN', 'Indian English']].map(([k, l]) => `<option value="${k}" ${s.lang === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label class="eyebrow" for="vc" style="display:block;margin-top:12px">Voice</label>
+    <select id="vc" data-chg="voice"><option value="">Automatic (best match for the accent)</option>${voices.map(v => `<option value="${esc(v.voiceURI)}" ${s.voice === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
+    ${voices.length ? '' : '<p class="note">No English voices found yet. On Android, install "Speech Services by Google"; on iPhone, check Settings › Accessibility › Spoken Content › Voices.</p>'}
+    <label class="row between" for="rt" style="margin-top:12px"><b>Speaking speed</b><span class="badge">${s.rate}×</span></label>
+    <input id="rt" type="range" min="0.5" max="1.3" step="0.05" value="${s.rate}" data-inp="rate" aria-label="Speaking speed">
+    <button style="margin-top:8px" data-say="Hello! This is how I sound. Let's practice English together.">▶ Test the voice</button>
+    <label class="row between" style="margin-top:14px"><span><b>Listen to highlighted text</b><br><span class="small muted">Shows a Listen button when you highlight words</span></span><input type="checkbox" ${s.selTTS ? 'checked' : ''} data-chg="selTTS" style="width:28px;height:28px;accent-color:var(--accent)"></label>`
+    : '<p class="muted">This browser does not support text-to-speech. Try Chrome, Edge or Safari.</p>'}</div>
+  ${backupPanel()}
+  <div class="panel"><h2>Start over</h2><p class="small muted">Erase all progress on this device. Save a backup first if you may want it later.</p><button style="margin-top:10px;color:var(--bad)" data-act="resetAll">Erase all progress</button></div>
+  <p class="note center">English Steps ${APP_VERSION} · free and open · works offline after the first visit<br>Speech checking uses your browser's built-in speech service, which may need internet.</p>`};
+};
+function bgPreview(k) {
+  const a = 'var(--accent)';
+  return {plain: 'background:var(--bg)', dots: `background:var(--bg) radial-gradient(color-mix(in srgb,${a} 35%,transparent) 1.5px,transparent 1.7px) 0 0/10px 10px`,
+    grid: `background:var(--bg);background-image:linear-gradient(color-mix(in srgb,${a} 25%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,${a} 25%,transparent) 1px,transparent 1px);background-size:10px 10px`,
+    notebook: `background:var(--bg) repeating-linear-gradient(transparent 0 9px,color-mix(in srgb,${a} 30%,transparent) 9px 10px)`,
+    glow: `background:radial-gradient(circle at 20% 0,color-mix(in srgb,${a} 45%,transparent),transparent 70%),var(--bg)`,
+    photo: 'background:linear-gradient(135deg,#f6d365,#fda085 50%,#84b7e8)'}[k];
+}
+INP.name = el => { state.profile.name = el.value.trim().slice(0, 40); save(); };
+INP.scale = el => { state.settings.scale = +el.value; save(); applyTheme(); const b = el.parentElement.querySelector('.badge') || el.previousElementSibling.querySelector('.badge'); if (b) b.textContent = Math.round(el.value * 100) + '%'; };
+INP.rate = el => { state.settings.rate = +el.value; save(); const b = el.previousElementSibling.querySelector('.badge'); if (b) b.textContent = el.value + '×'; };
+INP.accent = el => { state.settings.accent = el.value; save(); applyTheme(); render(); };
+INP.lang = el => { state.settings.lang = el.value; state.settings.voice = ''; save(); render(); };
+INP.voice = el => { state.settings.voice = el.value; save(); say('Hello! This is my voice.'); };
+INP.selTTS = el => { state.settings.selTTS = el.checked; save(); };
+ACT.setLevel = b => { state.profile.level = b.dataset.lv; for (const k of Object.keys(S)) delete S[k]; save(); render(); toast('Level set to ' + lvName(b.dataset.lv)); };
+ACT.theme = b => { state.settings.theme = b.dataset.k; state.settings.accent = ''; save(); applyTheme(); render(); };
+ACT.clearAccent = () => { state.settings.accent = ''; save(); applyTheme(); render(); };
+ACT.mode = b => { state.settings.mode = b.dataset.k; save(); applyTheme(); render(); };
+ACT.font = b => { state.settings.font = b.dataset.k; save(); applyTheme(); render(); };
+ACT.bg = b => {
+  if (b.dataset.k === 'photo') { let has = null; try { has = localStorage.getItem(PHOTO_KEY); } catch (e) {} if (!has) { $('photoFile').click(); return; } }
+  state.settings.bg = b.dataset.k; save(); applyTheme(); render();
+};
+ACT.pickPhoto = () => $('photoFile').click();
+$('photoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    try { localStorage.setItem(PHOTO_KEY, c.toDataURL('image/jpeg', 0.72)); state.settings.bg = 'photo'; save(); applyTheme(); render(); toast('Background photo set'); }
+    catch (err) { toast('That photo is too large to store. Try a smaller one.'); }
+  };
+  img.onerror = () => toast('Could not open that picture.');
+  img.src = url;
+});
+ACT.resetAll = () => {
+  if (!confirm('Erase ALL progress, words, writing and settings on this device?')) return;
+  if (!confirm('Are you sure? This cannot be undone.')) return;
+  state = defaults(); try { localStorage.removeItem(PHOTO_KEY); } catch (e) {} save(); applyTheme(); location.hash = '#/welcome'; render();
+};
+
+// ---------- Welcome (first run) ----------
+SHELL.welcome = () => {
+  const st = S.wz || 1, p = state.profile, s = state.settings;
+  const dots = `<p class="center muted small">Step ${st} of 4</p>`;
+  let h = '';
+  if (st === 1) h = `<div class="panel center" style="padding:28px 18px"><div style="font-size:3rem">👋</div><h1>Welcome to English Steps</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
+    <label class="eyebrow" for="wn" style="display:block;margin-top:18px;text-align:left">What should we call you? (optional)</label><input id="wn" type="text" value="${esc(p.name)}" data-inp="name" placeholder="Your name" autocomplete="off">
+    <button class="primary" style="width:100%;margin-top:16px" data-act="wz" data-s="2">Next ›</button></div>`;
+  if (st === 2) h = `<div class="panel"><h1>Choose your level</h1><p class="muted">You can change this any time in Settings.</p>
+    ${LVS.map(l => `<button class="lvpick ${p.level === l ? 'on' : ''}" data-act="wzLevel" data-lv="${l}" aria-pressed="${p.level === l}"><b>${lvName(l)}</b><small>${LV[l].desc}</small></button>`).join('')}
+    <button class="ghost" style="width:100%;margin-top:10px" data-go="#/placement">🎯 Not sure? Take a 3-minute level check</button>
+    <div class="row between" style="margin-top:16px"><button data-act="wz" data-s="1">‹ Back</button><button class="primary" data-act="wz" data-s="3">Next ›</button></div></div>`;
+  if (st === 3) h = `<div class="panel"><h1>How much each day?</h1><p class="muted">Pick a starting plan. You can customize everything later in My plan.</p>
+    ${Object.entries(PRESETS).map(([k, x]) => `<button class="lvpick ${S.wzPreset === k ? 'on' : ''}" data-act="wzPreset" data-k="${k}"><b>${x.name} · ${x.min} minutes</b><small>${Object.keys(x.items).map(m => MODS[m].name).join(', ')}</small></button>`).join('')}
+    <div class="eyebrow" style="margin-top:16px">Study days</div><div class="days7" style="margin-top:6px">${DOW.map((d, i) => `<button class="${state.plan.days[i] ? 'on' : ''}" data-act="toggleDay" data-i="${i}">${d}<br>${state.plan.days[i] ? '✓' : '—'}</button>`).join('')}</div>
+    <div class="row between" style="margin-top:16px"><button data-act="wz" data-s="2">‹ Back</button><button class="primary" data-act="wz" data-s="4">Next ›</button></div></div>`;
+  if (st === 4) h = `<div class="panel"><h1>Make it comfortable</h1>
+    <div class="eyebrow" style="margin-top:12px">Color</div><div class="swatches" style="margin-top:6px">${Object.entries(THEMES).map(([k, t]) => `<button class="swatch ${s.theme === k ? 'on' : ''}" data-act="theme" data-k="${k}"><i style="background:${t.l}"></i>${t.name}</button>`).join('')}</div>
+    <label class="row between" for="wsc" style="margin-top:16px"><b>Text size</b><span class="badge">${Math.round(s.scale * 100)}%</span></label>
+    <input id="wsc" type="range" min="0.9" max="1.6" step="0.05" value="${s.scale}" data-inp="scale">
+    <p class="muted">More colors, backgrounds, fonts and voices are in Settings.</p>
+    <div class="row between" style="margin-top:16px"><button data-act="wz" data-s="3">‹ Back</button><button class="primary" data-act="wzDone">Start learning ✓</button></div></div>`;
+  return {title: 'Welcome', html: dots + h};
+};
+ACT.wz = b => { S.wz = +b.dataset.s; render(); };
+ACT.wzLevel = b => { state.profile.level = b.dataset.lv; save(); render(); };
+ACT.wzPreset = b => { S.wzPreset = b.dataset.k; state.plan.items = presetItems(b.dataset.k); state.plan.goal = PRESETS[b.dataset.k].min; save(); render(); };
+ACT.wzDone = () => { state.profile.setup = true; save(); S.wz = 1; go('#/today'); toast('Welcome! Your plan is ready.'); };
+
+// ---------- Level check (placement) ----------
+SHELL.placement = () => {
+  if (!S.pl) {
+    const qs = [];
+    for (const l of LVS) {
+      const gx = C.grammar.filter(g => g.lv === l).flatMap(g => g.ex.filter(e => e[0] === 'mc' && !/^Which/.test(e[1])));
+      pick(gx, 3).forEach(e => qs.push({l, q: `Choose the best answer: ${e[1]}`, a: e[2], o: shuffle([e[2], e[3], e[4]])}));
+      const v = C.vocab[l], w = pick(v, 1)[0], wrong = pick(v.filter(x => x !== w), 2);
+      qs.push({l, q: `Which word means: "${w[2]}"?`, a: w[0], o: shuffle([w[0], ...wrong.map(x => x[0])])});
+    }
+    S.pl = {qs, ans: {}, done: false};
+  }
+  const P = S.pl, back = state.profile.setup ? '#/settings' : '#/welcome';
+  if (P.done) {
+    const by = {}; for (const l of LVS) { const q = P.qs.filter(x => x.l === l); by[l] = q.filter(x => P.ans[P.qs.indexOf(x)] === x.a).length; }
+    let rec = 'B'; if (by.B >= 3 && by.I >= 3) rec = 'I'; if (rec === 'I' && by.F >= 3) rec = 'F';
+    return {title: 'Level check', back, html: `<div class="panel center"><div style="font-size:2.6rem">🎯</div><h1>Suggested level: ${lvName(rec)}</h1>
+      <p class="muted">Beginner ${by.B}/4 · Intermediate ${by.I}/4 · Fluent ${by.F}/4</p><p>${LV[rec].desc}</p>
+      <button class="primary" style="width:100%;margin-top:14px" data-act="plUse" data-lv="${rec}">Use ${lvName(rec)}</button>
+      <div class="row" style="justify-content:center;margin-top:10px">${LVS.filter(l => l !== rec).map(l => `<button class="small" data-act="plUse" data-lv="${l}">Choose ${lvName(l)} instead</button>`).join('')}</div>
+      <button class="ghost small" style="margin-top:10px" data-act="plAgain">Take it again</button></div>`};
+  }
+  const n = Object.keys(P.ans).length;
+  return {title: 'Level check', back, html: `<div class="hero"><h1>Level check</h1><p class="muted">12 questions. Choose your best answer. It's fine to guess.</p><div class="bar" style="margin-top:10px"><span style="width:${pct(n, 12)}%"></span></div></div>
+    <div class="panel">${P.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q.q)}</b>${q.o.map(o => `<button class="opt ${P.ans[i] === o ? 'on' : ''}" data-act="plAns" data-i="${i}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`).join('')}
+    <button class="primary" style="width:100%;margin-top:14px" data-act="plDone" ${n < 12 ? 'disabled' : ''}>See my result</button>${n < 12 ? `<p class="note center">${12 - n} questions left</p>` : ''}</div>`};
+};
+ACT.plAns = b => { S.pl.ans[+b.dataset.i] = b.dataset.o; render(); };
+ACT.plDone = () => { S.pl.done = true; render(); };
+ACT.plAgain = () => { delete S.pl; render(); };
+ACT.plUse = b => { state.profile.level = b.dataset.lv; save(); delete S.pl; toast('Level set to ' + lvName(b.dataset.lv)); if (state.profile.setup) go('#/today'); else { S.wz = 3; go('#/welcome'); } };
+
+// ---------- Offline support ----------
+function boot() {
+  applyTheme(); render();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('English Steps was updated. Close and reopen to use the new version.', 6000); had = true; });
+  }
+}
