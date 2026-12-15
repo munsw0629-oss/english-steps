@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.1.1';
-const WHATS_NEW = 'Updated to 1.1.1: speech checking now works better on iPhone, and Settings has a new Speech check test.';
+const APP_VERSION = '1.1.2';
+const WHATS_NEW = 'Updated to 1.1.2: speech checking on iPhone now keeps working after the first try.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -191,10 +191,10 @@ const TTS = {
     const my = ++this.token, parts = typeof text === 'string' ? [{t: text, sp: o.speaker}] : text; // or [{t, sp}]
     const queue = [];
     for (const p of parts) for (const c of this.chunks(p.t)) queue.push({t: c.t, at: (p.at || 0) + c.at, sp: p.sp});
-    this.busy = true; showAudioBar();
+    this.busy = true; lastAudioOut = Date.now() + 60000; showAudioBar();
     const next = i => {
       if (my !== this.token) return;
-      if (i >= queue.length) { this.busy = false; showAudioBar(); o.onend && o.onend(); return; }
+      if (i >= queue.length) { this.busy = false; lastAudioOut = Date.now(); showAudioBar(); o.onend && o.onend(); return; }
       const q = queue[i], u = new SpeechSynthesisUtterance(q.t);
       const v = this.voice(q.sp); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = state.settings.lang || 'en-US';
       u.rate = (o.rate || state.settings.rate) * (o.slow ? 0.7 : 1);
@@ -210,6 +210,7 @@ const TTS = {
   stop(silent) {
     this.token++;
     if (this.ok) speechSynthesis.cancel();
+    if (this.busy) lastAudioOut = Date.now();
     this.busy = false;
     document.querySelectorAll('.w.hl').forEach(x => x.classList.remove('hl'));
     if (!silent) showAudioBar();
@@ -247,38 +248,92 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const SRLOG = []; // last speech-recognition events, shown in Settings › Speech check test
 function srLog(x) { SRLOG.push(new Date().toLocaleTimeString() + '  ' + x); if (SRLOG.length > 40) SRLOG.shift(); }
-// Speech recognition that works around Safari's quirks:
-// - iPhone often never marks results as "final", so the latest heard text is always kept and used.
-// - iPhone may keep listening forever, so listening stops after a short silence (and after 15 s at most).
-// - iPhone can repeat earlier words in later results, so duplicates are collapsed.
+// Speech recognition that works around Safari's quirks on iPhone:
+// - Results are often never marked "final": the latest words heard are always kept and used.
+// - The mic may stay open: listening stops after a short silence (15 s at most).
+// - Later results can repeat earlier words: duplicates are collapsed.
+// - After the first try, the next try can hang silently (no result, no error, no end), especially after
+//   any sound was played. So: every try uses a brand-new recognizer, the previous one is fully shut down
+//   (abort), we wait a moment after app sound, and a watchdog restarts a stuck recognizer once.
+let ACTIVE_SR = null, lastAudioOut = 0;
+function killSR(r) { if (!r) return; const noop = () => {}; try { r.onresult = r.onerror = r.onend = r.onstart = r.onaudiostart = r.onspeechstart = noop; r.abort(); } catch (e) {} if (ACTIVE_SR === r) ACTIVE_SR = null; }
 function recognize(o) {
-  const r = new SRC(); let committed = '', latest = '', stopped = false, ended = false, silenceT = null, errored = false;
+  killSR(ACTIVE_SR);
+  let committed = '', latest = '', stopped = false, ended = false, silenceT = null, errored = false, r = null, watchT = null, restarts = 0, lastLife = Date.now();
   const maxT = o.continuous ? null : setTimeout(() => stopNow(), 15000);
-  r.lang = state.settings.lang || 'en-US'; r.interimResults = true; r.continuous = !!o.continuous; r.maxAlternatives = 1;
-  const stopNow = () => { try { r.stop(); } catch (e) {} };
   const text = () => (committed + ' ' + latest).replace(/\s+/g, ' ').trim();
-  r.onstart = () => srLog('start (listening)');
-  r.onaudiostart = () => srLog('audio started');
-  r.onspeechstart = () => srLog('speech detected');
-  r.onresult = e => {
-    const parts = [];
-    for (let i = 0; i < e.results.length; i++) { const t = (e.results[i][0] || {}).transcript; if (t && t.trim()) parts.push(t.trim()); }
-    // If a later piece already repeats the earlier pieces, use only the most complete piece.
-    const longest = parts.reduce((x, y) => y.length > x.length ? y : x, '');
-    latest = parts.length > 1 && parts.every(p => longest.toLowerCase().includes(p.toLowerCase())) ? longest : parts.join(' ');
-    srLog('heard: "' + latest + '"' + (e.results[e.results.length - 1].isFinal ? ' (final)' : ''));
-    o.onPartial && o.onPartial(text());
-    if (!o.continuous) { clearTimeout(silenceT); silenceT = setTimeout(stopNow, IOS ? 1300 : 2200); }
-  };
-  r.onerror = e => { srLog('error: ' + e.error + (e.message ? ' ' + e.message : '')); if (e.error !== 'no-speech' && e.error !== 'aborted') { errored = true; o.onError && o.onError(e.error); } };
-  r.onend = () => {
-    srLog('end');
-    if (o.continuous && !stopped) { committed = text(); latest = ''; try { r.start(); return; } catch (e) {} }
-    if (ended) return; ended = true; clearTimeout(silenceT); clearTimeout(maxT);
+  const stopNow = () => { try { r && r.stop(); } catch (e) {} setTimeout(() => { if (!ended) finish(); }, 1500); }; // iPhone may never send "end"
+  const finish = () => {
+    if (ended) return; ended = true; clearTimeout(silenceT); clearTimeout(maxT); clearInterval(watchT); killSR(r);
+    lastAudioOut = Date.now();
     if (!errored || text()) o.onEnd && o.onEnd(text());
   };
-  try { Rec.on && Rec.stop(); r.start(); } catch (e) { srLog('start failed: ' + e.message); o.onError && o.onError(e.message); }
+  const make = () => {
+    if (r) { committed = text(); latest = ''; killSR(r); }
+    r = new SRC(); ACTIVE_SR = r; lastLife = Date.now(); let alive = false;
+    r.lang = state.settings.lang || 'en-US'; r.interimResults = true; r.continuous = !!o.continuous; r.maxAlternatives = 1;
+    r.onstart = () => srLog('start (listening)');
+    r.onaudiostart = () => { alive = true; lastLife = Date.now(); srLog('audio started'); };
+    r.onspeechstart = () => { alive = true; lastLife = Date.now(); srLog('speech detected'); };
+    r.onresult = e => {
+      alive = true; lastLife = Date.now();
+      const parts = [];
+      for (let i = 0; i < e.results.length; i++) { const t = (e.results[i][0] || {}).transcript; if (t && t.trim()) parts.push(t.trim()); }
+      const longest = parts.reduce((x, y) => y.length > x.length ? y : x, '');
+      latest = parts.length > 1 && parts.every(p => longest.toLowerCase().includes(p.toLowerCase())) ? longest : parts.join(' ');
+      srLog('heard: "' + latest + '"' + (e.results.length && e.results[e.results.length - 1].isFinal ? ' (final)' : ''));
+      o.onPartial && o.onPartial(text());
+      if (!o.continuous) { clearTimeout(silenceT); silenceT = setTimeout(stopNow, IOS ? 1300 : 2200); }
+    };
+    r.onerror = e => { srLog('error: ' + e.error); if (e.error !== 'no-speech' && e.error !== 'aborted') { errored = true; o.onError && o.onError(e.error); finish(); } };
+    r.onend = () => {
+      srLog('end');
+      if (o.continuous && !stopped && !ended) { try { make(); r.start(); return; } catch (e) {} }
+      finish();
+    };
+    r._alive = () => alive;
+  };
+  const begin = () => {
+    if (ended) return;
+    try { make(); r.start(); } catch (e) { srLog('start failed: ' + e.message); errored = true; o.onError && o.onError(e.message); finish(); return; }
+    // Watchdog: if the recognizer shows no sign of life, rebuild it (once for a single answer).
+    watchT = setInterval(() => {
+      if (ended) return clearInterval(watchT);
+      const quiet = Date.now() - lastLife;
+      if (!r._alive() && quiet > 3500) {
+        if (restarts < (o.continuous ? 5 : 1)) { restarts++; srLog('watchdog: no sound received, restarting the recognizer'); try { make(); r.start(); } catch (e) { srLog('restart failed: ' + e.message); } }
+        else { srLog('watchdog: still no sound, giving up'); clearInterval(watchT); finish(); }
+      } else if (o.continuous && IOS && r._alive() && quiet > 6000) { srLog('watchdog: results stopped, restarting'); restarts++; try { make(); r.start(); } catch (e) {} }
+    }, 700);
+  };
+  TTS.stop(true); if (Rec.on) Rec.stop();
+  if (CUR_PLAY) { CUR_PLAY.stop(); CUR_PLAY = null; lastAudioOut = Date.now(); }
+  // On iPhone, give the audio system a moment to switch from playing sound to listening.
+  const wait = IOS && Date.now() - lastAudioOut < 1500 ? 400 : 0;
+  srLog('new attempt' + (wait ? ' (waiting ' + wait + ' ms after sound)' : ''));
+  if (wait) setTimeout(begin, wait); else begin();
   return {stop() { stopped = true; stopNow(); }};
+}
+// Plays a recording through the Web Audio API (an <audio> element can lock the iPhone microphone afterwards).
+let AUDIO_CTX = null, CUR_PLAY = null; // CUR_PLAY: the recording playing now, so listening can stop it first
+async function playUrl(url) {
+  if (!url) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    AUDIO_CTX = AUDIO_CTX || new AC();
+    if (AUDIO_CTX.state === 'suspended') await AUDIO_CTX.resume();
+    const data = await (await fetch(url)).arrayBuffer();
+    const buf = await new Promise((ok, bad) => { const p = AUDIO_CTX.decodeAudioData(data, ok, bad); if (p && p.then) p.then(ok, bad); });
+    const src = AUDIO_CTX.createBufferSource(); src.buffer = buf; src.connect(AUDIO_CTX.destination);
+    src.onended = () => { lastAudioOut = Date.now(); CUR_PLAY = null; };
+    lastAudioOut = Date.now() + buf.duration * 1000; src.start(0);
+    CUR_PLAY = {stop() { try { src.stop(); } catch (e) {} }};
+  } catch (e) {
+    lastAudioOut = Date.now() + 3000;
+    const a = new Audio(url); a.onended = () => { lastAudioOut = Date.now(); CUR_PLAY = null; };
+    CUR_PLAY = {stop() { try { a.pause(); } catch (e) {} }};
+    a.play().catch(() => toast('Could not play the recording.'));
+  }
 }
 const Rec = {
   mr: null, stream: null, chunks: [], url: null, on: false,
@@ -299,7 +354,7 @@ const Rec = {
       this.mr.stop();
     });
   },
-  play() { if (this.url) new Audio(this.url).play().catch(() => toast('Could not play the recording.')); }
+  play() { playUrl(this.url); }
 };
 const offlineSpeechMsg = 'Speech checking needs an internet connection. Offline, use ⏺ Record myself and compare with 🔊 Listen.';
 let srBlocked = false; // set when this device refuses speech recognition

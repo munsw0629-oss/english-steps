@@ -426,7 +426,7 @@ ACT.spRec = async () => {
   if (SP.rec) { SP.url = await Rec.stop(); SP.rec = false; addUnits('speaking'); render(); return; }
   try { TTS.stop(true); await Rec.start(); SP.rec = true; render(); } catch (e) { micError(e); }
 };
-ACT.spPlay = () => { const SP = S.speaking_r; if (SP && SP.url) new Audio(SP.url).play(); };
+ACT.spPlay = () => { const SP = S.speaking_r; if (SP && SP.url) playUrl(SP.url); };
 ACT.tkPick = b => { S.speaking_t = {p: +b.dataset.i}; render(); };
 ACT.tkDur = b => { S.speaking_dur = +b.dataset.s; render(); };
 ACT.tkStart = async () => {
@@ -447,7 +447,7 @@ ACT.tkStop = async () => {
   if (Rec.on) T.url = await Rec.stop();
   addUnits('speaking', 3); render();
 };
-ACT.tkPlay = () => { const T = S.speaking_t; if (T && T.url) new Audio(T.url).play(); };
+ACT.tkPlay = () => { const T = S.speaking_t; if (T && T.url) playUrl(T.url); };
 
 // ============================================================
 //   SMALL TALK (phrases, choose the best reply, role-play)
@@ -531,7 +531,7 @@ ACT.stRec = async b => {
   if (P.rec) { P.url = await Rec.stop(); P.rec = false; render(); return; }
   try { TTS.stop(true); await Rec.start(); P.rec = true; render(); } catch (e) { micError(e); }
 };
-ACT.stPlay = b => { const P = S['smalltalk_r_' + b.dataset.id]; if (P && P.url) new Audio(P.url).play(); };
+ACT.stPlay = b => { const P = S['smalltalk_r_' + b.dataset.id]; if (P && P.url) playUrl(P.url); };
 
 // ============================================================
 //   LISTENING (dictation, conversations, free outside audio)
