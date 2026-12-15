@@ -9,12 +9,16 @@ const TIPS = {
       'Your <b>Today</b> page shows what to study today. Tap an activity to begin.',
       'Tap any <b>🔊</b> button to hear English. Highlight any text to have it read to you.',
       'Long-press or highlight a word and tap <b>📖</b> to look it up in the dictionary.',
+      'After you practice something, mark it: <b>🔁 Again</b> (tomorrow), <b>📌 Need more practice</b> (in 2 days), <b>💪 Confident</b> (goes to the quiz) or <b>✅ Completed</b> (won\u2019t show again). The app then shows you new material instead of repeating yesterday\u2019s.',
+      'Each area has a <b>🏁 Quiz</b> of the things you reviewed, and a <b>📋 List</b> of everything, sorted by your marks.',
       'Everything is saved on this phone and works without internet.',
       'Tap <b>?</b> at the top of any screen to see its guide again.']},
     es: {t: 'Bienvenido a English Steps', s: [
       'La página <b>Hoy</b> muestra qué estudiar hoy. Toca una actividad para empezar.',
       'Toca cualquier botón <b>🔊</b> para escuchar inglés. Resalta cualquier texto para que lo lea en voz alta.',
       'Mantén presionada o resalta una palabra y toca <b>📖</b> para buscarla en el diccionario.',
+      'Después de practicar algo, márcalo: <b>🔁 Otra vez</b> (mañana), <b>📌 Necesito más práctica</b> (en 2 días), <b>💪 Seguro</b> (va a la prueba) o <b>✅ Terminado</b> (no vuelve a aparecer). Así la app te muestra material nuevo en lugar de repetir el de ayer.',
+      'Cada área tiene una <b>🏁 Prueba</b> con lo que repasaste y una <b>📋 Lista</b> de todo, ordenada por tus marcas.',
       'Todo se guarda en este teléfono y funciona sin internet.',
       'Toca <b>?</b> arriba en cualquier pantalla para ver su guía otra vez.']}},
   today: {icon: '🏠', en: {t: 'Your day at a glance', s: [
@@ -30,10 +34,12 @@ const TIPS = {
   practice: {icon: '📚', en: {t: 'Practice anything', s: [
       'Choose any of the eight areas, even if it is not in today\'s plan.',
       'Each area has <b>Beginner / Intermediate / Fluent</b> tabs at the top, so you can try easier or harder work.',
+      'Practice shows what is <b>due again</b> first, then <b>new</b> material. Things you marked are skipped until their day comes.',
       'Time you spend here counts toward your daily goal.']},
     es: {t: 'Practica lo que quieras', s: [
       'Elige cualquiera de las ocho áreas, aunque no esté en el plan de hoy.',
       'Cada área tiene pestañas <b>Principiante / Intermedio / Avanzado</b> arriba, para probar algo más fácil o más difícil.',
+      'La práctica muestra primero lo que <b>toca repasar</b> y luego material <b>nuevo</b>. Lo que marcaste no aparece hasta que llegue su día.',
       'El tiempo que pasas aquí cuenta para tu meta diaria.']}},
   plan: {icon: '🗓️', en: {t: 'Make the plan yours', s: [
       'Pick a ready-made plan, or build your own below.',
@@ -47,48 +53,50 @@ const TIPS = {
       'Toca un día (Dom, Lun…) para darle una lista distinta.']}},
   progress: {icon: '📈', en: {t: 'See how you are doing', s: [
       'The calendar shows the days you studied.',
-      'Scores show how each area is going. Areas with lower scores are good to review.',
+      '<b>By area</b> shows how much you have marked ✅ Completed, 💪 Confident or 📌 practicing. Tap an area to see its full list.',
       'Your saved writing is in the <b>journal</b>.']},
     es: {t: 'Mira cómo vas', s: [
       'El calendario muestra los días que estudiaste.',
-      'Los puntajes muestran cómo va cada área. Conviene repasar las áreas con puntajes bajos.',
+      '<b>Por área</b> muestra cuánto has marcado ✅ Terminado, 💪 Seguro o 📌 en práctica. Toca un área para ver su lista completa.',
       'Tus escritos guardados están en el <b>diario</b>.']}},
   settings: {icon: '⚙️', en: {t: 'Settings', s: [
       'Change your name, level, colors, background and text size.',
       'Choose a voice and speaking speed for listening.',
       'Pick how speech is checked: the phone\'s built-in recognizer, or the on-phone checker that works offline.',
+      '<b>Writing checker</b>: turn the free online grammar check (LanguageTool) on or off.',
       '<b>Back up</b> your progress to a file now and then, so you can restore it on a new phone.']},
     es: {t: 'Ajustes', s: [
       'Cambia tu nombre, nivel, colores, fondo y tamaño del texto.',
       'Elige una voz y la velocidad para escuchar.',
       'Elige cómo se revisa tu voz: el reconocedor del teléfono o el revisor en el teléfono que funciona sin internet.',
+      '<b>Revisor de escritura</b>: activa o desactiva la revisión gramatical gratuita en línea (LanguageTool).',
       '<b>Haz una copia</b> de tu progreso en un archivo de vez en cuando, para recuperarla en un teléfono nuevo.']}},
   'm/roots': {icon: '🌱', en: {t: 'Root words', s: [
       'Many English words are built from parts: <b>un + happy</b>, <b>tele + phone</b>.',
-      '<b>📘 Learn</b> shows each part with its meaning and example words. Tap 🔊 to hear them.',
-      '<b>✏️ Practice</b> quizzes you. Knowing the parts helps you guess new words.']},
+      '<b>📘 Learn</b> shows one part at a time with its meaning and example words. Tap 🔊 to hear them, then mark it.',
+      '<b>🏁 Quiz</b> asks about the parts you marked. A right answer marks it ✅ Completed.']},
     es: {t: 'Raíces de palabras', s: [
       'Muchas palabras en inglés se forman con partes: <b>un + happy</b>, <b>tele + phone</b>.',
-      '<b>📘 Aprender</b> muestra cada parte con su significado y ejemplos. Toca 🔊 para escucharlos.',
-      '<b>✏️ Practicar</b> te hace preguntas. Conocer las partes te ayuda a adivinar palabras nuevas.']}},
+      '<b>📘 Aprender</b> muestra una parte a la vez con su significado y ejemplos. Toca 🔊 para escucharlos y luego márcala.',
+      '<b>🏁 Prueba</b> pregunta sobre las partes que marcaste. Una respuesta correcta la marca ✅ Terminado.']}},
   'm/vocab': {icon: '🗂️', en: {t: 'Vocabulary flashcards', s: [
       'Look at the word, try to remember it, then tap <b>Show meaning</b>.',
-      'Be honest: <b>Again</b> if you forgot, <b>Good</b> if you knew it, <b>Easy</b> if it was very easy.',
-      'Words you know come back less often; hard words come back sooner.',
+      'Then mark it: <b>🔁 Again</b> if you forgot (tomorrow), <b>📌 Need more practice</b> (in 2 days), <b>💪 Confident</b> (goes to the quiz) or <b>✅ Completed</b>.',
+      '<b>🏁 Quiz</b> checks your Confident words. A right answer marks the word ✅ Completed.',
       'Choose a deck (General, Business, Church…) at the top. Add your own words in <b>📝 My words</b>.']},
     es: {t: 'Tarjetas de vocabulario', s: [
       'Mira la palabra, intenta recordarla y toca <b>Ver significado</b>.',
-      'Sé honesto: <b>Otra vez</b> si la olvidaste, <b>Bien</b> si la sabías, <b>Fácil</b> si fue muy fácil.',
-      'Las palabras que sabes vuelven con menos frecuencia; las difíciles vuelven antes.',
+      'Luego márcala: <b>🔁 Otra vez</b> si la olvidaste (mañana), <b>📌 Necesito más práctica</b> (en 2 días), <b>💪 Seguro</b> (va a la prueba) o <b>✅ Terminado</b>.',
+      '<b>🏁 Prueba</b> revisa tus palabras marcadas Seguro. Una respuesta correcta la marca ✅ Terminado.',
       'Elige un grupo (General, Negocios, Iglesia…) arriba. Agrega tus propias palabras en <b>📝 Mis palabras</b>.']}},
   'm/grammar': {icon: '🧩', en: {t: 'Grammar lessons', s: [
       'Each lesson is short: read the rule and the examples, then do the practice.',
       'Tap <b>🔊</b> to hear the examples.',
-      'Tap <b>Check answers</b> to see what was right and why.']},
+      'Tap <b>Check my answers</b>, then mark the lesson. <b>▶ Next lesson</b> takes you to the next new or due one.']},
     es: {t: 'Lecciones de gramática', s: [
       'Cada lección es corta: lee la regla y los ejemplos y luego practica.',
       'Toca <b>🔊</b> para escuchar los ejemplos.',
-      'Toca <b>Revisar respuestas</b> para ver qué estuvo bien y por qué.']}},
+      'Toca <b>Revisar mis respuestas</b> y luego marca la lección. <b>▶ Siguiente lección</b> te lleva a la próxima nueva o pendiente.']}},
   'm/reading': {icon: '📖', en: {t: 'Reading', s: [
       'Read the story, or tap <b>▶ Read aloud</b> to listen while you follow the highlighted words.',
       'Turn on <b>👆 Tap a word</b>, then tap any word to see its meaning.',
@@ -99,19 +107,19 @@ const TIPS = {
       'Responde las preguntas al final para revisar tu comprensión.']}},
   'm/writing': {icon: '✍️', en: {t: 'Writing', s: [
       'Pick a prompt. Beginners write one sentence; higher levels write paragraphs.',
-      'Tap <b>✔ Check grammar</b> to see suggestions. Tap a suggestion to fix it, or <b>✨ Fix all</b>.',
+      'Tap <b>✔ Check grammar</b> to see suggestions (with internet, LanguageTool checks too). Tap a suggestion to fix it, or <b>✨ Fix all</b>. Fixes you accept go into the 🏁 Quiz.',
       'Tap <b>🔊</b> to hear what you wrote, then <b>💾 Save to journal</b> to keep it.']},
     es: {t: 'Escritura', s: [
       'Elige un tema. Los principiantes escriben una oración; los niveles más altos escriben párrafos.',
-      'Toca <b>✔ Revisar gramática</b> para ver sugerencias. Toca una para corregirla, o <b>✨ Corregir todo</b>.',
+      'Toca <b>✔ Revisar gramática</b> para ver sugerencias (con internet, también revisa LanguageTool). Toca una para corregirla, o <b>✨ Corregir todo</b>. Las correcciones que aceptas van a la 🏁 Prueba.',
       'Toca <b>🔊</b> para escuchar lo que escribiste y luego <b>💾 Guardar en el diario</b>.']}},
   'm/speaking': {icon: '🗣️', en: {t: 'Speaking', s: [
-      'In <b>🔁 Listen & repeat</b>, hear a phrase, then tap the mic and say it.',
+      'In <b>🔁 Repeat</b>, hear a phrase, tap the mic and say it, then mark it. The next phrase comes up.',
       'The app shows which words it heard. Green words were clear.',
       'The first time, your phone will ask to use the microphone. Tap <b>Allow</b>.',
       'If the app does not hear you, try a quiet place or turn on the on-phone checker in Settings.']},
     es: {t: 'Hablar', s: [
-      'En <b>🔁 Escuchar y repetir</b>, escucha una frase, toca el micrófono y dila.',
+      'En <b>🔁 Repetir</b>, escucha una frase, toca el micrófono, dila y márcala. Aparece la siguiente frase.',
       'La app muestra las palabras que escuchó. Las verdes se entendieron bien.',
       'La primera vez, el teléfono pedirá usar el micrófono. Toca <b>Permitir</b>.',
       'Si la app no te escucha, busca un lugar tranquilo o activa el revisor en el teléfono en Ajustes.']}},
@@ -127,11 +135,11 @@ const TIPS = {
       '<b>📋 Frases</b> muestra oraciones útiles para aprender.']}},
   'm/listening': {icon: '🎧', en: {t: 'Listening', s: [
       '<b>⌨️ Dictation</b>: listen and type what you hear. Tap <b>🐢 Slowly</b> to hear it slower.',
-      '<b>💬 Conversations</b>: listen to two people and answer questions.',
+      '<b>💬 Talks</b>: listen to conversations and announcements and answer questions. Mark each one when you finish.',
       'You can play the audio as many times as you like.']},
     es: {t: 'Escuchar', s: [
       '<b>⌨️ Dictado</b>: escucha y escribe lo que oyes. Toca <b>🐢 Despacio</b> para oírlo más lento.',
-      '<b>💬 Conversaciones</b>: escucha a dos personas y responde preguntas.',
+      '<b>💬 Diálogos</b>: escucha conversaciones y anuncios y responde preguntas. Marca cada uno al terminar.',
       'Puedes reproducir el audio todas las veces que quieras.']}}
 };
 const TIP_ORDER = ['start', 'today', 'practice', 'plan', 'progress', 'settings', 'm/roots', 'm/vocab', 'm/grammar', 'm/reading', 'm/writing', 'm/speaking', 'm/smalltalk', 'm/listening'];
@@ -143,7 +151,12 @@ function tipKeyFor(r) {
   if (r[0] === 'm') return TIPS['m/' + r[1]] ? 'm/' + r[1] : '';
   return TIPS[r[0] || 'today'] ? (r[0] || 'today') : '';
 }
-function tipsState() { if (!state.tips || typeof state.tips !== 'object') state.tips = {hide: {}, off: false}; if (!state.tips.hide) state.tips.hide = {}; return state.tips; }
+function tipsState() {
+  if (!state.tips || typeof state.tips !== 'object') state.tips = {hide: {}, off: false};
+  if (!state.tips.hide) state.tips.hide = {};
+  if (state.tips.v !== 2) { state.tips.hide = {}; state.tips.v = 2; } // the guides changed in 1.6, so show them once more
+  return state.tips;
+}
 
 // Called after each screen is drawn: shows the screen's tip once per session until hidden.
 function maybeTip() {

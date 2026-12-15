@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.5.1 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.6.0 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -18,21 +18,45 @@ VOA Learning English link. Offline, the app shows a banner and suggests
 FEATURES
 - Levels: Beginner / Intermediate / Fluent, chosen by the learner (or suggested
   by a 12-question level check). Every practice area also has level tabs.
-- Root words: 176 prefixes, roots and suffixes with examples, plus a quiz.
-- Vocabulary: 249 everyday words plus Business (55) and Church (56) word
-  decks, all by level, with flashcards that come back on a spaced schedule,
-  a quiz, a searchable list, and "My words" for the learner's own words.
+- Marks (new in 1.6.0): after practicing anything (a word, word part,
+  lesson, passage, prompt, phrase, sentence or conversation) the learner
+  marks it:
+    🔁 Again                → comes back tomorrow
+    📌 Need more practice   → comes back in 2 days
+    💪 Confident            → goes into that area's quiz
+    ✅ Completed            → not shown in practice again
+  Practice always shows what is due again first, then new material, so the
+  same items don't repeat day after day. "Skip ›" moves on without marking.
+- Quiz (new in 1.6.0): every area has a 🏁 Quiz made only from material the
+  learner has reviewed (Confident first, then Again / Need more practice),
+  up to 10 questions. A correct answer marks the item ✅ Completed; a wrong
+  one marks it 🔁 Again.
+- Full list (new in 1.6.0): every area has a list of all its material,
+  grouped by mark (Ready again · New · Coming back later · Confident ·
+  Completed) and then by level, for the current level or all levels. Tap an
+  item to open it and change or clear its mark.
+- Root words: 176 prefixes, roots and suffixes with examples.
+- Vocabulary: 898 everyday words (320 Beginner, 314 Intermediate, 264
+  Fluent; new words chosen with the help of common-word frequency lists)
+  plus Business (55) and Church (56) word decks, all with simple
+  definitions, examples and Spanish help; flashcards, a searchable list,
+  and "My words" for the learner's own words.
 - Grammar: 24 lessons with key points, spoken examples and checked exercises.
 - Reading: 12 original passages with read-aloud word highlighting,
   tap-a-word audio, a short glossary and comprehension questions.
-- Writing: 20 prompts that grow from one sentence (Beginner) to full
+- Writing: 32 prompts (Fluent includes SAT-style essays) that grow from one sentence (Beginner) to full
   paragraphs (Fluent), target words, sample answers, free writing and a
   saved journal. "Check grammar" finds common learner mistakes (verb forms,
   he/she -s, a/an, prepositions, capitals, spelling and more) with one-tap
   "Change to…" and "Fix all" buttons, plus suggestions to improve style
   (stronger words, overused words, linking words, sentence variety).
-- Speaking: listen-and-repeat phrases with speech checking (word-by-word
-  feedback), self-recording, and timed free-talk topics.
+  With internet, "Check grammar" also asks LanguageTool (languagetool.org),
+  a free open-source grammar checker, and adds what it finds. This can be
+  turned off in Settings > Writing checker. The writing quiz uses the
+  corrections the learner accepted.
+- Speaking: 34 listen-and-repeat phrases per level with speech checking
+  (word-by-word feedback) and self-recording, and 28 timed free-talk topics
+  (topics not yet tried come first).
 - Speech checker choice (Settings > Speech checker):
   * Built-in: the phone's speech service. Fast, needs internet; on iPhone
     it sometimes misses a try.
@@ -44,7 +68,8 @@ FEATURES
 - Small talk: 12 everyday conversations (neighbors, weather, church,
   coffee break, family, networking…) with useful phrases, "choose the best
   reply" with explanations, and spoken role-play.
-- Listening: dictation, two-voice conversations with questions and
+- Listening: 32 dictation sentences per level, 18 conversations and
+  announcements (6 per level) with questions and
   transcripts, and a link to VOA Learning English (free audio for learners).
 - Dictionary: highlight a word (or up to 3 words) and tap "📖 Look up", or
   tap any word in Reading when "Tap a word" is on, or use Practice >
@@ -89,7 +114,7 @@ DEPLOY ON GITHUB PAGES (free)
    the free plan). Create it.
 2. Select "uploading an existing file". Drag in ALL of these, keeping the
    content folder as a folder:
-     index.html  es-ui.js  es-mode.js  core.js  tips.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
+     index.html  es-ui.js  es-mode.js  core.js  tips.js  marks.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
      modules.js  sw.js  manifest.webmanifest
      icon-192.png  icon-512.png  README.txt (optional)
      content/  (roots.js, vocab.js, topics.js, grammar.js, reading.js,
@@ -187,11 +212,19 @@ DEVICE NOTES AND LIMITATIONS
 - Data stays in that browser on that phone. Clearing browser/site data
   erases progress, so use Progress > Save backup file now and then. The
   background photo is not included in backups.
-- The grammar checker works offline with hand-written rules for common
-  learner mistakes. It does not catch every error and cannot judge meaning,
+- The built-in grammar checker works offline with hand-written rules for
+  common learner mistakes. LanguageTool's free public service allows about
+  20 checks per minute; if it is busy or offline, the built-in check is
+  shown alone. Text is sent only when "Check grammar" is tapped. It does not catch every error and cannot judge meaning,
   so compare with the sample answer. Fixes should be read again afterward.
 
 TESTED
+1.6.0: every area opened in English and Spanish with no errors; marking
+moves to the next item and schedules it (tomorrow / 2 days / quiz / done);
+quizzes use only reviewed items and update marks; LanguageTool results
+merged with the built-in checker (simulated replies, including "too many
+requests"); update from 1.5.1 keeps all data and turns older flashcard and
+lesson progress into marks.
 1.1.0: grammar checker run on 14 error sentences (all corrected) and 353
 correct sentences from the app (0 false alarms). Update test: 1.0.1 with
 progress -> 1.1.0 at the same address kept name, level, theme, flashcards,

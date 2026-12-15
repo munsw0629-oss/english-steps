@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.5.1';
-const WHATS_NEW = 'New in 1.5: friendly guides for every screen (tap ? at the top), and 47 more root words from Greek and Latin.';
+const APP_VERSION = '1.6.0';
+const WHATS_NEW = 'New in 1.6: mark what you practice (Again, Need more practice, Confident, Completed) so each day brings new material; a quiz and a sorted list in every area; a free online grammar check in Writing; and lots more words, phrases, dictation, conversations and writing prompts.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -63,9 +63,9 @@ function defaults() {
   return {
     v: 1, created: today(),
     profile: {name: '', level: 'B', setup: false},
-    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, speech: 'browser', deviceReady: false, help: 'en'},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en'},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
-    log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}
+    log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}, marks: {}, wmist: {}, talkDone: {}
   };
 }
 function presetItems(k) { return MODLIST.filter(m => PRESETS[k].items[m]).map(m => ({m, n: PRESETS[k].items[m]})); }
@@ -84,7 +84,7 @@ function mergeState(s) {
   if (!s || typeof s !== 'object') return d;
   const out = Object.assign(d, s);
   for (const k of ['profile', 'settings', 'plan']) out[k] = Object.assign(defaults()[k], s[k] || {});
-  for (const k of ['log', 'srs', 'scores', 'rootsKnown', 'drafts']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+  for (const k of ['log', 'srs', 'scores', 'rootsKnown', 'drafts', 'marks', 'wmist', 'talkDone']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
   for (const k of ['myWords', 'journal']) if (!Array.isArray(out[k])) out[k] = [];
   if (!Array.isArray(out.plan.days) || out.plan.days.length !== 7) out.plan.days = d.plan.days;
   if (!Array.isArray(out.plan.items)) out.plan.items = d.plan.items;
@@ -565,7 +565,6 @@ SHELL.progress = () => {
   const week = []; for (let i = 6; i >= 0; i--) { const k = addDays(today(), -i), [y, m, d] = k.split('-').map(Number); week.push({k, d: DOW[new Date(y, m - 1, d).getDay()], min: Math.round(((state.log[k] || {}).sec || 0) / 60)}); }
   const maxMin = Math.max(state.plan.goal, ...week.map(x => x.min));
   const heat = []; const start = addDays(today(), -34); for (let i = 0; i < 35; i++) { const k = addDays(start, i), L = state.log[k]; const u = L ? Object.values(L.u || {}).reduce((a, b) => a + b, 0) : 0; heat.push({k, l: !L || (!u && L.sec < 120) ? 0 : u < 10 ? 1 : u < 25 ? 2 : 3}); }
-  const srs = Object.values(state.srs), known = srs.filter(x => x.b >= 4).length;
   const gs = Object.entries(state.scores).filter(([k]) => k.startsWith('g:')), rs = Object.entries(state.scores).filter(([k]) => k.startsWith('r:'));
   const avg = a => a.length ? Math.round(a.reduce((s, [, v]) => s + v, 0) / a.length) + '%' : '—';
   return {title: 'Progress', html: `
@@ -573,10 +572,10 @@ SHELL.progress = () => {
   <div class="grid3" style="margin-bottom:14px"><div class="stat"><b>🔥 ${streak()}</b><small>day streak</small></div><div class="stat"><b>${days.length}</b><small>days practiced</small></div><div class="stat"><b>${Math.round(totalSec / 3600 * 10) / 10}</b><small>hours total</small></div></div>
   <div class="panel"><h2>Last 7 days (minutes)</h2><div class="chart">${week.map(x => `<div><small>${x.min || ''}</small><span style="height:${pct(x.min, maxMin)}%"></span>${x.d}</div>`).join('')}</div></div>
   <div class="panel"><h2>Last 5 weeks</h2><p class="small muted">Darker squares mean more practice. Today is the last square.</p><div class="heat">${heat.map(x => `<i class="l${x.l}" title="${x.k}"></i>`).join('')}</div></div>
-  <div class="panel"><h2>By area (all time)</h2>${MODLIST.map(m => `<div class="item"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b><div class="small muted">${tot[m] || 0} ${MODS[m].unit}</div></div></div>`).join('')}</div>
+  <div class="panel"><h2>By area</h2><p class="small muted">How much of each area you have marked. ✅ completed · 💪 confident · 📌 practicing (Again / Need more practice).</p>${MODLIST.map(m => { const c = markSummary(m); return `<button class="item linkitem" data-go="#/m/${m}/list"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b>
+      <div class="bar stack" style="margin:6px 0"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-conf" style="width:${pct(c.conf, c.total)}%"></span><span class="s-prac" style="width:${pct(c.prac, c.total)}%"></span></div>
+      <div class="small muted">✅ ${c.done} · 💪 ${c.conf} · 📌 ${c.prac} · ✨ ${c.fresh} new of ${c.total} · ${tot[m] || 0} ${MODS[m].unit} practiced</div></div></button>`; }).join('')}</div>
   <div class="panel"><h2>Learning details</h2><ul>
-    <li><b>${srs.length}</b> vocabulary words in review, <b>${known}</b> well known</li>
-    <li><b>${Object.keys(state.rootsKnown).length}</b> word parts marked as learned</li>
     <li><b>${gs.length}</b> grammar lessons practiced · best-score average ${avg(gs)}</li>
     <li><b>${rs.length}</b> reading passages · best-score average ${avg(rs)}</li>
     <li><b>${state.journal.length}</b> pieces in your writing journal</li></ul></div>
@@ -646,6 +645,9 @@ SHELL.settings = () => {
   ${speechTestPanel()}
   ${dictPanel()}
   ${backupPanel()}
+  <div class="panel"><h2>Writing checker</h2>
+    <label class="row between" style="margin-top:8px"><span><b>Online grammar check</b><br><span class="small muted">Uses LanguageTool, a free grammar checker, as well as the built-in one</span></span><input type="checkbox" ${s.ltOn !== false ? 'checked' : ''} data-chg="ltOn" style="width:26px;height:26px;flex:0 0 auto"></label>
+    <p class="note">When this is on and you tap ✔ Check grammar, your writing is sent to <a href="https://languagetool.org" target="_blank" rel="noopener">LanguageTool</a> (languagetool.org) to be checked. Nothing is sent at any other time. Without internet, or with this off, the built-in checker works on its own.</p></div>
   <div class="panel"><h2>Offline use</h2><p id="offlineStatus" class="small">Checking…</p>
     <p class="note">Works without internet: all lessons, flashcards, quizzes, writing checks, your plan and progress, reading aloud (device voice) and recording yourself.<br>Needs internet: 🎤 speech checking and the VOA Learning English link.</p></div>
   <div class="panel"><h2>Start over</h2><p class="small muted">Erase all progress on this device. Save a backup first if you may want it later.</p><button style="margin-top:10px;color:var(--bad)" data-act="resetAll">Erase all progress</button></div>
@@ -666,6 +668,7 @@ INP.accent = el => { state.settings.accent = el.value; save(); applyTheme(); ren
 INP.lang = el => { state.settings.lang = el.value; state.settings.voice = ''; save(); render(); };
 INP.voice = el => { state.settings.voice = el.value; save(); say('Hello! This is my voice.'); };
 INP.selTTS = el => { state.settings.selTTS = el.checked; save(); };
+INP.ltOn = el => { state.settings.ltOn = el.checked; save(); };
 ACT.setLevel = b => { state.profile.level = b.dataset.lv; for (const k of Object.keys(S)) delete S[k]; save(); render(); toast('Level set to ' + lvName(b.dataset.lv)); };
 ACT.theme = b => { state.settings.theme = b.dataset.k; state.settings.accent = ''; save(); applyTheme(); render(); };
 ACT.clearAccent = () => { state.settings.accent = ''; save(); applyTheme(); render(); };
