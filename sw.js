@@ -2,9 +2,9 @@
    On first visit it downloads every file. After that the app always opens from the phone's
    saved copy (instant, no internet needed) and quietly checks for newer files when online.
    When you change any file, raise the version number below so phones download the new files. */
-const CACHE = 'english-steps-v1.0.1';
-const ASSETS = ['./', './index.html', './core.js', './modules.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './content/roots.js', './content/vocab.js', './content/grammar.js', './content/reading.js', './content/writing.js', './content/speaking.js', './content/listening.js'];
+const CACHE = 'english-steps-v1.1.0';
+const ASSETS = ['./', './index.html', './core.js', './grammar-check.js', './modules.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './content/roots.js', './content/vocab.js', './content/grammar.js', './content/reading.js', './content/writing.js', './content/speaking.js', './content/listening.js', './content/topics.js', './content/smalltalk.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
   await c.addAll(ASSETS.map(x => new Request(x, {cache: 'reload'})));

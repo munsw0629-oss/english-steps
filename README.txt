@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.0.1 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.1.0 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -19,16 +19,23 @@ FEATURES
 - Levels: Beginner / Intermediate / Fluent, chosen by the learner (or suggested
   by a 12-question level check). Every practice area also has level tabs.
 - Root words: 77 prefixes, roots and suffixes with examples, plus a quiz.
-- Vocabulary: 144 words with flashcards that come back on a spaced schedule,
+- Vocabulary: 249 everyday words plus Business (55) and Church (56) word
+  decks, all by level, with flashcards that come back on a spaced schedule,
   a quiz, a searchable list, and "My words" for the learner's own words.
 - Grammar: 24 lessons with key points, spoken examples and checked exercises.
 - Reading: 12 original passages with read-aloud word highlighting,
   tap-a-word audio, a short glossary and comprehension questions.
 - Writing: 20 prompts that grow from one sentence (Beginner) to full
-  paragraphs (Fluent), target words, automatic checks, sample answers,
-  free writing and a saved journal.
+  paragraphs (Fluent), target words, sample answers, free writing and a
+  saved journal. "Check grammar" finds common learner mistakes (verb forms,
+  he/she -s, a/an, prepositions, capitals, spelling and more) with one-tap
+  "Change to…" and "Fix all" buttons, plus suggestions to improve style
+  (stronger words, overused words, linking words, sentence variety).
 - Speaking: listen-and-repeat phrases with speech checking (word-by-word
   feedback), self-recording, and timed free-talk topics.
+- Small talk: 12 everyday conversations (neighbors, weather, church,
+  coffee break, family, networking…) with useful phrases, "choose the best
+  reply" with explanations, and spoken role-play.
 - Listening: dictation, two-voice conversations with questions and
   transcripts, and a link to VOA Learning English (free audio for learners).
 - Highlight any text and tap "Listen to selection" to hear it read aloud.
@@ -46,12 +53,12 @@ DEPLOY ON GITHUB PAGES (free)
    the free plan). Create it.
 2. Select "uploading an existing file". Drag in ALL of these, keeping the
    content folder as a folder:
-     index.html  core.js  modules.js  sw.js  manifest.webmanifest
+     index.html  core.js  grammar-check.js  modules.js  sw.js  manifest.webmanifest
      icon-192.png  icon-512.png  README.txt (optional)
-     content/  (roots.js, vocab.js, grammar.js, reading.js, writing.js,
-                speaking.js, listening.js)
+     content/  (roots.js, vocab.js, topics.js, grammar.js, reading.js,
+                writing.js, speaking.js, smalltalk.js, listening.js)
    Tip: drag the whole extracted folder's contents at once; GitHub keeps
-   sub-folders. Check that the repo shows a "content" folder afterward.
+   sub-folders. Check that the repo shows a "content" folder (9 files).
 3. Commit changes to main.
 4. Settings > Pages > Build and deployment > Source: "Deploy from a branch",
    Branch: main, folder: / (root). Save. After a minute or two the site is at
@@ -65,17 +72,31 @@ Open it once while online and wait a few seconds so it saves itself.
 Then check Settings > Offline use for "Ready to use offline". After that it
 works with no internet.
 
-UPDATING LATER
-1. Upload the changed files to the same repo (same names overwrite).
-2. In sw.js, raise the version in the first line, e.g.
-   const CACHE = 'english-steps-v1.0.2';
-   Without this, installed phones may keep the older cached files.
-3. Open the app while online, close it, and open it again. The app always
-   starts from its saved copy, so new files arrive in the background and
-   appear on the next opening.
+UPDATING LATER (users do NOT reinstall)
+Progress is saved in the phone's browser storage for the site address,
+separately from the app files. An update replaces only the app files, so
+progress, words, journal, plan and settings stay.
+1. In the same repo, Add file > Upload files, drag in ALL files and the
+   content folder again (same names replace the old ones), and commit.
+   The sw.js in this package already has the new version number.
+2. Wait 1-3 minutes for GitHub Pages to publish.
+3. On the phone, open the app while online. It downloads the update in
+   the background. From 1.1.0 on, a bar says "A new version is ready" with
+   an "Update now" button. (Phones on 1.0.x show "close and reopen" instead.)
+   Close and reopen once if needed.
+For future edits you make yourself: also raise the version on the first
+line of sw.js (e.g. english-steps-v1.1.1); without it, phones keep the old
+files.
+Keep the same address: don't rename the repo or delete the repo/Pages
+site, because a new address starts with empty progress.
+iPhone: don't delete the home-screen icon; that deletes its progress.
+Saving a backup file (Progress > Save backup file) before big changes is
+a good habit; Restore from file brings everything back on any device.
 
 ADDING YOUR OWN LESSONS (developers)
-Everything the learner sees comes from the files in content/. Each file
+Everything the learner sees comes from the files in content/. New word
+decks (for example "health") can be added in content/topics.js. Grammar
+checker rules are in grammar-check.js. Each file
 starts with a comment explaining its format; copy an existing line and edit
 it. Level codes: "B" Beginner, "I" Intermediate, "F" Fluent. Keep grammar,
 reading and listening ids unique (scores are saved by id). Raise the sw.js
@@ -101,11 +122,15 @@ DEVICE NOTES AND LIMITATIONS
 - Data stays in that browser on that phone. Clearing browser/site data
   erases progress, so use Progress > Save backup file now and then. The
   background photo is not included in backups.
-- The writing check catches common mechanical slips (capitals, ending
-  punctuation, "i", a/an, spacing, repeated words, length, target words,
-  long sentences). It does not judge meaning; compare with the sample answer.
+- The grammar checker works offline with hand-written rules for common
+  learner mistakes. It does not catch every error and cannot judge meaning,
+  so compare with the sample answer. Fixes should be read again afterward.
 
 TESTED
+1.1.0: grammar checker run on 14 error sentences (all corrected) and 353
+correct sentences from the app (0 false alarms). Update test: 1.0.1 with
+progress -> 1.1.0 at the same address kept name, level, theme, flashcards,
+journal and history, and stayed offline-ready.
 Mobile-size browser walkthrough of every screen (360 and 390 px wide) in
 light, dark and high-contrast themes, with no script errors. Speech
 synthesis, speech recognition and the microphone were simulated in testing;

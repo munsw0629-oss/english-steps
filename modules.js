@@ -67,21 +67,30 @@ const BOX_DAYS = [0, 1, 2, 4, 8, 16, 32];
 const dayWord = n => n === 1 ? '1 day' : n + ' days';
 function word(id) {
   if (id.startsWith('my:')) { const w = state.myWords.find(x => 'my:' + x.id === id); return w && {id, w: w.w, pos: w.pos || 'my word', def: w.def, ex: w.ex, lv: 'my'}; }
-  const [lv, ...rest] = id.split(':'), wd = rest.join(':'), x = (C.vocab[lv] || []).find(v => v[0] === wd);
-  return x && {id, w: x[0], pos: x[1], def: x[2], ex: x[3], lv};
+  const i = id.indexOf(':'), head = id.slice(0, i), wd = id.slice(i + 1);
+  const [deck, lv] = head.includes('/') ? head.split('/') : ['general', head];
+  const x = deckWords(deck, lv).find(v => v[0] === wd);
+  return x && {id, w: x[0], pos: x[1], def: x[2], ex: x[3], lv, deck};
 }
+// Word decks: "general" = everyday words in vocab.js; others come from topics.js (business, church, ...)
+const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {});
+const deckWords = (deck, lv) => (deck === 'general' ? C.vocab[lv] : ((C.topics || {})[deck] || {})[lv]) || [];
+const wid = (deck, lv, w) => deck === 'general' ? `${lv}:${w}` : `${deck}/${lv}:${w}`;
+const curDeck = () => DECKS()[S.vdeck] ? S.vdeck : 'general';
+function deckChips() { const d = curDeck(); return `<div class="chips" role="group" aria-label="Word deck">${Object.entries(DECKS()).map(([k, x]) => `<button class="${d === k ? 'on' : ''}" data-act="vDeck" data-k="${k}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>`; }
+ACT.vDeck = b => { S.vdeck = b.dataset.k; delete S.vocab_qz; delete S.vocab_s; render(); };
 const dueIds = () => Object.entries(state.srs).filter(([id, s]) => s.d <= today() && word(id)).sort((a, b) => a[1].d < b[1].d ? -1 : 1).map(x => x[0]);
-const newIds = lv => C.vocab[lv].map(v => lv + ':' + v[0]).filter(id => !state.srs[id]);
+const newIds = (lv, deck = 'general') => deckWords(deck, lv).map(v => wid(deck, lv, v[0])).filter(id => !state.srs[id]);
 VIEWS.vocab = ([sub = 'cards']) => {
-  const lv = modLv('vocab'), due = dueIds(), fresh = newIds(lv);
+  const lv = modLv('vocab'), deck = curDeck(), dk = DECKS()[deck], due = dueIds(), fresh = newIds(lv, deck);
   let body = '';
   if (sub === 'cards') {
     const V = S.vocab_s;
     if (!V) {
       const myNew = state.myWords.map(w => 'my:' + w.id).filter(id => !state.srs[id]);
       body = `<div class="panel"><h2>Flashcards</h2><p class="muted">Look at the word, try to remember the meaning, then check. Words you know come back less often; hard words come back soon.</p>
-        <button class="primary listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">Review due words<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>
-        <button class="listbtn" data-act="vStart" data-k="new" ${fresh.length ? '' : 'disabled'}><span style="font-size:1.5rem">✨</span><span class="grow">Learn new ${lvName(lv)} words<small>${fresh.length} new words left at this level</small></span></button>
+        <button class="${due.length ? 'primary ' : ''}listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">Review due words<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>
+        <button class="listbtn" data-act="vStart" data-k="new" ${fresh.length ? '' : 'disabled'}><span style="font-size:1.5rem">✨</span><span class="grow">Learn new ${deck === 'general' ? '' : esc(dk.name) + ' '}words · ${lvName(lv)}<small>${fresh.length} of ${deckWords(deck, lv).length} still new</small></span></button>
         ${myNew.length ? `<button class="listbtn" data-act="vStart" data-k="my"><span style="font-size:1.5rem">📝</span><span class="grow">Learn my own words<small>${myNew.length} new</small></span></button>` : ''}</div>`;
     } else if (V.i >= V.q.length) {
       body = `<div class="panel center"><div style="font-size:2.6rem">🎉</div><h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p><button class="primary" style="width:100%;margin-top:14px" data-act="vEnd">Back to flashcards</button></div>`;
@@ -89,7 +98,7 @@ VIEWS.vocab = ([sub = 'cards']) => {
       const w = word(V.q[V.i]), box = (state.srs[w.id] || {}).b || 0;
       body = `<div class="row between"><span class="muted">Card ${V.i + 1} of ${V.q.length}</span><button class="small ghost" data-act="vEnd">End session</button></div>
         <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.q.length)}%"></span></div>
-        <div class="panel flash"><span class="badge">${w.lv === 'my' ? 'My word' : lvName(w.lv)}${box ? ' · box ' + box : ' · new'}</span>
+        <div class="panel flash"><span class="badge">${w.lv === 'my' ? 'My word' : (w.deck !== 'general' ? DECKS()[w.deck].icon + ' ' + esc(DECKS()[w.deck].name) + ' · ' : '') + lvName(w.lv)}${box ? ' · box ' + box : ' · new'}</span>
           <div class="word">${esc(w.w)}</div><div class="row">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
           ${V.flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>
         ${V.flip ? `<p class="center small muted">How well did you know it?</p><div class="rate">
@@ -98,7 +107,7 @@ VIEWS.vocab = ([sub = 'cards']) => {
         : `<button class="primary" style="width:100%" data-act="vFlip">Show meaning</button>`}`;
     }
   } else if (sub === 'quiz') {
-    if (!S.vocab_qz) S.vocab_qz = makeVocabQuiz(lv);
+    if (!S.vocab_qz) S.vocab_qz = makeVocabQuiz(lv, deck);
     const Q = S.vocab_qz;
     if (Q.i >= Q.qs.length) body = `<div class="panel center"><div style="font-size:2.6rem">🗂️</div><h1>${Q.score} / ${Q.qs.length}</h1><button class="primary" style="width:100%;margin-top:14px" data-act="vqAgain">New quiz</button></div>`;
     else {
@@ -110,25 +119,25 @@ VIEWS.vocab = ([sub = 'cards']) => {
     }
   } else if (sub === 'list') {
     const f = (S.vocab_find || '').toLowerCase();
-    const items = C.vocab[lv].filter(v => !f || v[0].toLowerCase().includes(f) || v[2].toLowerCase().includes(f));
+    const items = deckWords(deck, lv).filter(v => !f || v[0].toLowerCase().includes(f) || v[2].toLowerCase().includes(f));
     body = `<input type="search" placeholder="Search words…" value="${esc(S.vocab_find || '')}" data-inp="vFind" aria-label="Search words" id="vfind">
-      <div class="panel" style="margin-top:12px" id="vlist">${vocabListHtml(lv, items)}</div>`;
+      <div class="panel" style="margin-top:12px" id="vlist">${vocabListHtml(lv, items, deck)}</div>`;
   } else if (sub === 'mine') {
     body = `<div class="panel"><h2>Add a word</h2><p class="small muted">Add words you meet in daily life. They join your flashcard reviews.</p>
       <input type="text" id="mw" placeholder="Word or phrase" style="margin-top:10px" autocomplete="off"><input type="text" id="md" placeholder="Meaning (in simple English)" style="margin-top:8px" autocomplete="off"><input type="text" id="me" placeholder="Example sentence (optional)" style="margin-top:8px" autocomplete="off">
       <button class="primary" style="width:100%;margin-top:10px" data-act="myAdd">＋ Add word</button></div>
       <div class="panel"><h2>My words (${state.myWords.length})</h2>${state.myWords.length ? state.myWords.slice().reverse().map(w => `<div class="example"><div class="grow"><b>${esc(w.w)}</b> — ${esc(w.def)}${w.ex ? `<br><i class="small">${esc(w.ex)}</i>` : ''}</div>${sayBtn(w.w)}<button class="say" data-act="myDel" data-id="${w.id}" aria-label="Delete ${esc(w.w)}">🗑</button></div>`).join('') : '<p class="muted">No words yet.</p>'}</div>`;
   }
-  return {title: 'Vocabulary', back: '#/practice', html: `${levelTabs('vocab')}${tabs([['cards', '🔁 Flashcards'], ['quiz', '❓ Quiz'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${due.length} due · ${Object.keys(state.srs).length} in review</span>${todayBadge('vocab')}</div>${body}`};
+  return {title: 'Vocabulary', back: '#/practice', html: `${levelTabs('vocab')}${sub === 'mine' ? '' : deckChips()}${tabs([['cards', '🔁 Flashcards'], ['quiz', '❓ Quiz'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${due.length} due · ${Object.keys(state.srs).length} in review</span>${todayBadge('vocab')}</div>${body}`};
 };
-function vocabListHtml(lv, items) {
-  return items.map(v => { const s = state.srs[lv + ':' + v[0]]; const st = !s ? '' : s.b >= 4 ? '<span class="badge good">known</span>' : '<span class="badge">learning</span>';
+function vocabListHtml(lv, items, deck = 'general') {
+  return items.map(v => { const s = state.srs[wid(deck, lv, v[0])]; const st = !s ? '' : s.b >= 4 ? '<span class="badge good">known</span>' : '<span class="badge">learning</span>';
     return `<div class="example"><div class="grow"><b>${esc(v[0])}</b> <span class="small muted">${esc(v[1])}</span> ${st}<br>${esc(v[2])}<br><i class="small muted">${esc(v[3])}</i></div>${sayBtn(v[0])}</div>`; }).join('') || '<p class="muted">No matching words.</p>';
 }
-INP.vFind = el => { S.vocab_find = el.value; const lv = modLv('vocab'), f = el.value.toLowerCase(); $('vlist').innerHTML = vocabListHtml(lv, C.vocab[lv].filter(v => !f || v[0].toLowerCase().includes(f) || v[2].toLowerCase().includes(f))); };
+INP.vFind = el => { S.vocab_find = el.value; const lv = modLv('vocab'), deck = curDeck(), f = el.value.toLowerCase(); $('vlist').innerHTML = vocabListHtml(lv, deckWords(deck, lv).filter(v => !f || v[0].toLowerCase().includes(f) || v[2].toLowerCase().includes(f)), deck); };
 ACT.vStart = b => {
   const k = b.dataset.k, lv = modLv('vocab');
-  const q = k === 'due' ? dueIds().slice(0, 25) : k === 'new' ? newIds(lv).slice(0, 10) : state.myWords.map(w => 'my:' + w.id).filter(id => !state.srs[id]).slice(0, 10);
+  const q = k === 'due' ? dueIds().slice(0, 25) : k === 'new' ? newIds(lv, curDeck()).slice(0, 10) : state.myWords.map(w => 'my:' + w.id).filter(id => !state.srs[id]).slice(0, 10);
   if (!q.length) return; S.vocab_s = {q, i: 0, flip: false, n: 0}; render();
 };
 ACT.vFlip = () => { S.vocab_s.flip = true; render(); };
@@ -141,8 +150,8 @@ ACT.vRate = b => {
   V.i++; V.n++; V.flip = false; addUnits('vocab'); render();
 };
 ACT.vEnd = () => { delete S.vocab_s; render(); };
-function makeVocabQuiz(lv) {
-  const all = C.vocab[lv];
+function makeVocabQuiz(lv, deck = 'general') {
+  const all = deckWords(deck, lv);
   return {i: 0, score: 0, pick: null, qs: pick(all, 10).map((w, n) => {
     const wrong = pick(all.filter(x => x !== w), 2), rev = n % 2 === 1;
     return rev ? {rev, q: w[0], a: w[2], o: shuffle([w[2], ...wrong.map(x => x[2])]), ex: w[3]} : {rev, q: w[2], a: w[0], o: shuffle([w[0], ...wrong.map(x => x[0])]), ex: w[3]};
@@ -277,7 +286,7 @@ VIEWS.writing = ([id]) => {
   }
   const w = id === 'free' ? FREE : C.writing.find(x => x.id === id);
   if (!w) return {title: 'Writing', back: '#/m/writing', html: '<div class="panel">Prompt not found.</div>'};
-  const W = S['writing_' + id] || (S['writing_' + id] = {checks: null, model: false});
+  const W = S['writing_' + id] || (S['writing_' + id] = {res: null, model: false});
   const draft = state.drafts[id] || '';
   return {title: 'Writing', back: '#/m/writing', html: `
     <div class="panel soft">${w.lv ? `<span class="badge">${lvName(w.lv)}</span>` : ''}<p class="big" style="font-size:1.2rem;margin-top:6px">${esc(w.prompt)}</p><div class="row" style="margin-top:4px">${sayBtn(w.prompt)}<span class="small muted grow">💡 ${esc(w.tip)}</span></div>
@@ -285,9 +294,9 @@ VIEWS.writing = ([id]) => {
     <div class="panel"><label for="wtext" class="eyebrow">Your writing</label>
       <textarea id="wtext" data-inp="wType" data-id="${id}" placeholder="Start writing here…" autocapitalize="sentences" spellcheck="true">${esc(draft)}</textarea>
       <div class="counter" id="wcount">${countLine(draft, w)}</div>
-      <div class="grid2" style="margin-top:12px"><button class="primary" data-act="wCheck" data-id="${id}">✔ Check my writing</button><button data-act="wListen">🔊 Listen to it</button>
+      <div class="grid2" style="margin-top:12px"><button class="primary" data-act="wCheck" data-id="${id}">✔ Check grammar</button><button data-act="wListen">🔊 Listen to it</button>
       <button data-act="wSave" data-id="${id}">💾 Save to journal</button>${w.model ? `<button data-act="wModel" data-id="${id}">${W.model ? 'Hide' : 'Show'} sample answer</button>` : `<button data-act="wClear" data-id="${id}">Clear</button>`}</div></div>
-    ${W.checks ? `<div class="panel"><h2>Writing check</h2>${W.checks.map(c => `<div class="check"><span>${c[0] ? '✅' : '⚠️'}</span><span>${c[1]}</span></div>`).join('')}<p class="note">These automatic checks catch common slips. They can't judge meaning or style, so also compare with the sample answer.</p></div>` : ''}
+    ${W.res ? checkResultHtml(W.res, id) : ''}
     ${W.model && w.model ? `<div class="panel"><div class="row between"><h2>Sample answer</h2>${sayBtn(w.model)}</div><p style="margin-top:8px">${esc(w.model)}</p></div>` : ''}`};
 };
 const wordsOf = t => t.match(/[A-Za-z0-9’']+(?:-[A-Za-z0-9’']+)*/g) || [];
@@ -299,35 +308,60 @@ INP.wType = el => {
   state.drafts[id] = el.value; clearTimeout(INP._wt); INP._wt = setTimeout(save, 600);
   $('wcount').innerHTML = countLine(el.value, w); if ($('targets')) $('targets').innerHTML = targetChips(w, el.value);
 };
-function writingChecks(text, w) {
-  const c = [], words = wordsOf(text), n = words.length, sents = text.trim().split(/(?<=[.!?])["”']?\s+/).filter(s => /\w/.test(s));
+function writingChecks(text, w) { // basic goals: length and target words
+  const c = [], n = wordsOf(text).length;
   c.push([n >= w.min && n <= w.max, n < w.min ? `Length: ${n} words. Aim for at least ${w.min}.` : n > w.max ? `Length: ${n} words. Try to keep it under ${w.max}.` : `Length: ${n} words. Good length.`]);
-  const lowStart = sents.filter(s => /^["“(]?[a-z]/.test(s.trim()));
-  c.push([!lowStart.length, lowStart.length ? `Capital letters: ${lowStart.length} sentence(s) start with a small letter, e.g. “${esc(lowStart[0].trim().slice(0, 30))}…”.` : 'Capital letters: every sentence starts with a capital letter.']);
-  c.push([/[.!?]["”')]?\s*$/.test(text.trim()), /[.!?]["”')]?\s*$/.test(text.trim()) ? 'Ending: your writing ends with punctuation.' : 'Ending: finish your last sentence with a period (.), question mark (?) or exclamation point (!).']);
-  if (/(^|[^\w'])i([^\w'’]|$)/.test(text) || /\bi'(m|ve|ll|d)\b/.test(text)) c.push([false, 'The word “I” is always a capital letter.']);
-  const rep = text.match(/\b(\w+)\s+\1\b/i); if (rep && !/^(that|had|very)$/i.test(rep[1])) c.push([false, `Repeated word: “${esc(rep[0])}”.`]);
-  const an = [...text.matchAll(/\ba\s+([aeio]\w*)/gi)].map(m => m[1]).filter(x => !/^(one|once|eu|uni|use|usu|uti)/i.test(x));
-  if (an.length) c.push([false, `Check “a ${esc(an[0])}”. Before a vowel sound, use “an” (an ${esc(an[0])}).`]);
-  if (/\s[,.!?;:]/.test(text)) c.push([false, 'Spacing: remove the space before punctuation marks ( , . ! ? ).']);
-  if (/[,.!?;:][A-Za-z]/.test(text.replace(/\b[A-Za-z]\.[A-Za-z]\./g, '').replace(/\d[.,:]\d/g, ''))) c.push([false, 'Spacing: add a space after punctuation marks.']);
-  const maxLen = w.lv === 'B' ? 18 : w.lv === 'I' ? 28 : 40, long = sents.filter(s => wordsOf(s).length > maxLen);
-  if (long.length) c.push([false, `Long sentence: one sentence has ${wordsOf(long[0]).length} words. Try splitting it into two.`]);
   if (w.words.length) { const used = w.words.filter(t => usesTarget(text, t)); c.push([used.length >= Math.min(w.words.length, w.lv === 'B' ? 1 : 2), `Target words: you used ${used.length} of ${w.words.length}${used.length ? ' (' + used.map(esc).join(', ') + ')' : ''}.`]); }
-  if (sents.length >= 4) { const firsts = sents.map(s => (wordsOf(s)[0] || '').toLowerCase()), top = firsts.sort((a, b) => firsts.filter(x => x === b).length - firsts.filter(x => x === a).length)[0], k = firsts.filter(x => x === top).length;
-    if (k / sents.length > 0.5) c.push([false, `Variety: ${k} of ${sents.length} sentences start with “${esc(top)}”. Try starting some sentences differently.`]); }
-  if (w.lv === 'F' && sents.length >= 3) { const linkers = /\b(however|therefore|although|furthermore|moreover|for example|in addition|on the other hand|finally|first|because|despite|as a result|overall)\b/i; c.push([linkers.test(text), linkers.test(text) ? 'Linking words: good use of connectors.' : 'Linking words: add connectors such as however, therefore or for example.']); }
+  if (/\b(email|letter)\b/i.test(w.prompt)) {
+    const first = text.trim().split(/\n|[,.!]/)[0], last = text.trim().split('\n').pop();
+    c.push([/^(hi|hello|dear|good (morning|afternoon|evening))\b/i.test(first), /^(hi|hello|dear|good (morning|afternoon|evening))\b/i.test(first) ? 'Greeting: good opening.' : 'Greeting: start an email or letter with "Hi …," or "Dear …,".']);
+    c.push([/\b(thank you|thanks|sincerely|best|regards|love|take care|blessings|see you)\b/i.test(text.slice(-80)), 'Closing: ' + (/\b(thank you|thanks|sincerely|best|regards|love|take care|blessings|see you)\b/i.test(text.slice(-80)) ? 'good ending.' : 'finish with "Thank you," "Best regards," or "Sincerely," and your name.')]);
+  }
   return c;
 }
-ACT.wCheck = b => { const id = b.dataset.id, w = id === 'free' ? FREE : C.writing.find(x => x.id === id), t = $('wtext').value; if (!t.trim()) { toast('Write something first.'); return; } S['writing_' + id].checks = writingChecks(t, w); render(); };
+function runWritingCheck(id) {
+  const w = id === 'free' ? FREE : C.writing.find(x => x.id === id), t = $('wtext') ? $('wtext').value : (state.drafts[id] || '');
+  const lv = w.lv || state.profile.level, st = GC.style(t, lv);
+  S['writing_' + id].res = {text: t, basics: writingChecks(t, w), issues: GC.check(t), style: st.fixes, tips: st.tips};
+}
+const contextHtml = (t, f) => { const a = Math.max(0, f.start - 28), b = Math.min(t.length, f.end + 28); return `${a ? '…' : ''}${esc(t.slice(a, f.start))}<mark>${esc(f.orig) || '␣'}</mark>${esc(t.slice(f.end, b))}${b < t.length ? '…' : ''}`; };
+function issueHtml(t, f, i, kind) {
+  return `<div class="issue"><div class="ctx">${contextHtml(t, f)}</div><div class="small" style="margin-top:4px">${f.k === 'spelling' ? '🔤' : f.k === 'style' ? '💡' : '📝'} ${esc(f.msg)}</div>
+    ${f.repl != null ? `<button class="small" style="margin-top:6px" data-act="wFix" data-id="${kind.id}" data-kind="${kind.k}" data-i="${i}">Change to “${esc(f.repl.trim() || f.repl)}”</button>` : ''}</div>`;
+}
+function checkResultHtml(R, id) {
+  const t = R.text, nFix = R.issues.filter(f => f.repl != null).length;
+  return `<div class="panel"><div class="row between"><h2>Grammar & spelling</h2><span class="badge ${R.issues.length ? 'warn' : 'good'}">${R.issues.length ? R.issues.length + ' to check' : 'Looks good'}</span></div>
+    ${R.issues.length ? (nFix > 1 ? `<button class="primary" style="width:100%;margin:10px 0 4px" data-act="wFixAll" data-id="${id}">✨ Fix all ${nFix}</button>` : '') + R.issues.map((f, i) => issueHtml(t, f, i, {id, k: 'issues'})).join('')
+      : '<p class="muted" style="margin-top:6px">✅ No common grammar or spelling problems found.</p>'}
+    </div>
+  <div class="panel"><h2>Suggestions to improve</h2>
+    ${R.style.map((f, i) => issueHtml(t, f, i, {id, k: 'style'})).join('')}
+    ${R.tips.map(x => `<div class="check"><span>💡</span><span>${esc(x)}</span></div>`).join('')}
+    ${!R.style.length && !R.tips.length ? '<p class="muted" style="margin-top:6px">Nice work! No style suggestions.</p>' : ''}</div>
+  <div class="panel"><h2>Goals</h2>${R.basics.map(c => `<div class="check"><span>${c[0] ? '✅' : '⬜'}</span><span>${c[1]}</span></div>`).join('')}
+    <p class="note">The checker works offline and catches common learner mistakes, but not every error. It can't judge meaning, so also compare with the sample answer.</p></div>`;
+}
+function setDraft(id, text) { state.drafts[id] = text; save(); const ta = $('wtext'); if (ta) ta.value = text; }
+ACT.wFix = b => {
+  const id = b.dataset.id, W = S['writing_' + id], R = W.res, f = R[b.dataset.kind][+b.dataset.i], cur = $('wtext').value;
+  if (cur !== R.text) { runWritingCheck(id); render(); toast('Your text changed, so it was checked again.'); return; }
+  setDraft(id, cur.slice(0, f.start) + f.repl + cur.slice(f.end)); runWritingCheck(id); render();
+};
+ACT.wFixAll = b => {
+  const id = b.dataset.id, R = S['writing_' + id].res, cur = $('wtext').value;
+  if (cur !== R.text) { runWritingCheck(id); render(); toast('Your text changed, so it was checked again.'); return; }
+  setDraft(id, GC.applyAll(cur, R.issues)); runWritingCheck(id); render(); toast('Fixed. Read it again to be sure it says what you mean.');
+};
+ACT.wCheck = b => { const id = b.dataset.id; if (!$('wtext').value.trim()) { toast('Write something first.'); return; } runWritingCheck(id); render(); };
 ACT.wListen = () => { const t = $('wtext').value.trim(); if (t) say(t); else toast('Write something first.'); };
 ACT.wModel = b => { const W = S['writing_' + b.dataset.id]; W.model = !W.model; render(); };
-ACT.wClear = b => { if (!confirm('Clear this writing?')) return; state.drafts[b.dataset.id] = ''; S['writing_' + b.dataset.id].checks = null; save(); render(); };
+ACT.wClear = b => { if (!confirm('Clear this writing?')) return; state.drafts[b.dataset.id] = ''; S['writing_' + b.dataset.id].res = null; save(); render(); };
 ACT.wSave = b => {
   const id = b.dataset.id, w = id === 'free' ? FREE : C.writing.find(x => x.id === id), t = $('wtext').value.trim();
   if (wordsOf(t).length < 3) { toast('Write a little more before saving.'); return; }
   state.journal.push({id: uid(), pid: id, date: today(), prompt: w.prompt, text: t, words: wordsOf(t).length});
-  delete state.drafts[id]; S['writing_' + id] = {checks: null, model: false}; addUnits('writing'); save(); toast('Saved to your journal'); render();
+  delete state.drafts[id]; S['writing_' + id] = {res: null, model: false}; addUnits('writing'); save(); toast('Saved to your journal'); render();
 };
 ACT.jDel = b => { if (!confirm('Delete this journal entry?')) return; state.journal = state.journal.filter(j => j.id !== b.dataset.id); save(); render(); };
 
@@ -406,6 +440,90 @@ ACT.tkStop = async () => {
   addUnits('speaking', 3); render();
 };
 ACT.tkPlay = () => { const T = S.speaking_t; if (T && T.url) new Audio(T.url).play(); };
+
+// ============================================================
+//   SMALL TALK (phrases, choose the best reply, role-play)
+// ============================================================
+VIEWS.smalltalk = ([id, sub = 'choose']) => {
+  const lv = modLv('smalltalk');
+  if (!id) {
+    const list = C.smalltalk.filter(x => x.lv === lv);
+    return {title: 'Small talk', back: '#/practice', html: `${levelTabs('smalltalk')}<div class="row between" style="margin-bottom:6px"><span class="muted small">${list.length} conversations</span>${todayBadge('smalltalk')}</div>
+      <details class="panel soft"><summary><b>💡 Small talk tips</b></summary><ul style="margin-top:8px">${C.smalltalkTips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
+      ${list.map(x => { const sc = state.scores['st:' + x.id]; return `<button class="listbtn" data-go="#/m/smalltalk/${x.id}"><span style="font-size:1.6rem">${x.icon}</span><span class="grow">${esc(x.title)}<small>${esc(x.tip)}</small></span>${sc != null ? `<span class="badge ${sc >= 75 ? 'good' : 'warn'}">${sc}%</span>` : ''}</button>`; }).join('')}`};
+  }
+  const x = C.smalltalk.find(z => z.id === id);
+  if (!x) return {title: 'Small talk', back: '#/m/smalltalk', html: '<div class="panel">Not found.</div>'};
+  let body = '';
+  if (sub === 'phrases') {
+    body = `<div class="panel"><h2>Useful phrases</h2><p class="small muted">Listen and repeat each one out loud.</p>${x.phrases.map(p => `<div class="example"><div class="grow">${esc(p)}</div>${sayBtn(p)}</div>`).join('')}</div>
+      <div class="panel soft"><b>Tip:</b> ${esc(x.tip)}</div>`;
+  } else if (sub === 'choose') {
+    const Q = S['smalltalk_c_' + id] || (S['smalltalk_c_' + id] = {i: 0, pick: null, score: 0, order: x.turns.map(t => shuffle(t.slice(1, 4)))});
+    if (Q.i >= x.turns.length) {
+      const sc = pct(Q.score, x.turns.length); state.scores['st:' + id] = Math.max(state.scores['st:' + id] || 0, sc); save();
+      body = `<div class="panel center"><div style="font-size:2.6rem">${Q.score === x.turns.length ? '🌟' : '💬'}</div><h1>${Q.score} / ${x.turns.length}</h1><p class="muted">Now try saying the replies out loud in Role-play.</p>
+        <div class="grid2" style="margin-top:14px"><button data-act="stAgain" data-id="${id}">Try again</button><button class="primary" data-go="#/m/smalltalk/${id}/roleplay">Role-play ›</button></div></div>`;
+    } else {
+      const t = x.turns[Q.i], a = Q.pick;
+      body = `<div class="row between"><span class="muted">Turn ${Q.i + 1} of ${x.turns.length}</span><span class="badge">Score ${Q.score}</span></div>
+        <div class="panel" style="margin-top:10px"><p class="eyebrow">They say</p><div class="row" style="margin:4px 0 8px"><p class="big grow" style="font-size:1.2rem">“${esc(t[0])}”</p><button class="say" data-act="stHear" data-t="${esc(t[0])}" aria-label="Listen">🔊</button></div>
+        <p class="eyebrow">What is the best reply?</p>
+        ${Q.order[Q.i].map(o => `<button class="opt ${a != null ? (o === t[1] ? 'right' : o === a ? 'wrong' : '') : ''}" data-act="stPick" data-id="${id}" data-o="${esc(o)}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
+        ${a != null ? `<div class="fb ${a === t[1] ? 'good' : 'bad'}">${a === t[1] ? '✓ Natural and friendly!' : '✗ The best reply is: “' + esc(t[1]) + '”'}<br>${esc(t[4])}</div>
+          <div class="row" style="margin-top:10px"><button class="small" data-say="${esc(t[1])}">🔊 Hear the best reply</button></div>
+          <button class="primary" style="width:100%;margin-top:12px" data-act="stNextC" data-id="${id}">${Q.i + 1 < x.turns.length ? 'Next ›' : 'See score'}</button>` : ''}</div>`;
+    }
+  } else {
+    const P = S['smalltalk_r_' + id] || (S['smalltalk_r_' + id] = {i: 0});
+    if (P.i >= x.turns.length) {
+      body = `<div class="panel center"><div style="font-size:2.6rem">🎉</div><h1>Conversation complete</h1><p class="muted">Great practice! Try it again without looking at the hints.</p>
+        <button class="primary" style="width:100%;margin-top:14px" data-act="stRpAgain" data-id="${id}">Start again</button></div>`;
+    } else {
+      const t = x.turns[P.i];
+      body = `<div class="row between"><span class="muted">Turn ${P.i + 1} of ${x.turns.length}</span><button class="small ${S.smalltalk_hide ? 'on' : ''}" data-act="stHide">${S.smalltalk_hide ? '👁 Show their words' : '🙈 Listen only'}</button></div>
+        <div class="panel soft" style="margin-top:10px"><p class="eyebrow">They say</p><div class="row" style="margin-top:4px"><p class="big grow" style="font-size:1.2rem">${S.smalltalk_hide ? '<span class="muted">🎧 Listen…</span>' : '“' + esc(t[0]) + '”'}</p><button class="say" data-act="stHear" data-t="${esc(t[0])}" aria-label="Listen">🔊</button></div></div>
+        <div class="panel"><p class="eyebrow">Your turn: answer out loud</p>
+          <div class="grid2" style="margin-top:8px">
+          ${canRecognize ? `<button class="${P.listening ? 'on' : 'primary'}" data-act="stSay" data-id="${id}" style="grid-column:span 2">${P.listening ? '<span class="rec">Listening… tap to stop</span>' : '🎤 Answer' + (navigator.onLine ? '' : ' (needs internet)')}</button>` : ''}
+          ${canRecord ? `<button data-act="stRec" data-id="${id}">${P.rec ? '<span class="rec">Recording… tap to stop</span>' : '⏺ Record'}</button><button data-act="stPlay" data-id="${id}" ${P.url ? '' : 'disabled'}>▶ My answer</button>` : ''}</div>
+          ${P.heard ? `<div class="fb" style="margin-top:10px">You said: “${esc(P.heard)}”${wordsOf(P.heard).length < 3 ? '<br>💡 Try a longer answer: reply, add a detail, then ask a question back.' : ''}</div>` : ''}
+          <button class="ghost" style="width:100%;margin-top:10px" data-act="stHint" data-id="${id}">${P.hint ? 'Hide example answer' : '💡 Show an example answer'}</button>
+          ${P.hint ? `<div class="example"><div class="grow"><i>“${esc(t[1])}”</i><br><span class="small muted">${esc(t[4])}</span></div>${sayBtn(t[1])}</div>` : ''}
+          <button class="primary" style="width:100%;margin-top:12px" data-act="stNextR" data-id="${id}">${P.i + 1 < x.turns.length ? 'Next ›' : 'Finish'}</button></div>`;
+    }
+  }
+  return {title: x.title, back: '#/m/smalltalk', html: `<div class="hero"><span class="badge">${lvName(x.lv)}</span><h1 style="margin-top:6px">${x.icon} ${esc(x.title)}</h1></div>
+    ${tabs([['choose', '✅ Choose the reply'], ['roleplay', '🎭 Role-play'], ['phrases', '📋 Phrases']], sub, '#/m/smalltalk/' + id)}${todayBadge('smalltalk') ? `<div class="row between" style="margin-bottom:10px"><span></span>${todayBadge('smalltalk')}</div>` : ''}${body}`};
+};
+ACT.stHear = b => say(b.dataset.t, {speaker: 'B'});
+ACT.stPick = b => { const Q = S['smalltalk_c_' + b.dataset.id]; if (Q.pick != null) return; Q.pick = b.dataset.o; const t = C.smalltalk.find(z => z.id === b.dataset.id).turns[Q.i]; if (Q.pick === t[1]) Q.score++; addUnits('smalltalk'); render(); };
+ACT.stNextC = b => { const Q = S['smalltalk_c_' + b.dataset.id]; Q.i++; Q.pick = null; render(); const x = C.smalltalk.find(z => z.id === b.dataset.id); if (Q.i < x.turns.length) say(x.turns[Q.i][0], {speaker: 'B'}); };
+ACT.stAgain = b => { delete S['smalltalk_c_' + b.dataset.id]; render(); };
+ACT.stHide = () => { S.smalltalk_hide = !S.smalltalk_hide; render(); };
+ACT.stHint = b => { const P = S['smalltalk_r_' + b.dataset.id]; P.hint = !P.hint; render(); };
+ACT.stNextR = b => {
+  stopMic(); const id = b.dataset.id, P = S['smalltalk_r_' + id], x = C.smalltalk.find(z => z.id === id);
+  addUnits('smalltalk'); S['smalltalk_r_' + id] = {i: P.i + 1}; render();
+  if (P.i + 1 < x.turns.length) say(x.turns[P.i + 1][0], {speaker: 'B'});
+};
+ACT.stRpAgain = b => { S['smalltalk_r_' + b.dataset.id] = {i: 0}; render(); const x = C.smalltalk.find(z => z.id === b.dataset.id); say(x.turns[0][0], {speaker: 'B'}); };
+ACT.stSay = b => {
+  const P = S['smalltalk_r_' + b.dataset.id];
+  if (P.listening) { recog && recog.stop(); return; }
+  if (!navigator.onLine) { toast(offlineSpeechMsg, 5000); return; }
+  TTS.stop(true); P.listening = true; render();
+  recog = recognize({
+    onEnd: txt => { recog = null; P.listening = false; if (txt) P.heard = txt; else toast('I didn\'t hear anything. Tap 🎤 and speak clearly.'); if (route()[1] === 'smalltalk') render(); },
+    onError: err => { P.listening = false; recog = null; micError(err); render(); }
+  });
+};
+ACT.stRec = async b => {
+  const P = S['smalltalk_r_' + b.dataset.id];
+  if (P.rec) { P.url = await Rec.stop(); P.rec = false; render(); return; }
+  try { TTS.stop(true); await Rec.start(); P.rec = true; render(); } catch (e) { micError(e); }
+};
+ACT.stPlay = b => { const P = S['smalltalk_r_' + b.dataset.id]; if (P && P.url) new Audio(P.url).play(); };
 
 // ============================================================
 //   LISTENING (dictation, conversations, free outside audio)

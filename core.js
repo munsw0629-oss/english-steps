@@ -2,7 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
+const WHATS_NEW = 'New in 1.1: more vocabulary, Business and Church word decks, a grammar checker with one-tap fixes in Writing, and Small talk practice.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -20,13 +21,14 @@ const MODS = {
   reading:   {name: 'Reading', icon: '📖', unit: 'passages', desc: 'Read, listen and answer questions.'},
   writing:   {name: 'Writing', icon: '✍️', unit: 'pieces', desc: 'From one sentence to full paragraphs.'},
   speaking:  {name: 'Speaking', icon: '🗣️', unit: 'phrases', desc: 'Listen, repeat and check your speech.'},
+  smalltalk: {name: 'Small talk', icon: '💬', unit: 'replies', desc: 'Friendly everyday conversations.'},
   listening: {name: 'Listening', icon: '🎧', unit: 'exercises', desc: 'Dictation and conversations.'}
 };
 const MODLIST = Object.keys(MODS);
 const PRESETS = {
   light:    {name: 'Light', min: 15, items: {vocab: 8, speaking: 3, listening: 3}},
-  balanced: {name: 'Balanced', min: 30, items: {vocab: 10, roots: 6, grammar: 1, reading: 1, speaking: 5, listening: 5}},
-  full:     {name: 'Intensive', min: 45, items: {vocab: 15, roots: 8, grammar: 1, reading: 1, writing: 1, speaking: 8, listening: 6}}
+  balanced: {name: 'Balanced', min: 30, items: {vocab: 10, roots: 6, grammar: 1, reading: 1, speaking: 5, smalltalk: 4, listening: 5}},
+  full:     {name: 'Intensive', min: 45, items: {vocab: 15, roots: 8, grammar: 1, reading: 1, writing: 1, speaking: 8, smalltalk: 4, listening: 6}}
 };
 const THEMES = {
   sage: {name: 'Sage', l: '#27665c', d: '#8fd1b8'}, ocean: {name: 'Ocean', l: '#1d5f9c', d: '#8cc2f5'},
@@ -431,7 +433,7 @@ SHELL.plan = () => {
     ${MODLIST.filter(m => !used.has(m)).length ? `<div class="eyebrow" style="margin-top:14px">Add an activity</div><div class="chips">${MODLIST.filter(m => !used.has(m)).map(m => `<button data-act="itemAdd" data-m="${m}">＋ ${MODS[m].icon} ${MODS[m].name}</button>`).join('')}</div>` : ''}
     <p class="note">Estimated time for this list: about ${est} minutes.${est > p.goal + 5 ? ' That is more than your daily goal.' : ''}</p></div>`};
 };
-function estMinutes(items) { const per = {roots: .6, vocab: .5, grammar: 10, reading: 10, writing: 12, speaking: 1, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
+function estMinutes(items) { const per = {roots: .6, vocab: .5, grammar: 10, reading: 10, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
 function editItems() { // returns the list being edited, creating a custom copy for a day if needed
   const d = S.planDay ?? 'all', p = state.plan;
   if (d === 'all') return p.items;
@@ -607,7 +609,8 @@ SHELL.welcome = () => {
 ACT.wz = b => { S.wz = +b.dataset.s; render(); };
 ACT.wzLevel = b => { state.profile.level = b.dataset.lv; save(); render(); };
 ACT.wzPreset = b => { S.wzPreset = b.dataset.k; state.plan.items = presetItems(b.dataset.k); state.plan.goal = PRESETS[b.dataset.k].min; save(); render(); };
-ACT.wzDone = () => { state.profile.setup = true; save(); S.wz = 1; go('#/today'); toast('Welcome! Your plan is ready.'); };
+ACT.reloadApp = () => location.reload();
+ACT.wzDone = () => { state.profile.setup = true; state.seen = APP_VERSION; save(); S.wz = 1; go('#/today'); toast('Welcome! Your plan is ready.'); };
 
 // ---------- Level check (placement) ----------
 SHELL.placement = () => {
@@ -660,9 +663,11 @@ function offlineBanner() { const b = $('offlineBanner'); if (b) b.hidden = navig
 addEventListener('online', offlineBanner); addEventListener('offline', offlineBanner);
 function boot() {
   applyTheme(); render(); offlineBanner();
+  // Show what's new once after an update. Saved progress is never touched by updates.
+  if (state.profile.setup && state.seen !== APP_VERSION) { if (state.seen || Object.keys(state.log).length) setTimeout(() => toast('✨ ' + WHATS_NEW, 7000), 800); state.seen = APP_VERSION; save(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
     let had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('English Steps was updated. Close and reopen to use the new version.', 6000); had = true; });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('updbar').hidden = false; had = true; });
   }
 }
