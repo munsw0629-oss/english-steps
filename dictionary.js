@@ -1,4 +1,4 @@
-/* English Steps — dictionary pop-up. Select a word (or tap one in Reading) and tap "📖 Look up".
+/* Dad English — dictionary pop-up. Select a word (or tap one in Reading) and tap "📖 Look up".
    Meanings come from the app's own lessons first (simple definitions), then from an offline copy of
    WordNet 3.1 (dict/a.json … z.json, about 2.2 MB in total, loaded one letter at a time). */
 'use strict';

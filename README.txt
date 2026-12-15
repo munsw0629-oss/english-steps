@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.6.0 — free English study app (GitHub Pages, works offline)
+DAD ENGLISH 1.6.2 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -33,7 +33,9 @@ FEATURES
   one marks it 🔁 Again.
 - Full list (new in 1.6.0): every area has a list of all its material,
   grouped by mark (Ready again · New · Coming back later · Confident ·
-  Completed) and then by level, for the current level or all levels. Tap an
+  Completed) and then by level, for the current level or all levels. Tap a
+  count at the top (✨ New, 🔁 Ready, ⏳ Later, 💪 Confident, ✅ Completed) to
+  see just that group; tap it again or "All" to see everything. Tap an
   item to open it and change or clear its mark.
 - Root words: 176 prefixes, roots and suffixes with examples.
 - Vocabulary: 898 everyday words (320 Beginner, 314 Intermediate, 264
@@ -110,7 +112,7 @@ FEATURES
 
 DEPLOY ON GITHUB PAGES (free)
 1. On github.com select + > New repository. Name it, for example,
-   english-steps. Make it Public (free GitHub Pages needs a public repo on
+   dad-english. Make it Public (free GitHub Pages needs a public repo on
    the free plan). Create it.
 2. Select "uploading an existing file". Drag in ALL of these, keeping the
    content folder as a folder:
@@ -130,7 +132,7 @@ DEPLOY ON GITHUB PAGES (free)
 3. Commit changes to main.
 4. Settings > Pages > Build and deployment > Source: "Deploy from a branch",
    Branch: main, folder: / (root). Save. After a minute or two the site is at
-   https://<your-username>.github.io/english-steps/
+   https://<your-username>.github.io/dad-english/
 
 INSTALL ON THE PHONE
 - Android (Chrome): open the site > menu (⋮) > "Add to Home screen" or

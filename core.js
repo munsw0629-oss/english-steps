@@ -1,9 +1,9 @@
-/* English Steps — core: storage, themes, audio (text-to-speech, speech recognition, recording),
+/* Dad English — core: storage, themes, audio (text-to-speech, speech recognition, recording),
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.6.0';
-const WHATS_NEW = 'New in 1.6: mark what you practice (Again, Need more practice, Confident, Completed) so each day brings new material; a quiz and a sorted list in every area; a free online grammar check in Writing; and lots more words, phrases, dictation, conversations and writing prompts.';
+const APP_VERSION = '1.6.2';
+const WHATS_NEW = 'The app is now called Dad English. Your progress is unchanged.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -428,7 +428,7 @@ function render() {
     v = r[0] === 'm' && VIEWS[r[1]] ? VIEWS[r[1]](r.slice(2)) : (SHELL[r[0]] || SHELL.today)(r.slice(1));
   } catch (e) { console.error(e); v = {title: 'Something went wrong', html: `<div class="panel"><p>${esc(e.message)}</p><button class="primary" data-go="#/today">Go to Today</button></div>`}; }
   $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><i>E</i></div>`) +
-    `<div class="title">${esc(v.title || 'English Steps')}</div><button class="helpbtn" data-act="tipHere" aria-label="Help for this screen" title="Help">?</button><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
+    `<div class="title">${esc(v.title || 'Dad English')}</div><button class="helpbtn" data-act="tipHere" aria-label="Help for this screen" title="Help">?</button><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
   $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
   document.documentElement.lang = ES() ? 'es' : 'en';
   document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
@@ -506,7 +506,7 @@ SHELL.today = () => {
     <p>${esc(wod[2])}</p>${esHtml(esFor(wod[0]))}<div class="example"><div class="grow"><i>"${esc(wod[3])}"</i></div>${sayBtn(wod[3])}</div>
   </div>
   <p class="note center">Tip: highlight a word and tap <b>📖 Look up</b> to see its meaning, or <b>🔊 Listen</b> to hear it.</p>`;
-  return {title: 'English Steps', html};
+  return {title: 'Dad English', html};
 };
 
 // ---------- Practice menu ----------
@@ -587,7 +587,7 @@ function backupPanel() {
 }
 ACT.exportData = () => {
   const blob = new Blob([JSON.stringify(state, null, 1)], {type: 'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `english-steps-backup-${today()}.json`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dad-english-backup-${today()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('Backup file saved');
 };
 ACT.importData = () => $('importFile').click();
@@ -595,7 +595,7 @@ $('importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    if (!d || d.v !== 1 || !d.profile || !d.settings) throw new Error('This is not an English Steps backup file.');
+    if (!d || d.v !== 1 || !d.profile || !d.settings) throw new Error('This is not an Dad English backup file.');
     if (!confirm('Restore this backup? It replaces the progress on this device.')) return;
     state = mergeState(d); save(); applyTheme(); toast('Backup restored'); render();
   } catch (err) { alert('Could not restore: ' + err.message); }
@@ -651,7 +651,7 @@ SHELL.settings = () => {
   <div class="panel"><h2>Offline use</h2><p id="offlineStatus" class="small">Checking…</p>
     <p class="note">Works without internet: all lessons, flashcards, quizzes, writing checks, your plan and progress, reading aloud (device voice) and recording yourself.<br>Needs internet: 🎤 speech checking and the VOA Learning English link.</p></div>
   <div class="panel"><h2>Start over</h2><p class="small muted">Erase all progress on this device. Save a backup first if you may want it later.</p><button style="margin-top:10px;color:var(--bad)" data-act="resetAll">Erase all progress</button></div>
-  <p class="note center">English Steps ${APP_VERSION} · free and open · works offline after the first visit<br>Speech checking uses your browser's built-in speech service, which may need internet.</p>`};
+  <p class="note center">Dad English ${APP_VERSION} · free and open · works offline after the first visit<br>Speech checking uses your browser's built-in speech service, which may need internet.</p>`};
 };
 function bgPreview(k) {
   const a = 'var(--accent)';
@@ -745,7 +745,7 @@ SHELL.welcome = () => {
   const dots = `<p class="center muted small">Step ${st} of 4</p>`;
   let h = '';
   if (st === 1) h = `<div class="grid2 notr" style="margin-bottom:12px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en">English</button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es">🇪🇸 Español</button></div>
-    <div class="panel center" style="padding:28px 18px"><div style="font-size:3rem">👋</div><h1>Welcome to English Steps</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
+    <div class="panel center" style="padding:28px 18px"><div style="font-size:3rem">👋</div><h1>Welcome to Dad English</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
     <label class="eyebrow" for="wn" style="display:block;margin-top:18px;text-align:left">What should we call you? (optional)</label><input id="wn" type="text" value="${esc(p.name)}" data-inp="name" placeholder="Your name" autocomplete="off">
     <button class="primary" style="width:100%;margin-top:16px" data-act="wz" data-s="2">Next ›</button></div>`;
   if (st === 2) h = `<div class="panel"><h1>Choose your level</h1><p class="muted">You can change this any time in Settings.</p>

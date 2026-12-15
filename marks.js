@@ -1,4 +1,4 @@
-/* English Steps — marking, scheduling, section quizzes and sorted lists.
+/* Dad English — marking, scheduling, section quizzes and sorted lists.
    Every piece of practice material (a word, a lesson, a phrase, a sentence…) can be marked:
      🔁 Again              → comes back tomorrow
      📌 Need more practice → comes back in 2 days
@@ -118,6 +118,7 @@ const quizCount = (sec, items) => quizPool(sec, items).length;
 
 // ---------- Full list, sorted by mark, then level ----------
 // items: [{id, lv, title, sub, go}] for ALL levels. The list shows the current level, or all levels.
+const GCHIP = {due: '🔁 Ready', new: '✨ New', wait: '⏳ Later', conf: '💪 Confident', done: '✅ Completed'};
 const GROUPS = [
   ['due', '🔁 Ready to practice again'], ['new', '✨ New'], ['wait', '⏳ Coming back later'],
   ['conf', '💪 Confident · in the quiz'], ['done', '✅ Completed']
@@ -126,13 +127,16 @@ function listHtml(sec, items, opts = {}) {
   const all = S['lall_' + sec], lv = opts.lv, shown = all || !lv ? items : items.filter(it => it.lv === lv);
   const by = {}; shown.forEach((it, i) => { const s = itemStatus(sec, it.id); (by[s] || (by[s] = [])).push([it, i]); });
   for (const k in by) by[k].sort((a, b) => (LV_ORDER[a[0].lv] ?? 9) - (LV_ORDER[b[0].lv] ?? 9) || (k === 'wait' ? (markOf(sec, a[0].id).due < markOf(sec, b[0].id).due ? -1 : 1) : a[1] - b[1]));
-  const counts = GROUPS.map(([k, l]) => by[k] ? `<span class="badge mk-${k === 'due' || k === 'wait' ? 'more' : k}">${l.split(' ')[0]} ${by[k].length}</span>` : '').join(' ');
+  // Tapping a count shows only that group; tapping it again (or "All") shows everything.
+  let only = S['lg_' + sec]; if (only && !by[only]) only = S['lg_' + sec] = null;
+  const counts = (only ? `<button class="gchip" data-act="lGroup" data-sec="${sec}" data-g="">All</button>` : '') + GROUPS.map(([k]) => by[k] ? `<button class="gchip mk-${k === 'due' || k === 'wait' ? 'more' : k} ${only === k ? 'on' : ''}" data-act="lGroup" data-sec="${sec}" data-g="${k}" aria-pressed="${only === k}"><span>${GCHIP[k]}</span> <b>${by[k].length}</b></button>` : '').join('');
   return `${lv ? `<div class="chips" role="group" aria-label="Show"><button class="${all ? '' : 'on'}" data-act="lAll" data-sec="${sec}" data-v="0">${esc(lvName(lv))} only</button><button class="${all ? 'on' : ''}" data-act="lAll" data-sec="${sec}" data-v="1">All levels</button></div>` : ''}
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${counts}</div>
-    ${GROUPS.map(([k, label]) => by[k] ? `<details class="lgroup" ${k === 'done' && by[k].length > 8 ? '' : 'open'}><summary><b>${label}</b> <span class="muted small">(${by[k].length})</span></summary>
+    <div class="gchips" role="group" aria-label="Show a group">${counts}</div>
+    ${GROUPS.map(([k, label]) => by[k] && (!only || only === k) ? `<details class="lgroup" ${k === 'done' && by[k].length > 8 && !only ? '' : 'open'}><summary><b>${label}</b> <span class="muted small">(${by[k].length})</span></summary>
       ${by[k].map(([it]) => `<button class="listbtn" data-go="${it.go}"><span class="grow"><span class="notr">${esc(it.title)}</span>${it.sub ? `<small class="notr">${esc(it.sub)}</small>` : ''}${it.es ? esHtml(it.es, 'inline') : ''}</span><span class="lbadges">${all || !lv ? `<span class="badge">${it.lv === 'my' ? 'My word' : lvName(it.lv)}</span>` : ''}${statusBadge(sec, it.id)}</span></button>`).join('')}</details>` : '').join('')}
     ${shown.length ? '' : '<p class="muted">Nothing here yet.</p>'}`;
 }
+ACT.lGroup = b => { const k = b.dataset.g || null; S['lg_' + b.dataset.sec] = S['lg_' + b.dataset.sec] === k ? null : k; render(); };
 ACT.lAll = b => { S['lall_' + b.dataset.sec] = b.dataset.v === '1'; render(); };
 
 // "Continue" card for sections where each item is its own page (grammar, reading, writing, small talk, conversations)

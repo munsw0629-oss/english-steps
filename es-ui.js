@@ -1,4 +1,4 @@
-/* English Steps — Spanish interface text (used when Settings › Help language = Español).
+/* Dad English — Spanish interface text (used when Settings › Help language = Español).
    ES_UI_TABLE: exact English interface text → Spanish.  ES_UI_PATTERNS: text with numbers or names.
    Lesson content (the English you practice) is never translated by these tables. */
 'use strict';
@@ -12,6 +12,9 @@ const PRESET = {Light: 'Ligero', Balanced: 'Equilibrado', Intensive: 'Intensivo'
 const lv = x => LV[x] || x, md = x => MOD[x] || x, un = x => UNIT[x] || x;
 const U = window.ES_UI_TABLE = {
   // ---- 1.6: marks, quizzes, lists, LanguageTool ----
+  "New in 1.6.1: in any list, tap a count at the top (New, Ready, Later, Confident, Completed) to see just that group.": "Nuevo en 1.6.1: en cualquier lista, toca un número de arriba (Nuevo, Para repasar, Más tarde, Seguro, Terminado) para ver solo ese grupo.",
+  "The app is now called Dad English. Your progress is unchanged.": "La app ahora se llama Dad English. Tu progreso sigue igual.",
+  "🔁 Ready": "🔁 Para repasar", "⏳ Later": "⏳ Más tarde", "Show a group": "Mostrar un grupo",
   "How well do you know this?": "¿Qué tan bien lo sabes?",
   "Mark this": "Marcar esto",
   "Need more practice": "Necesito más práctica",
@@ -132,7 +135,7 @@ const U = window.ES_UI_TABLE = {
   "On": "Activado", "Off": "Desactivado",
   // Navigation and titles
   'Today': 'Hoy', 'Practice': 'Practicar', 'My plan': 'Mi plan', 'Progress': 'Progreso', 'Settings': 'Ajustes', 'Back': 'Atrás', '‹ Back': '‹ Atrás', 'Welcome': 'Bienvenida',
-  'English Steps': 'English Steps', 'Level check': 'Prueba de nivel', 'My journal': 'Mi diario', 'Dictionary': 'Diccionario', 'Something went wrong': 'Algo salió mal',
+  'Dad English': 'Dad English', 'Level check': 'Prueba de nivel', 'My journal': 'Mi diario', 'Dictionary': 'Diccionario', 'Something went wrong': 'Algo salió mal',
   ...LV, ...MOD, ...DECK,
   'Decode new words from their parts.': 'Descifra palabras nuevas por sus partes.', 'Flashcards that come back when you need them.': 'Tarjetas que vuelven cuando las necesitas.',
   'Short lessons with practice.': 'Lecciones cortas con práctica.', 'Read, listen and answer questions.': 'Lee, escucha y responde preguntas.', 'From one sentence to full paragraphs.': 'De una oración a párrafos completos.',
@@ -148,7 +151,7 @@ const U = window.ES_UI_TABLE = {
   'Edit': 'Editar', 'Start': 'Empezar', 'More': 'Más', 'No activities in your plan yet. Tap Edit to add some.': 'Aún no hay actividades en tu plan. Toca Editar para agregar.',
   'Tip: highlight a word and tap': 'Consejo: selecciona una palabra y toca', 'to see its meaning, or': 'para ver su significado, o', 'to hear it.': 'para escucharla.',
   // Welcome
-  'Welcome to English Steps': 'Bienvenido a English Steps', 'A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.': 'Un lugar gratis y privado para practicar inglés un poco cada día: raíces de palabras, vocabulario, gramática, lectura, escritura, conversación y comprensión auditiva.',
+  'Welcome to Dad English': 'Bienvenido a Dad English', 'A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.': 'Un lugar gratis y privado para practicar inglés un poco cada día: raíces de palabras, vocabulario, gramática, lectura, escritura, conversación y comprensión auditiva.',
   'What should we call you? (optional)': '¿Cómo te llamamos? (opcional)', 'Your name': 'Tu nombre', 'Next ›': 'Siguiente ›', 'Choose your level': 'Elige tu nivel',
   'You can change this any time in Settings.': 'Puedes cambiarlo cuando quieras en Ajustes.', '🎯 Not sure? Take a 3-minute level check': '🎯 ¿No estás seguro? Haz una prueba de nivel de 3 minutos',
   '🎯 Not sure? Take the level check': '🎯 ¿No estás seguro? Haz la prueba de nivel', 'How much each day?': '¿Cuánto cada día?', 'Pick a starting plan. You can customize everything later in My plan.': 'Elige un plan para empezar. Luego puedes personalizarlo todo en Mi plan.',
@@ -299,7 +302,7 @@ const U = window.ES_UI_TABLE = {
   "I didn't hear anything. Tap 🎤 and speak clearly.": 'No escuché nada. Toca 🎤 y habla claro.', '✅ The on-phone speech checker is ready.': '✅ El revisor del teléfono está listo.', 'Removed.': 'Eliminado.',
   'The download failed. Check the internet connection and try again.': 'La descarga falló. Revisa la conexión a internet e intenta de nuevo.',
   // Offline, update, misc
-  '📴 Offline — everything works except speech checking.': '📴 Sin conexión — todo funciona menos la revisión de voz integrada.', '✨ A new version of English Steps is ready.': '✨ Hay una nueva versión de English Steps.', 'Update now': 'Actualizar', 'Go to Today': 'Ir a Hoy'
+  '📴 Offline — everything works except speech checking.': '📴 Sin conexión — todo funciona menos la revisión de voz integrada.', '✨ A new version of Dad English is ready.': '✨ Hay una nueva versión de Dad English.', 'Update now': 'Actualizar', 'Go to Today': 'Ir a Hoy'
 };
 // Grammar-checker and writing messages
 Object.assign(U, {
@@ -380,8 +383,8 @@ const P = window.ES_UI_PATTERNS = [
   [/^No entry for “(.+)”\.$/, (_, a) => `No hay entrada para “${a}”.`], [/^“(.+)” is a form of$/, (_, a) => `“${a}” es una forma de`], [/^Ideas: (.+)$/, (_, a) => `Ideas: ${a}`],
   [/^Simple meaning · (.+)$/, (_, a) => `Significado sencillo · ${a.replace(/^Reading: /, 'Lectura: ').replace(/^(\w+) words$/, (m, x) => 'Palabras ' + ({Beginner: 'de principiante', Intermediate: 'de nivel intermedio', Fluent: 'de nivel avanzado', Everyday: 'cotidianas', Business: 'de negocios', Church: 'de iglesia'}[x] || x))}`],
   [/^Show more \((.+)\)$/, (_, a) => `Ver más (${a.replace('noun', 'sustantivo').replace('verb', 'verbo').replace('adjective', 'adjetivo').replace('adverb', 'adverbio')})`],
-  [/^English Steps ([\d.]+) · free and open · works offline after the first visit$/, (_, v) => `English Steps ${v} · gratis y abierta · funciona sin internet después de la primera visita`],
-  [/^✨ (New in|Updated to) .+$/, () => '✨ Hay una versión nueva de English Steps: revisa las novedades en Ajustes y Practicar.'],
+  [/^Dad English ([\d.]+) · free and open · works offline after the first visit$/, (_, v) => `Dad English ${v} · gratis y abierta · funciona sin internet después de la primera visita`],
+  [/^✨ (New in|Updated to) .+$/, () => '✨ Hay una versión nueva de Dad English: revisa las novedades en Ajustes y Practicar.'],
   [/^Speech checking problem: (.+)$/, (_, a) => `Problema con la revisión de voz: ${a}`], [/^On-phone checker problem: (.+)$/, (_, a) => `Problema con el revisor del teléfono: ${a}`], [/^Audio stopped: (.+)$/, (_, a) => `El audio se detuvo: ${a}`],
   [/^Could not restore: (.+)$/, (_, a) => `No se pudo restaurar: ${a}`],
   // writing checks

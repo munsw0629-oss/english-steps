@@ -1,4 +1,4 @@
-/* English Steps — offline grammar, spelling and style checker for the Writing area.
+/* Dad English — offline grammar, spelling and style checker for the Writing area.
    It uses hand-written rules for common learner mistakes. It works without internet,
    but it is not a full grammar engine: it catches typical errors, not every error.
    Each rule: {re: /pattern/g, msg: m => 'explanation', fix: m => 'replacement' (or null), skip: (textBefore, m) => true to ignore}

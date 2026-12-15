@@ -1,4 +1,4 @@
-/* English Steps — on-phone speech checker (runs in a background worker so the screen stays smooth).
+/* Dad English — on-phone speech checker (runs in a background worker so the screen stays smooth).
    Uses Whisper tiny (English) through Transformers.js. The first time, the model (about 41 MB) is
    downloaded from huggingface.co and kept on the phone; after that it works offline.
    Messages in:  {type:'load', model, wasmBase}  {type:'run', id, audio: Float32Array (16 kHz mono)}

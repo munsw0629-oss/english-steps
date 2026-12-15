@@ -5,7 +5,7 @@
    To add a tip: add an entry below; the key is the screen ("today", "plan", …)
    or "m/<module>" for a practice area. */
 const TIPS = {
-  start: {icon: '👋', en: {t: 'Welcome to English Steps', s: [
+  start: {icon: '👋', en: {t: 'Welcome to Dad English', s: [
       'Your <b>Today</b> page shows what to study today. Tap an activity to begin.',
       'Tap any <b>🔊</b> button to hear English. Highlight any text to have it read to you.',
       'Long-press or highlight a word and tap <b>📖</b> to look it up in the dictionary.',
@@ -13,7 +13,7 @@ const TIPS = {
       'Each area has a <b>🏁 Quiz</b> of the things you reviewed, and a <b>📋 List</b> of everything, sorted by your marks.',
       'Everything is saved on this phone and works without internet.',
       'Tap <b>?</b> at the top of any screen to see its guide again.']},
-    es: {t: 'Bienvenido a English Steps', s: [
+    es: {t: 'Bienvenido a Dad English', s: [
       'La página <b>Hoy</b> muestra qué estudiar hoy. Toca una actividad para empezar.',
       'Toca cualquier botón <b>🔊</b> para escuchar inglés. Resalta cualquier texto para que lo lea en voz alta.',
       'Mantén presionada o resalta una palabra y toca <b>📖</b> para buscarla en el diccionario.',

@@ -1,4 +1,4 @@
-/* English Steps — Spanish help mode ("Idioma de ayuda: Español").
+/* Dad English — Spanish help mode ("Idioma de ayuda: Español").
    When it is on: menus, buttons and instructions appear in Spanish, and lessons show Spanish help
    (translations, explanations). The English being practiced always stays in English.
    Translations of lesson content are in content/es-*.js; interface text is in ES_UI below. */

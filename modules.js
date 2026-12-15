@@ -1,4 +1,4 @@
-/* English Steps — the seven practice areas. Lesson content lives in the content/ folder. */
+/* Dad English — the seven practice areas. Lesson content lives in the content/ folder. */
 'use strict';
 
 // ============================================================

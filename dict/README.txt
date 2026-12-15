@@ -1,4 +1,4 @@
-Offline dictionary for English Steps (the "Look up" feature).
+Offline dictionary for Dad English (the "Look up" feature).
 
 The 26 files a.json ... z.json hold about 33,000 common English words and phrasal verbs with up to
 three meanings per part of speech, an example sentence and similar words. They were made from

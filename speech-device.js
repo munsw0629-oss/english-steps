@@ -1,4 +1,4 @@
-/* English Steps — optional on-phone speech checker.
+/* Dad English — optional on-phone speech checker.
    Records with the microphone, stops automatically after the learner finishes speaking, and turns the
    recording into text with Whisper tiny (English) in a background worker (asr-worker.js).
    Turned on in Settings › Speech checker › On-phone. Nothing is sent to a server after the one-time download. */

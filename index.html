@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#27665c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="English Steps">
+<meta name="apple-mobile-web-app-title" content="Dad English">
 <meta name="description" content="Free English study app: root words, vocabulary, grammar, reading, writing, speaking and listening.">
-<title>English Steps — Daily English Practice</title>
+<title>Dad English — Daily English Practice</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -112,6 +112,9 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .mk-again{background:color-mix(in srgb,var(--bad) 10%,var(--panel))}.mk-more{background:color-mix(in srgb,var(--warn) 16%,var(--panel))}
 .mk-conf{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}.mk-done{background:color-mix(in srgb,var(--good) 16%,var(--panel))}
 .badge.mk-new{background:var(--soft)}
+.gchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.gchip{min-height:40px;padding:6px 14px;border-radius:99px;font-size:.9rem;display:inline-flex;align-items:center;gap:6px}
+.gchip.on{outline:3px solid var(--accent);outline-offset:1px}
 .lgroup{margin:6px 0 10px}.lgroup>summary{cursor:pointer;padding:8px 2px;list-style:revert}
 .lbadges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:0 0 auto;max-width:46%}
 .lbadges .badge{white-space:normal;text-align:right}
@@ -235,7 +238,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 <main id="app" aria-live="polite"><div class="panel center">Loading…</div></main>
 <div class="audiobar" id="audiobar" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="updbar" id="updbar" hidden role="alert"><span data-en="✨ A new version of English Steps is ready.">✨ A new version of English Steps is ready.</span><button class="primary small" data-act="reloadApp" data-en="Update now">Update now</button></div>
+<div class="updbar" id="updbar" hidden role="alert"><span data-en="✨ A new version of Dad English is ready.">✨ A new version of Dad English is ready.</span><button class="primary small" data-act="reloadApp" data-en="Update now">Update now</button></div>
 <nav class="nav" id="nav" aria-label="Main"><div class="nav-in">
   <button data-go="#/today" data-tab="today"><span aria-hidden="true">🏠</span><em data-en="Today" style="font-style:normal">Today</em></button>
   <button data-go="#/practice" data-tab="practice"><span aria-hidden="true">📚</span><em data-en="Practice" style="font-style:normal">Practice</em></button>
@@ -245,7 +248,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 </div></nav>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="photoFile" accept="image/*" hidden>
-<noscript><p style="padding:20px">Please turn on JavaScript to use English Steps.</p></noscript>
+<noscript><p style="padding:20px">Please turn on JavaScript to use Dad English.</p></noscript>
 <script src="content/roots.js"></script>
 <script src="content/vocab.js"></script>
 <script src="content/grammar.js"></script>
