@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.1.0 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.1.1 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -117,6 +117,16 @@ DEVICE NOTES AND LIMITATIONS
   the browser maker's service processes the audio. Firefox does not support
   it; recording yourself still works there. Recognition is not perfect,
   especially with numbers and names.
+- iPhone speech checking (fixed in 1.1.1): Safari on iPhone often never
+  marks recognized words as "final" and may keep the microphone open, so
+  the app now keeps the latest words it heard and stops after a short
+  pause. Requirements on iPhone: Dictation turned on (Settings > General >
+  Keyboard > Enable Dictation), and Microphone + Speech Recognition allowed
+  for Safari. Apple has long blocked speech recognition in web apps opened
+  from the home-screen icon; if Settings > Speech check test fails there,
+  open the same address in Safari for speech checking, or use "Record
+  myself". On iPhone, Free talk either checks or records (the microphone
+  can't do both at once).
 - The microphone only works on https (GitHub Pages is https). The phone
   asks for permission the first time.
 - Data stays in that browser on that phone. Clearing browser/site data

@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.1.0';
-const WHATS_NEW = 'New in 1.1: more vocabulary, Business and Church word decks, a grammar checker with one-tap fixes in Writing, and Small talk practice.';
+const APP_VERSION = '1.1.1';
+const WHATS_NEW = 'Updated to 1.1.1: speech checking now works better on iPhone, and Settings has a new Speech check test.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -242,18 +242,43 @@ function showAudioBar() {
 const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canRecognize = !!SRC;
 const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+// iPhone/iPad detection (iPadOS reports itself as a Mac with touch)
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const SRLOG = []; // last speech-recognition events, shown in Settings › Speech check test
+function srLog(x) { SRLOG.push(new Date().toLocaleTimeString() + '  ' + x); if (SRLOG.length > 40) SRLOG.shift(); }
+// Speech recognition that works around Safari's quirks:
+// - iPhone often never marks results as "final", so the latest heard text is always kept and used.
+// - iPhone may keep listening forever, so listening stops after a short silence (and after 15 s at most).
+// - iPhone can repeat earlier words in later results, so duplicates are collapsed.
 function recognize(o) {
-  const r = new SRC(); let finalText = '', stopped = false;
+  const r = new SRC(); let committed = '', latest = '', stopped = false, ended = false, silenceT = null, errored = false;
+  const maxT = o.continuous ? null : setTimeout(() => stopNow(), 15000);
   r.lang = state.settings.lang || 'en-US'; r.interimResults = true; r.continuous = !!o.continuous; r.maxAlternatives = 1;
+  const stopNow = () => { try { r.stop(); } catch (e) {} };
+  const text = () => (committed + ' ' + latest).replace(/\s+/g, ' ').trim();
+  r.onstart = () => srLog('start (listening)');
+  r.onaudiostart = () => srLog('audio started');
+  r.onspeechstart = () => srLog('speech detected');
   r.onresult = e => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalText += t + ' '; else interim += t; }
-    o.onPartial && o.onPartial((finalText + interim).trim());
+    const parts = [];
+    for (let i = 0; i < e.results.length; i++) { const t = (e.results[i][0] || {}).transcript; if (t && t.trim()) parts.push(t.trim()); }
+    // If a later piece already repeats the earlier pieces, use only the most complete piece.
+    const longest = parts.reduce((x, y) => y.length > x.length ? y : x, '');
+    latest = parts.length > 1 && parts.every(p => longest.toLowerCase().includes(p.toLowerCase())) ? longest : parts.join(' ');
+    srLog('heard: "' + latest + '"' + (e.results[e.results.length - 1].isFinal ? ' (final)' : ''));
+    o.onPartial && o.onPartial(text());
+    if (!o.continuous) { clearTimeout(silenceT); silenceT = setTimeout(stopNow, IOS ? 1300 : 2200); }
   };
-  r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') o.onError && o.onError(e.error); };
-  r.onend = () => { if (o.continuous && !stopped) { try { r.start(); return; } catch (e) {} } o.onEnd && o.onEnd(finalText.trim()); };
-  try { r.start(); } catch (e) { o.onError && o.onError(e.message); }
-  return {stop() { stopped = true; try { r.stop(); } catch (e) {} }};
+  r.onerror = e => { srLog('error: ' + e.error + (e.message ? ' ' + e.message : '')); if (e.error !== 'no-speech' && e.error !== 'aborted') { errored = true; o.onError && o.onError(e.error); } };
+  r.onend = () => {
+    srLog('end');
+    if (o.continuous && !stopped) { committed = text(); latest = ''; try { r.start(); return; } catch (e) {} }
+    if (ended) return; ended = true; clearTimeout(silenceT); clearTimeout(maxT);
+    if (!errored || text()) o.onEnd && o.onEnd(text());
+  };
+  try { Rec.on && Rec.stop(); r.start(); } catch (e) { srLog('start failed: ' + e.message); o.onError && o.onError(e.message); }
+  return {stop() { stopped = true; stopNow(); }};
 }
 const Rec = {
   mr: null, stream: null, chunks: [], url: null, on: false,
@@ -277,7 +302,20 @@ const Rec = {
   play() { if (this.url) new Audio(this.url).play().catch(() => toast('Could not play the recording.')); }
 };
 const offlineSpeechMsg = 'Speech checking needs an internet connection. Offline, use ⏺ Record myself and compare with 🔊 Listen.';
-const micError = e => /network|service-not-allowed/i.test(String(e)) ? toast(offlineSpeechMsg, 5000) : toast(/not-allowed|NotAllowed|denied/i.test(String(e && (e.name || e.message || e))) ? 'Microphone permission was denied. Allow it in your browser settings.' : 'Microphone problem: ' + (e && (e.message || e)));
+let srBlocked = false; // set when this device refuses speech recognition
+function speechHelp(err) {
+  if (/network/i.test(err)) return offlineSpeechMsg;
+  if (/service-not-allowed/i.test(err)) return IOS
+    ? (STANDALONE ? 'iPhone blocked speech checking in the home-screen app. Open the app in Safari for speech checking, or use ⏺ Record. See Settings › Speech check test.'
+                  : 'iPhone blocked speech checking. Turn on Dictation: Settings › General › Keyboard › Enable Dictation. Then try again.')
+    : 'Speech checking is turned off in this browser. Use ⏺ Record instead.';
+  if (/not-allowed|NotAllowed|denied/i.test(err)) return IOS
+    ? 'Permission denied. On iPhone: Settings › Apps › Safari › Microphone = Allow, and Settings › Privacy & Security › Speech Recognition › Safari = on.'
+    : 'Microphone permission was denied. Allow it in your browser settings.';
+  if (/audio-capture/i.test(err)) return 'The microphone is busy or unavailable. Stop any recording or call, then try again.';
+  return 'Speech checking problem: ' + err;
+}
+const micError = e => { const s = String(e && (e.name || e.message || e)); if (/service-not-allowed/i.test(s)) srBlocked = true; toast(speechHelp(s), 7000); };
 
 // ---------- Comparing words (dictation and speech) ----------
 const NUMS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -319,7 +357,7 @@ let lastRoute = '';
 function render() {
   if (!state.profile.setup && route()[0] !== 'welcome' && route()[0] !== 'placement') { location.replace('#/welcome'); return; }
   const r = route(), key = r.join('/'), same = key === lastRoute, y = scrollY;
-  if (!same) TTS.stop(true);
+  if (!same) { TTS.stop(true); S.srScrolled = false; }
   lastRoute = key;
   let v;
   try {
@@ -499,7 +537,7 @@ $('importFile').addEventListener('change', async e => {
 SHELL.settings = () => {
   const s = state.settings, p = state.profile;
   const voices = TTS.voices;
-  return {title: 'Settings', after: checkOffline, html: `
+  return {title: 'Settings', after: () => { checkOffline(); if (route()[1] === 'speech' && !S.srScrolled) { S.srScrolled = true; const el = $('speech'); if (el) el.scrollIntoView({block: 'start'}); } }, html: `
   <div class="hero"><h1>Settings</h1></div>
   <div class="panel"><h2>About you</h2>
     <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
@@ -532,6 +570,7 @@ SHELL.settings = () => {
     <button style="margin-top:8px" data-say="Hello! This is how I sound. Let's practice English together.">▶ Test the voice</button>
     <label class="row between" style="margin-top:14px"><span><b>Listen to highlighted text</b><br><span class="small muted">Shows a Listen button when you highlight words</span></span><input type="checkbox" ${s.selTTS ? 'checked' : ''} data-chg="selTTS" style="width:28px;height:28px;accent-color:var(--accent)"></label>`
     : '<p class="muted">This browser does not support text-to-speech. Try Chrome, Edge or Safari.</p>'}</div>
+  ${speechTestPanel()}
   ${backupPanel()}
   <div class="panel"><h2>Offline use</h2><p id="offlineStatus" class="small">Checking…</p>
     <p class="note">Works without internet: all lessons, flashcards, quizzes, writing checks, your plan and progress, reading aloud (device voice) and recording yourself.<br>Needs internet: 🎤 speech checking and the VOA Learning English link.</p></div>
@@ -581,6 +620,43 @@ ACT.resetAll = () => {
   if (!confirm('Are you sure? This cannot be undone.')) return;
   state = defaults(); try { localStorage.removeItem(PHOTO_KEY); } catch (e) {} save(); applyTheme(); location.hash = '#/welcome'; render();
 };
+
+// ---------- Speech check test (helps find microphone / speech problems) ----------
+function speechTestPanel() {
+  const T = S.srTest || {};
+  const rows = [
+    ['Speech checking in this browser', canRecognize ? '✅ available' : '❌ not available'],
+    ['Recording in this browser', canRecord ? '✅ available' : '❌ not available'],
+    ['Device', IOS ? 'iPhone / iPad' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Computer / other')],
+    ['Opened from home-screen icon', STANDALONE ? 'yes' : 'no (browser)'],
+    ['Internet', navigator.onLine ? '✅ online' : '📴 offline']];
+  return `<div class="panel" id="speech"><h2>Speech check test</h2>
+    <p class="small muted">If 🎤 doesn't hear you, tap Test and say "Good morning, how are you?".</p>
+    <div style="margin-top:8px">${rows.map(r => `<div class="row between small" style="padding:4px 0;border-bottom:1px dashed var(--line)"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
+    <div class="grid2" style="margin-top:12px"><button class="${T.on ? 'on' : 'primary'}" data-act="srTest" ${canRecognize ? '' : 'disabled'}>${T.on ? '<span class="rec">Listening…</span>' : '🎤 Test speech'}</button><button data-act="micTest" ${canRecord ? '' : 'disabled'}>${T.mic ? '<span class="rec">Recording 3 s…</span>' : '⏺ Test microphone'}</button></div>
+    ${T.result != null ? `<div class="fb ${T.result ? 'good' : 'bad'}" style="margin-top:10px">${T.result ? '✅ Heard: “' + esc(T.result) + '”' : '❌ Nothing was heard.'}</div>` : ''}
+    ${T.micOk != null ? `<div class="fb ${T.micOk ? 'good' : 'bad'}" style="margin-top:10px">${T.micOk ? '✅ The microphone works. <button class="small" data-act="micPlay">▶ Play it</button>' : '❌ The microphone could not record.'}</div>` : ''}
+    ${IOS ? `<details style="margin-top:12px"><summary><b>iPhone checklist</b></summary><ol class="small" style="margin-top:6px">
+      <li>Turn on Dictation: Settings › General › Keyboard › <b>Enable Dictation</b>.</li>
+      <li>Allow the mic and speech: Settings › Apps › Safari › <b>Microphone</b> = Allow, and Settings › Privacy & Security › <b>Speech Recognition</b> › Safari = on.</li>
+      <li>Apple often blocks speech checking in apps opened from the <b>home-screen icon</b>. If the test fails there, open the same address in <b>Safari</b> and test again. (Progress in Safari is kept separately.)</li>
+      <li>Speak right after tapping, and stop any music or calls first.</li>
+      <li>You can always use <b>⏺ Record myself</b> and compare with 🔊 Listen. It works everywhere, even offline.</li></ol></details>` : ''}
+    ${SRLOG.length ? `<details style="margin-top:8px"><summary class="small">Technical details (${SRLOG.length})</summary><pre class="small" style="white-space:pre-wrap;margin:6px 0 0">${esc(SRLOG.slice(-15).join('\n'))}</pre></details>` : ''}</div>`;
+}
+ACT.srTest = () => {
+  const T = S.srTest || (S.srTest = {});
+  if (T.on) { T.r && T.r.stop(); return; }
+  TTS.stop(true); T.on = true; T.result = null; render();
+  T.r = recognize({onEnd: txt => { T.on = false; T.result = txt; render(); }, onError: err => { T.on = false; T.result = ''; micError(err); render(); }});
+};
+ACT.micTest = async () => {
+  const T = S.srTest || (S.srTest = {});
+  if (T.mic) return;
+  try { TTS.stop(true); await Rec.start(); T.mic = true; T.micOk = null; render(); setTimeout(async () => { const u = await Rec.stop(); T.mic = false; T.micOk = !!(u && Rec.chunks.length); render(); }, 3000); }
+  catch (e) { T.mic = false; T.micOk = false; micError(e); render(); }
+};
+ACT.micPlay = () => Rec.play();
 
 // ---------- Welcome (first run) ----------
 SHELL.welcome = () => {

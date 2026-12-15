@@ -373,7 +373,7 @@ function stopMic() { if (recog) { recog.stop(); recog = null; } if (Rec.on) Rec.
 addEventListener('hashchange', stopMic);
 VIEWS.speaking = ([sub = 'repeat']) => {
   const lv = modLv('speaking');
-  const support = !canRecognize && !canRecord ? `<div class="warnbox">This browser can't use the microphone here. You can still listen and repeat out loud. For speech checking, open the app in Chrome (Android) or Safari (iPhone).</div>` : !canRecognize ? `<div class="warnbox">Speech checking isn't available in this browser, but you can record yourself and compare.</div>` : '';
+  const support = (IOS && canRecognize && (STANDALONE || srBlocked)) ? `<div class="warnbox">📱 On iPhone, Apple may block 🎤 speech checking in apps opened from the home screen. If it doesn't hear you, tap <a href="#/settings/speech">Speech check test</a>, or use ⏺ Record myself.</div>` : !canRecognize && !canRecord ? `<div class="warnbox">This browser can't use the microphone here. You can still listen and repeat out loud. For speech checking, open the app in Chrome (Android) or Safari (iPhone).</div>` : !canRecognize ? `<div class="warnbox">Speech checking isn't available in this browser, but you can record yourself and compare.</div>` : '';
   let body = '';
   if (sub === 'repeat') {
     const list = C.speaking.phrases[lv], i = Math.min(S.speaking_i || 0, list.length - 1), ph = list[i], SP = S.speaking_r || {};
@@ -394,13 +394,18 @@ VIEWS.speaking = ([sub = 'repeat']) => {
       ${sel ? `<div class="panel soft"><p class="big" style="font-size:1.15rem">${esc(sel.prompt)}</p><p class="small" style="margin-top:6px">Ideas: ${sel.ideas.map(esc).join(' · ')}</p></div>
       <div class="panel center"><div class="chips" style="justify-content:center">${[30, 60, 90, 120].map(s => `<button class="${dur === s ? 'on' : ''}" data-act="tkDur" data-s="${s}" ${T.on ? 'disabled' : ''}>${s < 60 ? s + ' sec' : s / 60 + ' min'}</button>`).join('')}</div>
         <div class="timer" id="tkTime">${fmtTime(T.on ? T.left : dur)}</div>
-        ${T.on ? `<p class="rec">Recording</p><p class="small muted" id="tkLive">${esc(T.text || '')}</p><button class="primary" style="width:100%;margin-top:10px" data-act="tkStop">⏹ Stop</button>`
+        ${T.on ? `<p class="rec">${T.mode === 'recog' ? 'Listening' : 'Recording'}</p><p class="small muted" id="tkLive">${esc(T.text || '')}</p><button class="primary" style="width:100%;margin-top:10px" data-act="tkStop">⏹ Stop</button>`
           : `<button class="primary" style="width:100%;margin-top:10px" data-act="tkStart" ${canRecord || canRecognize ? '' : 'disabled'}>🎙 Start speaking</button>`}</div>
-      ${T.done ? `<div class="panel"><h2>How it went</h2><ul><li>You spoke for <b>${T.secs}</b> seconds.</li>${T.text != null && canRecognize ? `<li>The app understood about <b>${wordsOf(T.text).length}</b> words (${T.secs ? Math.round(wordsOf(T.text).length / T.secs * 60) : 0} words per minute). Natural conversation is often around 110–150.</li>` : ''}</ul>
-        ${T.url ? '<button data-act="tkPlay">▶ Play my recording</button>' : ''}${T.text ? `<p class="small muted" style="margin-top:10px">What the app heard:</p><p>${esc(T.text)}</p>` : ''}</div>` : ''}` : ''}`;
+      ${T.done ? `<div class="panel"><h2>How it went</h2><ul><li>You spoke for <b>${T.secs}</b> seconds.</li>${T.mode !== 'rec' ? `<li>The app understood about <b>${wordsOf(T.text).length}</b> words (${T.secs ? Math.round(wordsOf(T.text).length / T.secs * 60) : 0} words per minute). Natural conversation is often around 110–150.</li>` : ''}</ul>
+        ${T.url ? '<button data-act="tkPlay">▶ Play my recording</button>' : ''}${IOS && T.mode === 'recog' ? '<p class="note">On iPhone the microphone can either check your speech or record it, not both at once, so this talk was checked but not recorded.</p>' : ''}${T.text ? `<p class="small muted" style="margin-top:10px">What the app heard:</p><p>${esc(T.text)}</p>` : ''}</div>` : ''}` : ''}`;
   }
   return {title: 'Speaking', back: '#/practice', html: `${levelTabs('speaking')}${tabs([['repeat', '🔁 Listen & repeat'], ['talk', '🎙 Free talk']], sub, '#/m/speaking')}<div class="row between" style="margin-bottom:10px"><span></span>${todayBadge('speaking')}</div>${support}${body}`};
 };
+function noSpeechMsg() {
+  if (IOS) return STANDALONE ? 'Nothing was heard. On iPhone, speech checking often doesn\'t work in home-screen apps. Try it in Safari, or use ⏺ Record. Details: Settings › Speech check test.'
+    : 'Nothing was heard. Speak right after tapping 🎤. If it keeps failing, turn on Dictation (Settings › General › Keyboard › Enable Dictation).';
+  return 'I didn\'t hear anything. Tap 🎤 and speak clearly.';
+}
 const fmtTime = s => `${Math.floor(s / 60)}:${pad(s % 60)}`;
 ACT.spHide = () => { S.speaking_hide = !S.speaking_hide; render(); };
 ACT.spMove = b => { stopMic(); const n = C.speaking.phrases[modLv('speaking')].length; S.speaking_i = Math.max(0, Math.min(n - 1, (S.speaking_i || 0) + +b.dataset.d)); S.speaking_r = {}; render(); };
@@ -412,7 +417,7 @@ ACT.spSay = () => {
   const ph = C.speaking.phrases[modLv('speaking')][Math.min(S.speaking_i || 0, C.speaking.phrases[modLv('speaking')].length - 1)];
   SP.listening = true; render();
   recog = recognize({
-    onEnd: txt => { recog = null; SP.listening = false; if (txt) { const r = compareWords(ph, txt); SP.heard = txt; SP.score = r.score; SP.tokens = showTokens(r); addUnits('speaking'); } else toast('I didn\'t hear anything. Tap the button and speak clearly.'); if (route()[1] === 'speaking') render(); },
+    onEnd: txt => { recog = null; SP.listening = false; if (txt) { const r = compareWords(ph, txt); SP.heard = txt; SP.score = r.score; SP.tokens = showTokens(r); addUnits('speaking'); } else toast(noSpeechMsg(), 7000); if (route()[1] === 'speaking') render(); },
     onError: err => { SP.listening = false; recog = null; micError(err); render(); }
   });
 };
@@ -427,8 +432,11 @@ ACT.tkDur = b => { S.speaking_dur = +b.dataset.s; render(); };
 ACT.tkStart = async () => {
   const T = S.speaking_t = {p: (S.speaking_t || {}).p || 0, on: true, left: S.speaking_dur || 60, text: '', start: Date.now()};
   TTS.stop(true);
-  if (canRecord) { try { await Rec.start(); } catch (e) { micError(e); T.on = false; render(); return; } }
-  if (canRecognize && navigator.onLine) recog = recognize({continuous: true, onPartial: t => { T.text = t; const el = $('tkLive'); if (el) el.textContent = t; }, onError: () => {}});
+  // iPhone gives the microphone to only one thing at a time: use speech recognition OR recording, not both.
+  const useRecog = canRecognize && navigator.onLine && !srBlocked, useRec = canRecord && (!IOS || !useRecog);
+  T.mode = useRecog && useRec ? 'both' : useRecog ? 'recog' : 'rec';
+  if (useRec) { try { await Rec.start(); } catch (e) { micError(e); T.on = false; render(); return; } }
+  if (useRecog) recog = recognize({continuous: true, onPartial: t => { T.text = t; const el = $('tkLive'); if (el) el.textContent = t; }, onError: err => micError(err)});
   talkTimer = setInterval(() => { T.left--; const el = $('tkTime'); if (el) el.textContent = fmtTime(Math.max(0, T.left)); if (T.left <= 0) ACT.tkStop(); }, 1000);
   render();
 };
@@ -514,7 +522,7 @@ ACT.stSay = b => {
   if (!navigator.onLine) { toast(offlineSpeechMsg, 5000); return; }
   TTS.stop(true); P.listening = true; render();
   recog = recognize({
-    onEnd: txt => { recog = null; P.listening = false; if (txt) P.heard = txt; else toast('I didn\'t hear anything. Tap 🎤 and speak clearly.'); if (route()[1] === 'smalltalk') render(); },
+    onEnd: txt => { recog = null; P.listening = false; if (txt) P.heard = txt; else toast(noSpeechMsg(), 7000); if (route()[1] === 'smalltalk') render(); },
     onError: err => { P.listening = false; recog = null; micError(err); render(); }
   });
 };
