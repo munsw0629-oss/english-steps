@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.4.1';
-const WHATS_NEW = 'New in 1.4: Spanish help mode (Settings › Help language › Español), a False friends word deck, more grammar checks, 52 new root words, and a clearer My plan screen.';
+const APP_VERSION = '1.5.0';
+const WHATS_NEW = 'New in 1.5: friendly guides for every screen. Tap ? at the top any time, or see Settings › Help & tutorials.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -428,7 +428,7 @@ function render() {
     v = r[0] === 'm' && VIEWS[r[1]] ? VIEWS[r[1]](r.slice(2)) : (SHELL[r[0]] || SHELL.today)(r.slice(1));
   } catch (e) { console.error(e); v = {title: 'Something went wrong', html: `<div class="panel"><p>${esc(e.message)}</p><button class="primary" data-go="#/today">Go to Today</button></div>`}; }
   $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><i>E</i></div>`) +
-    `<div class="title">${esc(v.title || 'English Steps')}</div><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
+    `<div class="title">${esc(v.title || 'English Steps')}</div><button class="helpbtn" data-act="tipHere" aria-label="Help for this screen" title="Help">?</button><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
   $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
   document.documentElement.lang = ES() ? 'es' : 'en';
   document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
@@ -439,6 +439,7 @@ function render() {
   if (same) scrollTo(0, y); else scrollTo(0, 0);
   if (v.after) v.after();
   selText = ''; showAudioBar();
+  if (!same) maybeTip();
 }
 addEventListener('hashchange', render);
 
@@ -610,6 +611,7 @@ SHELL.settings = () => {
   <div class="panel"><h2>Help language · Idioma de ayuda</h2>
     <p class="small muted notr">Menus and explanations in your language. The English you practice stays in English. · Menús y explicaciones en tu idioma. El inglés que practicas sigue en inglés.</p>
     <div class="grid2" style="margin-top:10px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en"><span class="notr">English only</span></button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es"><span class="notr">🇪🇸 Español</span></button></div></div>
+  ${tipsPanelHtml()}
   <div class="panel"><h2>About you</h2>
     <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
     <div class="eyebrow" style="margin-top:14px">Your level</div>

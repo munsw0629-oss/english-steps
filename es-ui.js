@@ -11,6 +11,17 @@ const DECK = {Everyday: 'Cotidiano', Business: 'Negocios', Church: 'Iglesia', 'F
 const PRESET = {Light: 'Ligero', Balanced: 'Equilibrado', Intensive: 'Intensivo'};
 const lv = x => LV[x] || x, md = x => MOD[x] || x, un = x => UNIT[x] || x;
 const U = window.ES_UI_TABLE = {
+  "❓ Help & tutorials": "❓ Ayuda y tutoriales",
+  "Short guides for every screen. Tap one to read it.": "Guías cortas para cada pantalla. Toca una para leerla.",
+  "Show tips when I open a screen": "Mostrar consejos al abrir una pantalla",
+  "A guide pops up the first time you visit each screen.": "Aparece una guía la primera vez que visitas cada pantalla.",
+  "↺ Show all tips again": "↺ Mostrar todos los consejos otra vez",
+  "Tips are off. Turn them on in Settings › Help & tutorials.": "Consejos desactivados. Actívalos en Ajustes › Ayuda y tutoriales.",
+  "Tips will show again.": "Los consejos se mostrarán otra vez.",
+  "Help for this screen": "Ayuda para esta pantalla",
+  "Help": "Ayuda",
+  "New in 1.5: friendly guides for every screen. Tap ? at the top any time, or see Settings › Help & tutorials.": "Nuevo en 1.5: guías sencillas para cada pantalla. Toca ? arriba cuando quieras, o ve a Ajustes › Ayuda y tutoriales.",
+  "On": "Activado", "Off": "Desactivado",
   // Navigation and titles
   'Today': 'Hoy', 'Practice': 'Practicar', 'My plan': 'Mi plan', 'Progress': 'Progreso', 'Settings': 'Ajustes', 'Back': 'Atrás', '‹ Back': '‹ Atrás', 'Welcome': 'Bienvenida',
   'English Steps': 'English Steps', 'Level check': 'Prueba de nivel', 'My journal': 'Mi diario', 'Dictionary': 'Diccionario', 'Something went wrong': 'Algo salió mal',

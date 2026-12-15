@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.4.0 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.5.0 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -63,6 +63,12 @@ FEATURES
   3 fonts, voice/accent/speed choice.
 - Progress: streak, minutes, 7-day chart, 5-week calendar, totals, and
   backup/restore to a file.
+- Help & tutorials (new in 1.5.0): a short guide pops up the first time
+  each screen or practice area is opened, with a "Don't show again" box
+  and a "Turn off all tips" link. Tap ? at the top of any screen to reopen
+  its guide. Settings > Help & tutorials lists every guide (with Previous /
+  Next), turns pop-ups on or off, and can show all tips again. Guides are
+  in English, or Spanish in Spanish help mode. Edit them in tips.js.
 - Spanish help mode (new in 1.4.0) for Spanish speakers: Settings > Help
   language > Español, or the English/Español switch on the first welcome
   screen. Menus, buttons, instructions, feedback and checker messages
@@ -83,7 +89,7 @@ DEPLOY ON GITHUB PAGES (free)
    the free plan). Create it.
 2. Select "uploading an existing file". Drag in ALL of these, keeping the
    content folder as a folder:
-     index.html  es-ui.js  es-mode.js  core.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
+     index.html  es-ui.js  es-mode.js  core.js  tips.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
      modules.js  sw.js  manifest.webmanifest
      icon-192.png  icon-512.png  README.txt (optional)
      content/  (roots.js, vocab.js, topics.js, grammar.js, reading.js,

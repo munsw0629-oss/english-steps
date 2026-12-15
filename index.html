@@ -191,6 +191,17 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .toast.show{opacity:1}
 .offbar{position:sticky;top:calc(env(safe-area-inset-top) + 61px);z-index:19;text-align:center;font-size:.82rem;font-weight:650;padding:6px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
 .updbar{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:2px solid var(--accent);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px #0003;font-weight:650;max-width:736px;margin:auto}
+.helpbtn{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-weight:750;margin-right:6px;flex:none}
+.tip-overlay{position:fixed;inset:0;z-index:60;background:#0006;display:flex;align-items:flex-end;justify-content:center;animation:tipFade .2s}
+.tip-sheet{background:var(--panel);color:var(--ink);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0003;animation:tipUp .25s}
+.tip-head{display:flex;align-items:center;gap:10px}.tip-head h2{flex:1;margin:0}.tip-ic{font-size:1.8rem}
+.tip-steps{margin:12px 0 6px;padding-left:1.4em}.tip-steps li{margin:8px 0;line-height:1.45}
+.tip-check{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:600}.tip-check input{width:22px;height:22px;accent-color:var(--accent)}
+.tip-btns{gap:8px;flex-wrap:wrap}.tip-btns .grow{flex:1}
+.linkbtn{background:none;border:0;box-shadow:none;color:var(--muted);text-decoration:underline;width:100%;margin-top:8px;min-height:40px}
+.tip-list{display:grid;gap:8px;margin-top:12px}.tip-link{text-align:left;justify-content:flex-start;width:100%}
+@keyframes tipUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}@keyframes tipFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tip-overlay,.tip-sheet{animation:none}}
 .dict-overlay{position:fixed;inset:0;z-index:55;background:#0006;display:flex;align-items:flex-end;justify-content:center}
 .dict-sheet{background:var(--panel);color:var(--ink);width:100%;max-width:760px;max-height:82vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0004;animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
@@ -234,6 +245,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 <script src="content/es-falsefriends.js"></script>
 <script src="es-ui.js"></script>
 <script src="core.js"></script>
+<script src="tips.js"></script>
 <script src="es-mode.js"></script>
 <script src="dictionary.js"></script>
 <script src="speech-device.js"></script>
