@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.1.2';
-const WHATS_NEW = 'Updated to 1.1.2: speech checking on iPhone now keeps working after the first try.';
+const APP_VERSION = '1.3.0';
+const WHATS_NEW = 'New in 1.3: a dictionary. Highlight any word and tap 📖 Look up, or tap words in Reading.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -63,7 +63,7 @@ function defaults() {
   return {
     v: 1, created: today(),
     profile: {name: '', level: 'B', setup: false},
-    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, speech: 'browser', deviceReady: false},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
     log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}
   };
@@ -227,14 +227,15 @@ document.addEventListener('selectionchange', () => {
     const sel = getSelection(), t = sel ? sel.toString().trim() : '';
     const a = document.activeElement;
     const inField = a && /^(TEXTAREA|INPUT)$/.test(a.tagName);
-    selText = (!inField && state.settings.selTTS && t.length > 0 && t.length < 4000 && sel.anchorNode && $('app').contains(sel.anchorNode)) ? t : '';
+    selText = (!inField && (state.settings.selTTS || t.split(/\s+/).length <= 3) && t.length > 0 && t.length < 4000 && sel.anchorNode && $('app').contains(sel.anchorNode)) ? t : '';
     showAudioBar();
   }, 200);
 });
 function showAudioBar() {
   const b = $('audiobar'); if (!b) return;
   let h = '';
-  if (selText) h += `<button class="primary" data-act="saySel">🔊 Listen to selection</button>`;
+  if (selText && /[a-z]/i.test(selText) && selText.split(/\s+/).length <= 3 && selText.length <= 40) h += `<button class="primary" data-act="lookupSel">📖 Look up</button>`;
+  if (selText) h += `<button class="${selText.split(/\s+/).length <= 3 ? '' : 'primary'}" data-act="saySel">🔊 Listen</button>`;
   if (TTS.busy) h += `<button data-act="stopAudio">⏹ Stop</button>`;
   b.innerHTML = h; b.hidden = !h;
 }
@@ -255,28 +256,30 @@ function srLog(x) { SRLOG.push(new Date().toLocaleTimeString() + '  ' + x); if (
 // - After the first try, the next try can hang silently (no result, no error, no end), especially after
 //   any sound was played. So: every try uses a brand-new recognizer, the previous one is fully shut down
 //   (abort), we wait a moment after app sound, and a watchdog restarts a stuck recognizer once.
-let ACTIVE_SR = null, lastAudioOut = 0;
+let ACTIVE_SR = null, lastAudioOut = 0, MIC_PERM = 'unknown', srFailStreak = 0;
+try { navigator.permissions && navigator.permissions.query({name: 'microphone'}).then(p => { MIC_PERM = p.state; p.onchange = () => { MIC_PERM = p.state; }; }).catch(() => {}); } catch (e) {}
 function killSR(r) { if (!r) return; const noop = () => {}; try { r.onresult = r.onerror = r.onend = r.onstart = r.onaudiostart = r.onspeechstart = noop; r.abort(); } catch (e) {} if (ACTIVE_SR === r) ACTIVE_SR = null; }
 function recognize(o) {
   killSR(ACTIVE_SR);
-  let committed = '', latest = '', stopped = false, ended = false, silenceT = null, errored = false, r = null, watchT = null, restarts = 0, lastLife = Date.now();
+  let committed = '', latest = '', stopped = false, ended = false, silenceT = null, errored = false, r = null, watchT = null, restarts = 0, lastLife = Date.now(), stall = '';
   const maxT = o.continuous ? null : setTimeout(() => stopNow(), 15000);
   const text = () => (committed + ' ' + latest).replace(/\s+/g, ' ').trim();
   const stopNow = () => { try { r && r.stop(); } catch (e) {} setTimeout(() => { if (!ended) finish(); }, 1500); }; // iPhone may never send "end"
   const finish = () => {
     if (ended) return; ended = true; clearTimeout(silenceT); clearTimeout(maxT); clearInterval(watchT); killSR(r);
     lastAudioOut = Date.now();
-    if (!errored || text()) o.onEnd && o.onEnd(text());
+    if (text()) srFailStreak = 0; else if (!errored) srFailStreak++;
+    if (!errored || text()) o.onEnd && o.onEnd(text(), {stall, streak: srFailStreak});
   };
   const make = () => {
     if (r) { committed = text(); latest = ''; killSR(r); }
-    r = new SRC(); ACTIVE_SR = r; lastLife = Date.now(); let alive = false;
+    r = new SRC(); ACTIVE_SR = r; lastLife = Date.now(); let alive = false, started = false, words = false;
     r.lang = state.settings.lang || 'en-US'; r.interimResults = true; r.continuous = !!o.continuous; r.maxAlternatives = 1;
-    r.onstart = () => srLog('start (listening)');
-    r.onaudiostart = () => { alive = true; lastLife = Date.now(); srLog('audio started'); };
-    r.onspeechstart = () => { alive = true; lastLife = Date.now(); srLog('speech detected'); };
+    r.onstart = () => { started = true; lastLife = Date.now(); srLog('start (listening)'); };
+    r.onaudiostart = () => { started = alive = true; lastLife = Date.now(); srLog('audio started'); };
+    r.onspeechstart = () => { started = alive = true; lastLife = Date.now(); srLog('speech detected'); };
     r.onresult = e => {
-      alive = true; lastLife = Date.now();
+      started = alive = words = true; lastLife = Date.now();
       const parts = [];
       for (let i = 0; i < e.results.length; i++) { const t = (e.results[i][0] || {}).transcript; if (t && t.trim()) parts.push(t.trim()); }
       const longest = parts.reduce((x, y) => y.length > x.length ? y : x, '');
@@ -291,20 +294,25 @@ function recognize(o) {
       if (o.continuous && !stopped && !ended) { try { make(); r.start(); return; } catch (e) {} }
       finish();
     };
-    r._alive = () => alive;
+    r._alive = () => alive; r._started = () => started; r._words = () => words;
   };
   const begin = () => {
     if (ended) return;
     try { make(); r.start(); } catch (e) { srLog('start failed: ' + e.message); errored = true; o.onError && o.onError(e.message); finish(); return; }
-    // Watchdog: if the recognizer shows no sign of life, rebuild it (once for a single answer).
+    // Watchdog. iPhone ignores a restart that doesn't come straight from a tap, so on iPhone we never
+    // restart by timer: we end a stuck try quickly so the user can tap again.
     watchT = setInterval(() => {
       if (ended) return clearInterval(watchT);
       const quiet = Date.now() - lastLife;
-      if (!r._alive() && quiet > 3500) {
-        if (restarts < (o.continuous ? 5 : 1)) { restarts++; srLog('watchdog: no sound received, restarting the recognizer'); try { make(); r.start(); } catch (e) { srLog('restart failed: ' + e.message); } }
-        else { srLog('watchdog: still no sound, giving up'); clearInterval(watchT); finish(); }
-      } else if (o.continuous && IOS && r._alive() && quiet > 6000) { srLog('watchdog: results stopped, restarting'); restarts++; try { make(); r.start(); } catch (e) {} }
-    }, 700);
+      if (!r._started()) {
+        // Listening never began. Allow time for a permission prompt the first time.
+        if (quiet > (MIC_PERM === 'granted' ? 5000 : 20000)) { stall = 'nostart'; srLog('watchdog: listening never started'); finish(); }
+      } else if (!IOS && !r._alive() && quiet > 3500 && restarts < (o.continuous ? 5 : 1)) {
+        restarts++; srLog('watchdog: no sound received, restarting the recognizer'); try { make(); r.start(); } catch (e) { srLog('restart failed: ' + e.message); }
+      } else if (!o.continuous && !r._words() && quiet > 6000) {
+        stall = r._alive() ? 'nowords' : 'nosound'; srLog('watchdog: no words for 6 s, ending this try'); stopNow(); setTimeout(() => { if (!ended) finish(); }, 600);
+      }
+    }, 500);
   };
   TTS.stop(true); if (Rec.on) Rec.stop();
   if (CUR_PLAY) { CUR_PLAY.stop(); CUR_PLAY = null; lastAudioOut = Date.now(); }
@@ -367,6 +375,7 @@ function speechHelp(err) {
   if (/not-allowed|NotAllowed|denied/i.test(err)) return IOS
     ? 'Permission denied. On iPhone: Settings › Apps › Safari › Microphone = Allow, and Settings › Privacy & Security › Speech Recognition › Safari = on.'
     : 'Microphone permission was denied. Allow it in your browser settings.';
+  if (/^device: /.test(err)) return 'On-phone checker problem: ' + err.slice(8) + ' You can switch to the Built-in checker in Settings › Speech checker.';
   if (/audio-capture/i.test(err)) return 'The microphone is busy or unavailable. Stop any recording or call, then try again.';
   return 'Speech checking problem: ' + err;
 }
@@ -492,7 +501,7 @@ SHELL.today = () => {
     <div class="row" style="margin-top:6px"><h2 class="grow">${esc(wod[0])} <span class="small muted">(${esc(wod[1])})</span></h2>${sayBtn(wod[0])}</div>
     <p>${esc(wod[2])}</p><div class="example"><div class="grow"><i>"${esc(wod[3])}"</i></div>${sayBtn(wod[3])}</div>
   </div>
-  <p class="note center">Tip: highlight any text in the app, then tap <b>🔊 Listen</b> to hear it.</p>`;
+  <p class="note center">Tip: highlight a word and tap <b>📖 Look up</b> to see its meaning, or <b>🔊 Listen</b> to hear it.</p>`;
   return {title: 'English Steps', html};
 };
 
@@ -500,6 +509,7 @@ SHELL.today = () => {
 SHELL.practice = () => ({title: 'Practice', html: `
   <div class="hero"><h1>Practice</h1><p class="muted">Choose an area. Each one has Beginner, Intermediate and Fluent material.</p></div>
   <div class="grid2 tilegrid">${MODLIST.map(m => `<button class="tile" data-go="#/m/${m}"><span class="ic" aria-hidden="true">${MODS[m].icon}</span><b>${MODS[m].name}</b><small>${MODS[m].desc}</small>${todayBadge(m)}</button>`).join('')}
+  <button class="tile" data-act="openDictSearch"><span class="ic" aria-hidden="true">📖</span><b>Dictionary</b><small>Look up any word. Works offline.</small></button>
   <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>A short quiz that suggests a level.</small></button></div>`});
 
 // ---------- My plan ----------
@@ -592,7 +602,7 @@ $('importFile').addEventListener('change', async e => {
 SHELL.settings = () => {
   const s = state.settings, p = state.profile;
   const voices = TTS.voices;
-  return {title: 'Settings', after: () => { checkOffline(); if (route()[1] === 'speech' && !S.srScrolled) { S.srScrolled = true; const el = $('speech'); if (el) el.scrollIntoView({block: 'start'}); } }, html: `
+  return {title: 'Settings', after: () => { checkOffline(); refreshDictStat(); if (route()[1] === 'speech' && !S.srScrolled) { S.srScrolled = true; const el = $('speech'); if (el) el.scrollIntoView({block: 'start'}); } }, html: `
   <div class="hero"><h1>Settings</h1></div>
   <div class="panel"><h2>About you</h2>
     <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
@@ -626,6 +636,7 @@ SHELL.settings = () => {
     <label class="row between" style="margin-top:14px"><span><b>Listen to highlighted text</b><br><span class="small muted">Shows a Listen button when you highlight words</span></span><input type="checkbox" ${s.selTTS ? 'checked' : ''} data-chg="selTTS" style="width:28px;height:28px;accent-color:var(--accent)"></label>`
     : '<p class="muted">This browser does not support text-to-speech. Try Chrome, Edge or Safari.</p>'}</div>
   ${speechTestPanel()}
+  ${dictPanel()}
   ${backupPanel()}
   <div class="panel"><h2>Offline use</h2><p id="offlineStatus" class="small">Checking…</p>
     <p class="note">Works without internet: all lessons, flashcards, quizzes, writing checks, your plan and progress, reading aloud (device voice) and recording yourself.<br>Needs internet: 🎤 speech checking and the VOA Learning English link.</p></div>
@@ -680,15 +691,18 @@ ACT.resetAll = () => {
 function speechTestPanel() {
   const T = S.srTest || {};
   const rows = [
-    ['Speech checking in this browser', canRecognize ? '✅ available' : '❌ not available'],
+    ['Built-in speech checking', canRecognize ? '✅ available' : '❌ not available'],
+    ['On-phone speech checking', !DeviceASR.supported() ? '❌ not available' : state.settings.deviceReady ? '✅ downloaded' : 'not downloaded'],
     ['Recording in this browser', canRecord ? '✅ available' : '❌ not available'],
     ['Device', IOS ? 'iPhone / iPad' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Computer / other')],
     ['Opened from home-screen icon', STANDALONE ? 'yes' : 'no (browser)'],
     ['Internet', navigator.onLine ? '✅ online' : '📴 offline']];
-  return `<div class="panel" id="speech"><h2>Speech check test</h2>
-    <p class="small muted">If 🎤 doesn't hear you, tap Test and say "Good morning, how are you?".</p>
+  return `<div class="panel" id="speech"><h2>Speech checker</h2>
+    ${speechEngineHtml()}
+    <h3 style="margin-top:16px">Speech check test</h3>
+    <p class="small muted">Tap Test and say "Good morning, how are you?". It uses the checker chosen above.</p>
     <div style="margin-top:8px">${rows.map(r => `<div class="row between small" style="padding:4px 0;border-bottom:1px dashed var(--line)"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div>
-    <div class="grid2" style="margin-top:12px"><button class="${T.on ? 'on' : 'primary'}" data-act="srTest" ${canRecognize ? '' : 'disabled'}>${T.on ? '<span class="rec">Listening…</span>' : '🎤 Test speech'}</button><button data-act="micTest" ${canRecord ? '' : 'disabled'}>${T.mic ? '<span class="rec">Recording 3 s…</span>' : '⏺ Test microphone'}</button></div>
+    <div class="grid2" style="margin-top:12px"><button class="${T.on ? 'on' : 'primary'}" data-act="srTest" ${canCheckSpeech() ? '' : 'disabled'}>${T.on ? micLabel({listening: true, phase: T.phase}, '') : '🎤 Test speech'}</button><button data-act="micTest" ${canRecord ? '' : 'disabled'}>${T.mic ? '<span class="rec">Recording 3 s…</span>' : '⏺ Test microphone'}</button></div>
     ${T.result != null ? `<div class="fb ${T.result ? 'good' : 'bad'}" style="margin-top:10px">${T.result ? '✅ Heard: “' + esc(T.result) + '”' : '❌ Nothing was heard.'}</div>` : ''}
     ${T.micOk != null ? `<div class="fb ${T.micOk ? 'good' : 'bad'}" style="margin-top:10px">${T.micOk ? '✅ The microphone works. <button class="small" data-act="micPlay">▶ Play it</button>' : '❌ The microphone could not record.'}</div>` : ''}
     ${IOS ? `<details style="margin-top:12px"><summary><b>iPhone checklist</b></summary><ol class="small" style="margin-top:6px">
@@ -701,9 +715,10 @@ function speechTestPanel() {
 }
 ACT.srTest = () => {
   const T = S.srTest || (S.srTest = {});
-  if (T.on) { T.r && T.r.stop(); return; }
-  TTS.stop(true); T.on = true; T.result = null; render();
-  T.r = recognize({onEnd: txt => { T.on = false; T.result = txt; render(); }, onError: err => { T.on = false; T.result = ''; micError(err); render(); }});
+  if (T.on) { if (!T.phase || T.phase === 'listening') T.r && T.r.stop(); return; }
+  if (!deviceReadyOrAsk()) return;
+  TTS.stop(true); T.on = true; T.result = null; T.phase = usingDevice() ? 'starting' : ''; render();
+  T.r = listen({onPhase: ph => { T.phase = ph; if (route()[0] === 'settings') render(); }, onEnd: (txt, info) => { T.on = false; T.phase = ''; T.result = txt; if (!txt) toast(noSpeechMsg(info), 7000); render(); }, onError: err => { T.on = false; T.phase = ''; T.result = ''; micError(err); render(); }});
 };
 ACT.micTest = async () => {
   const T = S.srTest || (S.srTest = {});

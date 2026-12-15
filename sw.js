@@ -2,8 +2,8 @@
    On first visit it downloads every file. After that the app always opens from the phone's
    saved copy (instant, no internet needed) and quietly checks for newer files when online.
    When you change any file, raise the version number below so phones download the new files. */
-const CACHE = 'english-steps-v1.1.2';
-const ASSETS = ['./', './index.html', './core.js', './grammar-check.js', './modules.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+const CACHE = 'english-steps-v1.3.0';
+const ASSETS = ['./', './index.html', './core.js', './dictionary.js', './speech-device.js', './asr-worker.js', './vendor/transformers.min.js', './grammar-check.js', './modules.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './content/roots.js', './content/vocab.js', './content/grammar.js', './content/reading.js', './content/writing.js', './content/speaking.js', './content/listening.js', './content/topics.js', './content/smalltalk.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
@@ -11,7 +11,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('english-steps-') && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('english-steps-') && !k.startsWith('english-steps-dict') && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => {
@@ -24,6 +24,17 @@ self.addEventListener('message', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+  // The 14 MB speech engine (.wasm) is saved by the on-phone checker itself, only for people who turn it on.
+  if (u.pathname.endsWith('.wasm')) return;
+  // Dictionary letters: kept in their own cache, so app updates don't download them again.
+  if (/\/dict\/[a-z]\.json$/.test(u.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open('english-steps-dict-wn31'), hit = await c.match(e.request, {ignoreSearch: true});
+      if (hit) return hit;
+      const r = await fetch(e.request); if (r.ok) await c.put(e.request, r.clone()); return r;
+    })());
+    return;
+  }
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const key = e.request.mode === 'navigate' ? './index.html' : e.request;

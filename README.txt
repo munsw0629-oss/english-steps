@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.1.2 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.3.0 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -33,12 +33,29 @@ FEATURES
   (stronger words, overused words, linking words, sentence variety).
 - Speaking: listen-and-repeat phrases with speech checking (word-by-word
   feedback), self-recording, and timed free-talk topics.
+- Speech checker choice (Settings > Speech checker):
+  * Built-in: the phone's speech service. Fast, needs internet; on iPhone
+    it sometimes misses a try.
+  * On-phone: Whisper tiny (English) running inside the app with
+    Transformers.js. Private (audio never leaves the phone), works offline,
+    and doesn't depend on iPhone's speech service. One-time download of
+    about 55 MB (41 MB model from huggingface.co + 14 MB engine from this
+    site), then about 2 seconds of checking after each answer.
 - Small talk: 12 everyday conversations (neighbors, weather, church,
   coffee break, family, networking…) with useful phrases, "choose the best
   reply" with explanations, and spoken role-play.
 - Listening: dictation, two-voice conversations with questions and
   transcripts, and a link to VOA Learning English (free audio for learners).
-- Highlight any text and tap "Listen to selection" to hear it read aloud.
+- Dictionary: highlight a word (or up to 3 words) and tap "📖 Look up", or
+  tap any word in Reading when "Tap a word" is on, or use Practice >
+  Dictionary. Shows the app's simple meaning first (lesson words, reading
+  glossaries, about 100 everyday words like "the", "because", "can"), then
+  WordNet meanings with examples, similar words and 🔊. Understands word
+  forms (went > go, studies > study, looked up > look up), suggests
+  spellings, and "Add to My words" puts the word into the flashcards.
+  About 33,000 words; works offline (Settings > Dictionary > Save for
+  offline, 2.2 MB; letters you look up are also saved automatically).
+- Highlight any text and tap "🔊 Listen" to hear it read aloud.
 - My plan: study days, daily time goal, activities with amounts and order,
   ready-made plans (15/30/45 min), and different lists for specific days.
 - Appearance: 8 color themes, any custom color, light/dark/automatic,
@@ -53,12 +70,18 @@ DEPLOY ON GITHUB PAGES (free)
    the free plan). Create it.
 2. Select "uploading an existing file". Drag in ALL of these, keeping the
    content folder as a folder:
-     index.html  core.js  grammar-check.js  modules.js  sw.js  manifest.webmanifest
+     index.html  core.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
+     modules.js  sw.js  manifest.webmanifest
      icon-192.png  icon-512.png  README.txt (optional)
      content/  (roots.js, vocab.js, topics.js, grammar.js, reading.js,
                 writing.js, speaking.js, smalltalk.js, listening.js)
+     dict/     (a.json ... z.json, LICENSE-WordNet.txt, README.txt)
+     vendor/   (transformers.min.js, ort-wasm-simd-threaded.mjs,
+                ort-wasm-simd-threaded.wasm (14 MB), licenses, README.txt)
    Tip: drag the whole extracted folder's contents at once; GitHub keeps
-   sub-folders. Check that the repo shows a "content" folder (9 files).
+   sub-folders. Check that the repo shows a "content" folder (9 files),
+   a "dict" folder (28 files) and a "vendor" folder (5 files). The largest file is 14 MB, under GitHub's
+   25 MB limit for uploads in the browser.
 3. Commit changes to main.
 4. Settings > Pages > Build and deployment > Source: "Deploy from a branch",
    Branch: main, folder: / (root). Save. After a minute or two the site is at
@@ -129,6 +152,13 @@ DEVICE NOTES AND LIMITATIONS
   open the same address in Safari for speech checking, or use "Record
   myself". On iPhone, Free talk either checks or records (the microphone
   can't do both at once).
+- On-phone checker: needs a phone from roughly the last 6-7 years and
+  enough free storage (about 55 MB). The first check after opening the app
+  takes a few extra seconds while it loads. It stops listening by itself
+  about 1.3 s after you finish speaking (or tap to stop). Settings > Speech
+  checker > Remove download frees the space. Tested here with a computer
+  browser, a simulated microphone and the multilingual Whisper tiny model
+  (same format); it has not been run on a real iPhone yet.
 - The microphone only works on https (GitHub Pages is https). The phone
   asks for permission the first time.
 - Data stays in that browser on that phone. Clearing browser/site data
@@ -147,6 +177,13 @@ Mobile-size browser walkthrough of every screen (360 and 390 px wide) in
 light, dark and high-contrast themes, with no script errors. Speech
 synthesis, speech recognition and the microphone were simulated in testing;
 real voices and the microphone should be checked on the actual phone.
+
+LICENSES
+Lesson content and app code: original to this app. dict/ is made from
+WordNet 3.1, Copyright 2006 by Princeton University (free license with this
+notice; see dict/LICENSE-WordNet.txt). vendor/ holds
+Transformers.js (Apache-2.0) and ONNX Runtime Web (MIT); the downloaded
+Whisper model is MIT-licensed by OpenAI. See vendor/README.txt.
 
 COST
 Free to use and free to host: GitHub Pages, the device's own voices and
