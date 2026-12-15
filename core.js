@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.5.0';
-const WHATS_NEW = 'New in 1.5: friendly guides for every screen. Tap ? at the top any time, or see Settings › Help & tutorials.';
+const APP_VERSION = '1.5.1';
+const WHATS_NEW = 'New in 1.5: friendly guides for every screen (tap ? at the top), and 47 more root words from Greek and Latin.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 

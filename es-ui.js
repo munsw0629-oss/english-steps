@@ -20,7 +20,7 @@ const U = window.ES_UI_TABLE = {
   "Tips will show again.": "Los consejos se mostrarán otra vez.",
   "Help for this screen": "Ayuda para esta pantalla",
   "Help": "Ayuda",
-  "New in 1.5: friendly guides for every screen. Tap ? at the top any time, or see Settings › Help & tutorials.": "Nuevo en 1.5: guías sencillas para cada pantalla. Toca ? arriba cuando quieras, o ve a Ajustes › Ayuda y tutoriales.",
+  "New in 1.5: friendly guides for every screen (tap ? at the top), and 47 more root words from Greek and Latin.": "Nuevo en 1.5: guías sencillas para cada pantalla (toca ? arriba) y 47 raíces griegas y latinas más.",
   "On": "Activado", "Off": "Desactivado",
   // Navigation and titles
   'Today': 'Hoy', 'Practice': 'Practicar', 'My plan': 'Mi plan', 'Progress': 'Progreso', 'Settings': 'Ajustes', 'Back': 'Atrás', '‹ Back': '‹ Atrás', 'Welcome': 'Bienvenida',

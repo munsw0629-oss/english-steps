@@ -45,13 +45,21 @@ function makeRootQuiz(lv) {
   const pool = rootsFor(lv), all = C.roots.map(r => ({type: r[0], part: r[1], mean: r[2], ex: r[5]}));
   const qs = [];
   for (const r of pick(pool, 8)) {
-    const ex = pick(r.ex, 1)[0], others = shuffle(all.filter(x => x.part !== r.part && x.mean !== r.mean)), t = Math.floor(Math.random() * 3);
+    const ex = pick(r.ex, 1)[0], others = shuffle(all.filter(x => !rootsClash(x, r))), t = Math.floor(Math.random() * 3);
     const why = `<b>${esc(r.part)}</b> means “${esc(r.mean)}” (${r.ex.map(x => esc(x[0])).join(', ')}).`;
     if (t === 0) qs.push({q: `In the word <b>${esc(ex[0])}</b>, what does the ${typeName[r.type]} <b>${esc(r.part)}</b> mean?`, a: r.mean, o: shuffle([r.mean, ...uniq(others.map(x => x.mean), r.mean).slice(0, 2)]), why});
     else if (t === 1) { const words = uniq(others.flatMap(x => x.ex.map(e => e[0])).filter(w => !r.ex.some(e => e[0] === w)), ex[0]); qs.push({q: `Which word means “${esc(ex[1])}”?`, a: ex[0], o: shuffle([ex[0], ...words.slice(0, 2)]), why: `${why} So <b>${esc(ex[0])}</b> = ${esc(ex[1])}.`}); }
     else { const same = uniq(others.filter(x => x.type === r.type).map(x => x.part), r.part); qs.push({q: `Which word part means “${esc(r.mean)}”?`, a: r.part, o: shuffle([r.part, ...same.slice(0, 2)]), why}); }
   }
   return {qs, i: 0, score: 0, pick: null};
+}
+// Two word parts "clash" if they share a meaning ("not", "water") or a spelling ("mis-" / "mis"),
+// so a quiz never offers two answers that are both right.
+function rootsClash(a, b) {
+  const m = x => x.mean.toLowerCase().split(/;\s*/).map(t => t.trim());
+  const p = x => x.part.toLowerCase().replace(/\(.*?\)/g, '').split('/').map(t => t.replace(/-/g, '').trim()).filter(Boolean);
+  const ma = m(a), pa = p(a);
+  return a.part === b.part || m(b).some(t => ma.includes(t)) || p(b).some(t => pa.includes(t));
 }
 function uniq(a, not) { return [...new Set(a)].filter(x => x !== not); }
 ACT.rootType = b => { S.roots_type = b.dataset.k; render(); };

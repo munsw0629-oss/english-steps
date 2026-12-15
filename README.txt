@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.5.0 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.5.1 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -18,7 +18,7 @@ VOA Learning English link. Offline, the app shows a banner and suggests
 FEATURES
 - Levels: Beginner / Intermediate / Fluent, chosen by the learner (or suggested
   by a 12-question level check). Every practice area also has level tabs.
-- Root words: 129 prefixes, roots and suffixes with examples, plus a quiz.
+- Root words: 176 prefixes, roots and suffixes with examples, plus a quiz.
 - Vocabulary: 249 everyday words plus Business (55) and Church (56) word
   decks, all by level, with flashcards that come back on a spaced schedule,
   a quiz, a searchable list, and "My words" for the learner's own words.
