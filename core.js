@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.4.0';
-const WHATS_NEW = 'New in 1.4: Spanish help mode (Settings › Help language › Español), a False friends word deck, and more grammar checks.';
+const APP_VERSION = '1.4.1';
+const WHATS_NEW = 'New in 1.4: Spanish help mode (Settings › Help language › Español), a False friends word deck, more grammar checks, 52 new root words, and a clearer My plan screen.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -532,10 +532,10 @@ SHELL.plan = () => {
     <p class="small muted">Use the same activities every day, or set a different list for a specific day.</p>
     <div class="tabs" style="margin-top:10px"><button class="${dsel === 'all' ? 'on' : ''}" data-act="planDay" data-d="all">Every day</button>${DOW.map((d, i) => `<button class="${String(dsel) === String(i) ? 'on' : ''}" data-act="planDay" data-d="${i}">${d}${p.custom[i] ? ' •' : ''}</button>`).join('')}</div>
     ${dsel !== 'all' ? (p.custom[dsel] ? `<div class="fb">${DOW[dsel]} has its own list. <button class="small" data-act="clearCustom">Use the every-day list</button></div>` : `<div class="fb">${DOW[dsel]} uses the every-day list. Change anything below to give ${DOW[dsel]} its own list.</div>`) : ''}
-    ${items.map((x, i) => `<div class="item"><div class="ic" aria-hidden="true">${MODS[x.m].icon}</div><div class="grow"><b>${MODS[x.m].name}</b><div class="small muted">${MODS[x.m].unit} per day</div></div>
-      ${stepper('itemN', x.n, `data-i="${i}"`)}
-      <div class="row" style="gap:4px;flex-direction:column"><button class="small icon" data-act="itemMove" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>▲</button><button class="small icon" data-act="itemMove" data-i="${i}" data-d="1" aria-label="Move down" ${i < items.length - 1 ? '' : 'disabled'}>▼</button></div>
-      <button class="small icon" data-act="itemDel" data-i="${i}" aria-label="Remove ${MODS[x.m].name}">✕</button></div>`).join('') || '<p class="muted">No activities. Add some below.</p>'}
+    ${items.map((x, i) => `<div class="item planitem"><div class="ic" aria-hidden="true">${MODS[x.m].icon}</div><div class="grow"><b>${MODS[x.m].name}</b><div class="small muted">${MODS[x.m].unit} per day</div></div>
+      <button class="small icon" data-act="itemDel" data-i="${i}" aria-label="Remove ${MODS[x.m].name}">✕</button>
+      <div class="pctl">${stepper('itemN', x.n, `data-i="${i}"`)}<span class="grow"></span>
+      <button class="small icon" data-act="itemMove" data-i="${i}" data-d="-1" aria-label="Move up" ${i ? '' : 'disabled'}>▲</button><button class="small icon" data-act="itemMove" data-i="${i}" data-d="1" aria-label="Move down" ${i < items.length - 1 ? '' : 'disabled'}>▼</button></div></div>`).join('') || '<p class="muted">No activities. Add some below.</p>'}
     ${MODLIST.filter(m => !used.has(m)).length ? `<div class="eyebrow" style="margin-top:14px">Add an activity</div><div class="chips">${MODLIST.filter(m => !used.has(m)).map(m => `<button data-act="itemAdd" data-m="${m}">＋ ${MODS[m].icon} ${MODS[m].name}</button>`).join('')}</div>` : ''}
     <p class="note">Estimated time for this list: about ${est} minutes.${est > p.goal + 5 ? ' That is more than your daily goal.' : ''}</p></div>`};
 };

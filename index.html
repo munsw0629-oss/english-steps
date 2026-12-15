@@ -94,6 +94,9 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .bar>span{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
 .item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:none}
+.planitem{flex-wrap:wrap;row-gap:10px}
+.planitem .pctl{display:flex;align-items:center;gap:8px;flex:1 1 100%;flex-wrap:wrap}
+.planitem .pctl .grow{flex:1 1 0}
 .item .ic{font-size:1.6rem;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--soft);flex:0 0 auto}
 .item.done .ic{background:color-mix(in srgb,var(--good) 20%,var(--panel))}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;min-height:130px;border-radius:var(--radius)}
