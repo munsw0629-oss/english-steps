@@ -19,7 +19,7 @@ VIEWS.roots = ([sub = 'learn']) => {
       ${shown.map(r => { const known = state.rootsKnown[r.part]; return `<div class="panel">
         <div class="row between"><div><span class="part">${esc(r.part)}</span> <span class="badge">${typeName[r.type]}</span></div>
         <button class="small ${known ? 'on' : ''}" data-act="rootKnown" data-p="${esc(r.part)}" aria-pressed="${!!known}">${known ? '★ Learned' : '☆ Mark learned'}</button></div>
-        <p class="big" style="font-size:1.15rem;margin-top:6px">means “${esc(r.mean)}”</p><p class="small muted">From ${esc(r.origin)}</p>
+        <p class="big" style="font-size:1.15rem;margin-top:6px">means “${esc(r.mean)}”</p>${esHtml(CES().roots && CES().roots[r.part] ? 'significa: ' + CES().roots[r.part] : '')}<p class="small muted">From ${esc(r.origin)}</p>
         <div style="margin-top:8px">${r.ex.map(([w, g]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(g)}</div>${sayBtn(w)}</div>`).join('')}</div></div>`; }).join('')}`;
   } else {
     if (!S.roots_q) S.roots_q = makeRootQuiz(lv);
@@ -73,8 +73,8 @@ function word(id) {
   return x && {id, w: x[0], pos: x[1], def: x[2], ex: x[3], lv, deck};
 }
 // Word decks: "general" = everyday words in vocab.js; others come from topics.js (business, church, ...)
-const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {});
-const deckWords = (deck, lv) => (deck === 'general' ? C.vocab[lv] : ((C.topics || {})[deck] || {})[lv]) || [];
+const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {}, ES() ? (CES().decks || {}) : {});
+const deckWords = (deck, lv) => (deck === 'general' ? C.vocab[lv] : (Object.assign({}, C.topics || {}, CES().decks || {})[deck] || {})[lv]) || [];
 const wid = (deck, lv, w) => deck === 'general' ? `${lv}:${w}` : `${deck}/${lv}:${w}`;
 const curDeck = () => DECKS()[S.vdeck] ? S.vdeck : 'general';
 function deckChips() { const d = curDeck(); return `<div class="chips" role="group" aria-label="Word deck">${Object.entries(DECKS()).map(([k, x]) => `<button class="${d === k ? 'on' : ''}" data-act="vDeck" data-k="${k}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>`; }
@@ -100,7 +100,7 @@ VIEWS.vocab = ([sub = 'cards']) => {
         <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.q.length)}%"></span></div>
         <div class="panel flash"><span class="badge">${w.lv === 'my' ? 'My word' : (w.deck !== 'general' ? DECKS()[w.deck].icon + ' ' + esc(DECKS()[w.deck].name) + ' · ' : '') + lvName(w.lv)}${box ? ' · box ' + box : ' · new'}</span>
           <div class="word">${esc(w.w)}</div><div class="row">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
-          ${V.flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>
+          ${V.flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>
         ${V.flip ? `<p class="center small muted">How well did you know it?</p><div class="rate">
           <button data-act="vRate" data-r="0">Again<small>forgot</small></button><button data-act="vRate" data-r="1">Hard<small>1 day</small></button>
           <button data-act="vRate" data-r="2" class="primary">Good<small style="color:inherit;opacity:.8">${dayWord(BOX_DAYS[Math.min(6, box + 1)])}</small></button><button data-act="vRate" data-r="3">Easy<small>${dayWord(BOX_DAYS[Math.min(6, box + 2)])}</small></button></div>`
@@ -115,7 +115,7 @@ VIEWS.vocab = ([sub = 'cards']) => {
       body = `<div class="row between"><span class="muted">Question ${Q.i + 1} of ${Q.qs.length}</span><span class="badge">Score ${Q.score}</span></div>
       <div class="panel" style="margin-top:10px"><p class="eyebrow">${q.rev ? 'What does this word mean?' : 'Which word matches the meaning?'}</p><div class="row" style="margin:6px 0"><p class="big grow">${esc(q.q)}</p>${q.rev ? sayBtn(q.q) : ''}</div>
       ${q.o.map(o => `<button class="opt ${a != null ? (o === q.a ? 'right' : o === a ? 'wrong' : '') : ''}" data-act="vqAns" data-o="${esc(o)}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
-      ${a != null ? `<div class="fb ${a === q.a ? 'good' : 'bad'}">${a === q.a ? '✓ Correct!' : '✗ The answer is: ' + esc(q.a)}<br><i>${esc(q.ex)}</i> ${sayBtn(q.ex)}</div><button class="primary" style="width:100%;margin-top:12px" data-act="vqNext">Next ›</button>` : ''}</div>`;
+      ${a != null ? `<div class="fb ${a === q.a ? 'good' : 'bad'}">${a === q.a ? '✓ Correct!' : '✗ The answer is: ' + esc(q.a)}<br><i>${esc(q.ex)}</i> ${sayBtn(q.ex)}${esHtml(esFor(q.w, q.deck))}</div><button class="primary" style="width:100%;margin-top:12px" data-act="vqNext">Next ›</button>` : ''}</div>`;
     }
   } else if (sub === 'list') {
     const f = (S.vocab_find || '').toLowerCase();
@@ -132,7 +132,7 @@ VIEWS.vocab = ([sub = 'cards']) => {
 };
 function vocabListHtml(lv, items, deck = 'general') {
   return items.map(v => { const s = state.srs[wid(deck, lv, v[0])]; const st = !s ? '' : s.b >= 4 ? '<span class="badge good">known</span>' : '<span class="badge">learning</span>';
-    return `<div class="example"><div class="grow"><b>${esc(v[0])}</b> <span class="small muted">${esc(v[1])}</span> ${st}<br>${esc(v[2])}<br><i class="small muted">${esc(v[3])}</i></div>${sayBtn(v[0])}</div>`; }).join('') || '<p class="muted">No matching words.</p>';
+    return `<div class="example"><div class="grow"><b>${esc(v[0])}</b> <span class="small muted">${esc(v[1])}</span> ${st}<br>${esc(v[2])}<br><i class="small muted">${esc(v[3])}</i>${esHtml(esFor(v[0], deck))}</div>${sayBtn(v[0])}</div>`; }).join('') || '<p class="muted">No matching words.</p>';
 }
 INP.vFind = el => { S.vocab_find = el.value; const lv = modLv('vocab'), deck = curDeck(), f = el.value.toLowerCase(); $('vlist').innerHTML = vocabListHtml(lv, deckWords(deck, lv).filter(v => !f || v[0].toLowerCase().includes(f) || v[2].toLowerCase().includes(f)), deck); };
 ACT.vStart = b => {
@@ -154,7 +154,7 @@ function makeVocabQuiz(lv, deck = 'general') {
   const all = deckWords(deck, lv);
   return {i: 0, score: 0, pick: null, qs: pick(all, 10).map((w, n) => {
     const wrong = pick(all.filter(x => x !== w), 2), rev = n % 2 === 1;
-    return rev ? {rev, q: w[0], a: w[2], o: shuffle([w[2], ...wrong.map(x => x[2])]), ex: w[3]} : {rev, q: w[2], a: w[0], o: shuffle([w[0], ...wrong.map(x => x[0])]), ex: w[3]};
+    return rev ? {rev, q: w[0], a: w[2], o: shuffle([w[2], ...wrong.map(x => x[2])]), ex: w[3], w: w[0], deck} : {rev, q: w[2], a: w[0], o: shuffle([w[0], ...wrong.map(x => x[0])]), ex: w[3], w: w[0], deck};
   })};
 }
 ACT.vqAns = b => { const Q = S.vocab_qz; if (Q.pick != null) return; Q.pick = b.dataset.o; if (Q.pick === Q.qs[Q.i].a) Q.score++; addUnits('vocab'); render(); };
@@ -185,6 +185,7 @@ VIEWS.grammar = ([id]) => {
   const right = G.checked ? g.ex.filter((e, i) => isRight(e, G.ans[i])).length : 0;
   return {title: g.title, back: '#/m/grammar', html: `
     <div class="hero"><span class="badge">${lvName(g.lv)}</span><h1 style="margin-top:6px">${esc(g.title)}</h1><p class="muted">${esc(g.summary)}</p></div>
+    ${ES() && CES().grammar && CES().grammar[g.id] ? (() => { const e = CES().grammar[g.id]; return `<div class="panel es-panel" lang="es"><h2>🇪🇸 En español</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>Consejo para hispanohablantes:</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : ''}
     <div class="panel"><h2>Key points</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
     <div class="panel"><h2>Examples</h2>${g.examples.map(x => `<div class="example"><div class="grow">${esc(x)}</div>${sayBtn(x)}</div>`).join('')}</div>
     <div class="panel"><h2>Practice</h2>
@@ -242,11 +243,11 @@ VIEWS.reading = ([id]) => {
   const P = passageHtml(r.text), tap = !!S.reading_tap;
   const right = R.checked ? r.qs.filter((q, i) => R.ans[i] === q[1]).length : 0;
   return {title: r.title, back: '#/m/reading', html: `
-    <div class="hero"><span class="badge">${lvName(r.lv)}</span><h1 style="margin-top:6px">${esc(r.title)}</h1></div>
+    <div class="hero"><span class="badge">${lvName(r.lv)}</span><h1 style="margin-top:6px">${esc(r.title)}</h1>${esHtml(CES().titles && CES().titles[r.id], 'inline')}</div>
     <div class="panel"><div class="row" style="margin-bottom:12px"><button class="primary" data-act="readAll">▶ Read aloud</button><button data-act="readAll" data-slow="1">🐢 Slowly</button><button class="${tap ? 'on' : ''}" data-act="readTap" aria-pressed="${tap}">👆 Tap a word</button></div>
       <div class="passage ${tap ? 'tap' : ''}" id="passage">${P.html}</div>
       <p class="note">${tap ? 'Tap any word to hear it and see its meaning.' : 'Tip: highlight a word to look it up, or a sentence to hear just that part.'}</p></div>
-    ${r.gloss.length ? `<div class="panel"><h2>Helpful words</h2>${r.gloss.map(([w, d]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(d)}</div>${sayBtn(w)}</div>`).join('')}</div>` : ''}
+    ${r.gloss.length ? `<div class="panel"><h2>Helpful words</h2>${r.gloss.map(([w, d]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(d)}${esHtml(esFor(w), 'inline')}</div>${sayBtn(w)}</div>`).join('')}</div>` : ''}
     <div class="panel"><h2>Questions</h2>${r.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q[0])}</b>${R.order[i].map(o => `<button class="opt ${R.checked ? (o === q[1] ? 'right' : o === R.ans[i] ? 'wrong' : '') : R.ans[i] === o ? 'on' : ''}" data-act="rPick" data-id="${id}" data-i="${i}" data-o="${esc(o)}" ${R.checked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`).join('')}
     ${R.checked ? `<div class="fb ${right === r.qs.length ? 'good' : ''}"><b>Score: ${right} / ${r.qs.length}</b></div><button style="width:100%;margin-top:10px" data-act="rRetry" data-id="${id}">Try again</button>`
       : `<button class="primary" style="width:100%;margin-top:14px" data-act="rCheck" data-id="${id}" ${Object.keys(R.ans).length < r.qs.length ? 'disabled' : ''}>Check answers</button>`}</div>`,
@@ -289,7 +290,7 @@ VIEWS.writing = ([id]) => {
   const W = S['writing_' + id] || (S['writing_' + id] = {res: null, model: false});
   const draft = state.drafts[id] || '';
   return {title: 'Writing', back: '#/m/writing', html: `
-    <div class="panel soft">${w.lv ? `<span class="badge">${lvName(w.lv)}</span>` : ''}<p class="big" style="font-size:1.2rem;margin-top:6px">${esc(w.prompt)}</p><div class="row" style="margin-top:4px">${sayBtn(w.prompt)}<span class="small muted grow">💡 ${esc(w.tip)}</span></div>
+    <div class="panel soft">${w.lv ? `<span class="badge">${lvName(w.lv)}</span>` : ''}<p class="big" style="font-size:1.2rem;margin-top:6px">${esc(w.prompt)}</p><div class="row" style="margin-top:4px">${sayBtn(w.prompt)}<span class="small muted grow">💡 ${esc(w.tip)}</span></div>${ES() && CES().writing && CES().writing[id] ? esHtml(CES().writing[id][0] + ' — 💡 ' + CES().writing[id][1]) : ''}
       ${w.words.length ? `<div style="margin-top:10px"><span class="small muted">Try to use: </span><span id="targets">${targetChips(w, draft)}</span></div>` : ''}</div>
     <div class="panel"><label for="wtext" class="eyebrow">Your writing</label>
       <textarea id="wtext" data-inp="wType" data-id="${id}" placeholder="Start writing here…" autocapitalize="sentences" spellcheck="true">${esc(draft)}</textarea>
@@ -378,7 +379,7 @@ VIEWS.speaking = ([sub = 'repeat']) => {
   if (sub === 'repeat') {
     const list = C.speaking.phrases[lv], i = Math.min(S.speaking_i || 0, list.length - 1), ph = list[i], SP = S.speaking_r || {};
     body = `<div class="row between"><span class="muted">Phrase ${i + 1} of ${list.length}</span><button class="small ${S.speaking_hide ? 'on' : ''}" data-act="spHide">${S.speaking_hide ? '👁 Show text' : '🙈 Hide text'}</button></div>
-      <div class="panel flash" style="min-height:180px"><p class="big">${S.speaking_hide && !SP.heard ? '<span class="muted">Listen, then say what you heard.</span>' : esc(ph)}</p></div>
+      <div class="panel flash" style="min-height:180px"><p class="big">${S.speaking_hide && !SP.heard ? '<span class="muted">Listen, then say what you heard.</span>' : esc(ph)}</p>${S.speaking_hide && !SP.heard ? '' : esHtml(CES().phrases && CES().phrases[ph])}</div>
       <div class="grid2"><button class="primary" data-say="${esc(ph)}">🔊 Listen</button><button data-say="${esc(ph)}" data-slow="1">🐢 Slowly</button>
       ${canCheckSpeech() ? `<button class="${SP.listening ? 'on' : ''}" data-act="spSay" style="grid-column:span 2">${micLabel(SP, '🎤 Say it — check my speech')}</button>` : ''}
       ${canRecord ? `<button data-act="spRec">${SP.rec ? '<span class="rec">Recording… tap to stop</span>' : '⏺ Record myself'}</button><button data-act="spPlay" ${SP.url ? '' : 'disabled'}>▶ My recording</button>` : ''}</div>
@@ -390,8 +391,8 @@ VIEWS.speaking = ([sub = 'repeat']) => {
     const prompts = C.speaking.talk.filter(t => t.lv === lv), T = S.speaking_t || {}, sel = prompts[T.p || 0] || prompts[0];
     const dur = S.speaking_dur || 60;
     body = `<div class="panel"><h2>Talk for a minute</h2><p class="small muted">Choose a topic, start the timer and speak. You can listen to your recording afterward${canCheckSpeech() ? ' and see what the app understood' : ''}.</p>
-      ${prompts.map((t, i) => `<button class="opt ${(T.p || 0) === i ? 'on' : ''}" data-act="tkPick" data-i="${i}">${esc(t.prompt)}</button>`).join('')}</div>
-      ${sel ? `<div class="panel soft"><p class="big" style="font-size:1.15rem">${esc(sel.prompt)}</p><p class="small" style="margin-top:6px">Ideas: ${sel.ideas.map(esc).join(' · ')}</p></div>
+      ${prompts.map((t, i) => `<button class="opt ${(T.p || 0) === i ? 'on' : ''}" data-act="tkPick" data-i="${i}">${esc(t.prompt)}${esHtml(CES().phrases && CES().phrases[t.prompt], 'inline')}</button>`).join('')}</div>
+      ${sel ? `<div class="panel soft"><p class="big" style="font-size:1.15rem">${esc(sel.prompt)}</p>${esHtml(CES().phrases && CES().phrases[sel.prompt])}<p class="small" style="margin-top:6px">Ideas: ${sel.ideas.map(esc).join(' · ')}</p></div>
       <div class="panel center"><div class="chips" style="justify-content:center">${[30, 60, 90, 120].map(s => `<button class="${dur === s ? 'on' : ''}" data-act="tkDur" data-s="${s}" ${T.on ? 'disabled' : ''}>${s < 60 ? s + ' sec' : s / 60 + ' min'}</button>`).join('')}</div>
         <div class="timer" id="tkTime">${fmtTime(T.on ? T.left : dur)}</div>
         ${T.on ? `<p class="rec">${T.mode === 'recog' ? 'Listening' : 'Recording'}</p><p class="small muted" id="tkLive">${esc(T.text || '')}</p><button class="primary" style="width:100%;margin-top:10px" data-act="tkStop">⏹ Stop</button>`
@@ -484,8 +485,8 @@ VIEWS.smalltalk = ([id, sub = 'choose']) => {
   if (!id) {
     const list = C.smalltalk.filter(x => x.lv === lv);
     return {title: 'Small talk', back: '#/practice', html: `${levelTabs('smalltalk')}<div class="row between" style="margin-bottom:6px"><span class="muted small">${list.length} conversations</span>${todayBadge('smalltalk')}</div>
-      <details class="panel soft"><summary><b>💡 Small talk tips</b></summary><ul style="margin-top:8px">${C.smalltalkTips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
-      ${list.map(x => { const sc = state.scores['st:' + x.id]; return `<button class="listbtn" data-go="#/m/smalltalk/${x.id}"><span style="font-size:1.6rem">${x.icon}</span><span class="grow">${esc(x.title)}<small>${esc(x.tip)}</small></span>${sc != null ? `<span class="badge ${sc >= 75 ? 'good' : 'warn'}">${sc}%</span>` : ''}</button>`; }).join('')}`};
+      <details class="panel soft"><summary><b>💡 Small talk tips</b></summary><ul style="margin-top:8px">${(ES() && CES().smalltalkTips ? CES().smalltalkTips : C.smalltalkTips).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
+      ${list.map(x => { const sc = state.scores['st:' + x.id]; return `<button class="listbtn" data-go="#/m/smalltalk/${x.id}"><span style="font-size:1.6rem">${x.icon}</span><span class="grow">${esc(x.title)}<small>${esc(x.tip)}</small>${ES() && CES().smalltalk && CES().smalltalk[x.id] ? esHtml(CES().smalltalk[x.id][0] + ' — ' + CES().smalltalk[x.id][1], 'inline') : ''}</span>${sc != null ? `<span class="badge ${sc >= 75 ? 'good' : 'warn'}">${sc}%</span>` : ''}</button>`; }).join('')}`};
   }
   const x = C.smalltalk.find(z => z.id === id);
   if (!x) return {title: 'Small talk', back: '#/m/smalltalk', html: '<div class="panel">Not found.</div>'};
@@ -528,7 +529,7 @@ VIEWS.smalltalk = ([id, sub = 'choose']) => {
           <button class="primary" style="width:100%;margin-top:12px" data-act="stNextR" data-id="${id}">${P.i + 1 < x.turns.length ? 'Next ›' : 'Finish'}</button></div>`;
     }
   }
-  return {title: x.title, back: '#/m/smalltalk', html: `<div class="hero"><span class="badge">${lvName(x.lv)}</span><h1 style="margin-top:6px">${x.icon} ${esc(x.title)}</h1></div>
+  return {title: x.title, back: '#/m/smalltalk', html: `<div class="hero"><span class="badge">${lvName(x.lv)}</span><h1 style="margin-top:6px">${x.icon} ${esc(x.title)}</h1>${ES() && CES().smalltalk && CES().smalltalk[x.id] ? esHtml(CES().smalltalk[x.id][0] + ' — 💡 ' + CES().smalltalk[x.id][1]) : ''}</div>
     ${tabs([['choose', '✅ Choose the reply'], ['roleplay', '🎭 Role-play'], ['phrases', '📋 Phrases']], sub, '#/m/smalltalk/' + id)}${todayBadge('smalltalk') ? `<div class="row between" style="margin-bottom:10px"><span></span>${todayBadge('smalltalk')}</div>` : ''}${body}`};
 };
 ACT.stHear = b => say(b.dataset.t, {speaker: 'B'});
@@ -591,7 +592,7 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
       ${L.checked ? `<div class="fb"><b>Score: ${right} / ${c.qs.length}</b></div><button style="width:100%;margin-top:10px" data-act="clipRetry" data-id="${id}">Try again</button>` : `<button class="primary" style="width:100%;margin-top:14px" data-act="clipCheck" data-id="${id}" ${Object.keys(L.ans).length < c.qs.length ? 'disabled' : ''}>Check answers</button>`}</div>`};
   } else if (sub === 'talks') {
     const list = C.listening.clips.filter(c => c.lv === lv);
-    body = list.map(c => { const sc = state.scores['l:' + c.id]; return `<button class="listbtn" data-go="#/m/listening/talks/${c.id}"><span style="font-size:1.5rem">🎧</span><span class="grow">${esc(c.title)}<small>${c.lines.length > 1 ? 'Conversation' : 'Announcement'} · ${c.qs.length} questions</small></span>${sc != null ? `<span class="badge ${sc >= 75 ? 'good' : 'warn'}">${sc}%</span>` : ''}</button>`; }).join('') +
+    body = list.map(c => { const sc = state.scores['l:' + c.id]; return `<button class="listbtn" data-go="#/m/listening/talks/${c.id}"><span style="font-size:1.5rem">🎧</span><span class="grow">${esc(c.title)}${esHtml(CES().titles && CES().titles[c.id], 'inline')}<small>${c.lines.length > 1 ? 'Conversation' : 'Announcement'} · ${c.qs.length} questions</small></span>${sc != null ? `<span class="badge ${sc >= 75 ? 'good' : 'warn'}">${sc}%</span>` : ''}</button>`; }).join('') +
       `<p class="note">Reading passages are good listening practice too: open one in Reading, tap ▶ Read aloud, and look away from the text.</p>`;
   } else {
     body = `<div class="panel"><h2>More free listening</h2><p class="muted">The voices in this app come from your own device and are free. For real human voices, these free programs are made for English learners:</p>

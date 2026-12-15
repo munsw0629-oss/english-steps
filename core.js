@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.3.0';
-const WHATS_NEW = 'New in 1.3: a dictionary. Highlight any word and tap 📖 Look up, or tap words in Reading.';
+const APP_VERSION = '1.4.0';
+const WHATS_NEW = 'New in 1.4: Spanish help mode (Settings › Help language › Español), a False friends word deck, and more grammar checks.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -63,7 +63,7 @@ function defaults() {
   return {
     v: 1, created: today(),
     profile: {name: '', level: 'B', setup: false},
-    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, speech: 'browser', deviceReady: false},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, speech: 'browser', deviceReady: false, help: 'en'},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
     log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}
   };
@@ -237,7 +237,7 @@ function showAudioBar() {
   if (selText && /[a-z]/i.test(selText) && selText.split(/\s+/).length <= 3 && selText.length <= 40) h += `<button class="primary" data-act="lookupSel">📖 Look up</button>`;
   if (selText) h += `<button class="${selText.split(/\s+/).length <= 3 ? '' : 'primary'}" data-act="saySel">🔊 Listen</button>`;
   if (TTS.busy) h += `<button data-act="stopAudio">⏹ Stop</button>`;
-  b.innerHTML = h; b.hidden = !h;
+  b.innerHTML = h; b.hidden = !h; translateDom(b);
 }
 
 // ---------- Speech recognition and recording ----------
@@ -430,6 +430,9 @@ function render() {
   $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><i>E</i></div>`) +
     `<div class="title">${esc(v.title || 'English Steps')}</div><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
   $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
+  document.documentElement.lang = ES() ? 'es' : 'en';
+  document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
+  translateDom($('app')); translateDom($('top'));
   const tab = r[0] === 'm' ? 'practice' : r[0];
   document.querySelectorAll('#nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('nav').hidden = r[0] === 'welcome';
@@ -454,7 +457,7 @@ ACT.saySel = () => { if (selText) say(selText); };
 ACT.stopAudio = () => TTS.stop();
 
 let toastT;
-function toast(msg, ms = 3200) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+function toast(msg, ms = 3200) { const t = $('toast'); t.textContent = T(msg); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
 // ---------- Shared UI pieces ----------
 function levelTabs(mod) {
@@ -482,7 +485,7 @@ SHELL.today = () => {
   const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
-  <div class="hero"><div class="eyebrow">${d.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>
+  <div class="hero"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>
   <div class="panel"><div class="row">
     <div class="ring" style="--p:${pct(mins, goal)}"><div><span><b>${mins}</b><br><small class="muted">of ${goal} min</small></span></div></div>
     <div class="grow stack">
@@ -499,7 +502,7 @@ SHELL.today = () => {
   </div>
   <div class="panel soft"><div class="eyebrow">Word of the day · ${lvName(state.profile.level)}</div>
     <div class="row" style="margin-top:6px"><h2 class="grow">${esc(wod[0])} <span class="small muted">(${esc(wod[1])})</span></h2>${sayBtn(wod[0])}</div>
-    <p>${esc(wod[2])}</p><div class="example"><div class="grow"><i>"${esc(wod[3])}"</i></div>${sayBtn(wod[3])}</div>
+    <p>${esc(wod[2])}</p>${esHtml(esFor(wod[0]))}<div class="example"><div class="grow"><i>"${esc(wod[3])}"</i></div>${sayBtn(wod[3])}</div>
   </div>
   <p class="note center">Tip: highlight a word and tap <b>📖 Look up</b> to see its meaning, or <b>🔊 Listen</b> to hear it.</p>`;
   return {title: 'English Steps', html};
@@ -604,6 +607,9 @@ SHELL.settings = () => {
   const voices = TTS.voices;
   return {title: 'Settings', after: () => { checkOffline(); refreshDictStat(); if (route()[1] === 'speech' && !S.srScrolled) { S.srScrolled = true; const el = $('speech'); if (el) el.scrollIntoView({block: 'start'}); } }, html: `
   <div class="hero"><h1>Settings</h1></div>
+  <div class="panel"><h2>Help language · Idioma de ayuda</h2>
+    <p class="small muted notr">Menus and explanations in your language. The English you practice stays in English. · Menús y explicaciones en tu idioma. El inglés que practicas sigue en inglés.</p>
+    <div class="grid2" style="margin-top:10px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en"><span class="notr">English only</span></button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es"><span class="notr">🇪🇸 Español</span></button></div></div>
   <div class="panel"><h2>About you</h2>
     <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
     <div class="eyebrow" style="margin-top:14px">Your level</div>
@@ -733,7 +739,8 @@ SHELL.welcome = () => {
   const st = S.wz || 1, p = state.profile, s = state.settings;
   const dots = `<p class="center muted small">Step ${st} of 4</p>`;
   let h = '';
-  if (st === 1) h = `<div class="panel center" style="padding:28px 18px"><div style="font-size:3rem">👋</div><h1>Welcome to English Steps</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
+  if (st === 1) h = `<div class="grid2 notr" style="margin-bottom:12px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en">English</button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es">🇪🇸 Español</button></div>
+    <div class="panel center" style="padding:28px 18px"><div style="font-size:3rem">👋</div><h1>Welcome to English Steps</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
     <label class="eyebrow" for="wn" style="display:block;margin-top:18px;text-align:left">What should we call you? (optional)</label><input id="wn" type="text" value="${esc(p.name)}" data-inp="name" placeholder="Your name" autocomplete="off">
     <button class="primary" style="width:100%;margin-top:16px" data-act="wz" data-s="2">Next ›</button></div>`;
   if (st === 2) h = `<div class="panel"><h1>Choose your level</h1><p class="muted">You can change this any time in Settings.</p>

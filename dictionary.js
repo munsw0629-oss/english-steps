@@ -162,7 +162,7 @@ function dictHtml() {
     for (const s of (R.wn || [])) (groups[s[0]] = groups[s[0]] || []).push(s);
     const posOrder = Object.keys(groups), shown = DICT_UI.more ? posOrder : posOrder.slice(0, 2);
     const inMine = state.myWords.some(x => x.w.toLowerCase() === head);
-    body = `${R.w !== head ? `<p class="small muted">“${esc(R.w)}” is a form of <b>${esc(head)}</b>.</p>` : ''}
+    body = `${esHtml(esFor(head) ? 'Español: ' + esFor(head) : '')}${R.w !== head ? `<p class="small muted">“${esc(R.w)}” is a form of <b>${esc(head)}</b>.</p>` : ''}
       ${R.alt ? `<div class="fb" style="margin-top:8px"><span class="small muted">Also a word of its own:</span> <b>${esc(R.alt.w)}</b> <span class="badge">${POSNAME[R.alt.wn[0][0]]}</span> — ${esc(R.alt.wn[0][1])} <a href="#" data-act="dictExact" data-w="${esc(R.alt.w)}">More</a></div>` : ''}
       ${R.app ? `<div class="fb good" style="margin-top:8px"><div class="eyebrow">Simple meaning · ${esc(R.app[0].src)}</div><p style="margin-top:4px">${R.app[0].pos ? `<span class="small muted">${esc(R.app[0].pos)}</span> — ` : ''}<b>${esc(R.app[0].def)}</b></p>
         ${R.app[0].ex ? `<div class="example"><div class="grow"><i>${esc(R.app[0].ex)}</i></div>${sayBtn(R.app[0].ex)}</div>` : ''}</div>` : ''}
@@ -183,7 +183,7 @@ function renderDict() {
   if (!el) { el = document.createElement('div'); el.id = 'dict'; el.className = 'dict-overlay'; document.body.appendChild(el);
     el.addEventListener('click', e => { if (e.target === el) closeDict(); });
     el.addEventListener('submit', e => { e.preventDefault(); const q = $('dictQ').value; if (q.trim()) openDict(q); }); }
-  el.hidden = !DICT_UI.open; if (DICT_UI.open) el.innerHTML = dictHtml();
+  el.hidden = !DICT_UI.open; if (DICT_UI.open) { el.innerHTML = dictHtml(); translateDom(el); }
 }
 async function openDict(word) {
   DICT_UI = {open: true, more: false, res: null}; renderDict();

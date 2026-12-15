@@ -1,4 +1,4 @@
-ENGLISH STEPS 1.3.0 — free English study app (GitHub Pages, works offline)
+ENGLISH STEPS 1.4.0 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -63,6 +63,19 @@ FEATURES
   3 fonts, voice/accent/speed choice.
 - Progress: streak, minutes, 7-day chart, 5-week calendar, totals, and
   backup/restore to a file.
+- Spanish help mode (new in 1.4.0) for Spanish speakers: Settings > Help
+  language > Español, or the English/Español switch on the first welcome
+  screen. Menus, buttons, instructions, feedback and checker messages
+  appear in Spanish; the English being practiced stays in English, with
+  Spanish help beside it: word and phrase translations on flashcards,
+  quizzes, roots, reading glossaries, writing prompts, speaking phrases and
+  small talk, a "🇪🇸 En español" explanation in every grammar lesson with
+  a "Consejo para hispanohablantes", a False friends deck (actual, assist,
+  embarrassed, library...) shown only in Spanish mode, Spanish in the
+  dictionary popup, and extra checker rules for typical Spanish-speaker
+  mistakes ("I have 62 years" -> "I am 62 years old", "have hunger",
+  "depend of", "arrive to", "more big than", "Is important"...).
+  Switch back any time; progress is shared between both modes.
 
 DEPLOY ON GITHUB PAGES (free)
 1. On github.com select + > New repository. Name it, for example,
@@ -70,16 +83,17 @@ DEPLOY ON GITHUB PAGES (free)
    the free plan). Create it.
 2. Select "uploading an existing file". Drag in ALL of these, keeping the
    content folder as a folder:
-     index.html  core.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
+     index.html  es-ui.js  es-mode.js  core.js  dictionary.js  speech-device.js  asr-worker.js  grammar-check.js
      modules.js  sw.js  manifest.webmanifest
      icon-192.png  icon-512.png  README.txt (optional)
      content/  (roots.js, vocab.js, topics.js, grammar.js, reading.js,
-                writing.js, speaking.js, smalltalk.js, listening.js)
+                writing.js, speaking.js, smalltalk.js, listening.js,
+                es-vocab.js, es-grammar.js, es-more.js, es-falsefriends.js)
      dict/     (a.json ... z.json, LICENSE-WordNet.txt, README.txt)
      vendor/   (transformers.min.js, ort-wasm-simd-threaded.mjs,
                 ort-wasm-simd-threaded.wasm (14 MB), licenses, README.txt)
    Tip: drag the whole extracted folder's contents at once; GitHub keeps
-   sub-folders. Check that the repo shows a "content" folder (9 files),
+   sub-folders. Check that the repo shows a "content" folder (13 files),
    a "dict" folder (28 files) and a "vendor" folder (5 files). The largest file is 14 MB, under GitHub's
    25 MB limit for uploads in the browser.
 3. Commit changes to main.
@@ -121,7 +135,10 @@ Everything the learner sees comes from the files in content/. New word
 decks (for example "health") can be added in content/topics.js. Grammar
 checker rules are in grammar-check.js. Each file
 starts with a comment explaining its format; copy an existing line and edit
-it. Level codes: "B" Beginner, "I" Intermediate, "F" Fluent. Keep grammar,
+it. Spanish help text is in content/es-*.js (lesson translations) and
+es-ui.js (menus and messages: exact English text -> Spanish, plus patterns
+for messages with numbers); anything missing simply shows in English.
+Level codes: "B" Beginner, "I" Intermediate, "F" Fluent. Keep grammar,
 reading and listening ids unique (scores are saved by id). Raise the sw.js
 version after editing.
 
@@ -175,6 +192,10 @@ progress -> 1.1.0 at the same address kept name, level, theme, flashcards,
 journal and history, and stayed offline-ready.
 Mobile-size browser walkthrough of every screen (360 and 390 px wide) in
 light, dark and high-contrast themes, with no script errors. Speech
+1.4.0: Spanish mode walkthrough of all screens (950 interface lines; all
+menus and messages in Spanish, lessons in English), Spanish-speaker checker
+rules with no new false flags, English mode unchanged, and update from
+1.3.0 keeps name, level, theme, flashcards, journal and log.
 synthesis, speech recognition and the microphone were simulated in testing;
 real voices and the microphone should be checked on the actual phone.
 

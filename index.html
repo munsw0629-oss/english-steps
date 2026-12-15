@@ -192,6 +192,8 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .dict-sheet{background:var(--panel);color:var(--ink);width:100%;max-width:760px;max-height:82vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0004;animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
 .dict-sheet h2{font-size:1.5rem}
+.es{margin-top:6px;padding:6px 10px;border-radius:8px;background:color-mix(in srgb,#f2b705 14%,var(--panel));font-size:.95rem;line-height:1.45}
+.es.inline{display:inline-block;margin:2px 0 0;padding:1px 8px}
 .warnbox{background:color-mix(in srgb,var(--warn) 18%,var(--panel));border:1px solid var(--warn);border-radius:12px;padding:12px;margin-bottom:14px;font-size:.92rem}
 @media(min-width:700px){.tilegrid{grid-template-columns:repeat(3,1fr)!important}}
 @media print{.nav,.top,.audiobar{display:none}}
@@ -199,17 +201,17 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 </head>
 <body>
 <header class="top"><div class="top-in" id="top"></div></header>
-<div id="offlineBanner" class="offbar" hidden>📴 Offline — everything works except speech checking.</div>
+<div id="offlineBanner" class="offbar" hidden data-en="📴 Offline — everything works except speech checking.">📴 Offline — everything works except speech checking.</div>
 <main id="app" aria-live="polite"><div class="panel center">Loading…</div></main>
 <div class="audiobar" id="audiobar" hidden></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="updbar" id="updbar" hidden role="alert"><span>✨ A new version of English Steps is ready.</span><button class="primary small" data-act="reloadApp">Update now</button></div>
+<div class="updbar" id="updbar" hidden role="alert"><span data-en="✨ A new version of English Steps is ready.">✨ A new version of English Steps is ready.</span><button class="primary small" data-act="reloadApp" data-en="Update now">Update now</button></div>
 <nav class="nav" id="nav" aria-label="Main"><div class="nav-in">
-  <button data-go="#/today" data-tab="today"><span aria-hidden="true">🏠</span>Today</button>
-  <button data-go="#/practice" data-tab="practice"><span aria-hidden="true">📚</span>Practice</button>
-  <button data-go="#/plan" data-tab="plan"><span aria-hidden="true">🗓️</span>My plan</button>
-  <button data-go="#/progress" data-tab="progress"><span aria-hidden="true">📈</span>Progress</button>
-  <button data-go="#/settings" data-tab="settings"><span aria-hidden="true">⚙️</span>Settings</button>
+  <button data-go="#/today" data-tab="today"><span aria-hidden="true">🏠</span><em data-en="Today" style="font-style:normal">Today</em></button>
+  <button data-go="#/practice" data-tab="practice"><span aria-hidden="true">📚</span><em data-en="Practice" style="font-style:normal">Practice</em></button>
+  <button data-go="#/plan" data-tab="plan"><span aria-hidden="true">🗓️</span><em data-en="My plan" style="font-style:normal">My plan</em></button>
+  <button data-go="#/progress" data-tab="progress"><span aria-hidden="true">📈</span><em data-en="Progress" style="font-style:normal">Progress</em></button>
+  <button data-go="#/settings" data-tab="settings"><span aria-hidden="true">⚙️</span><em data-en="Settings" style="font-style:normal">Settings</em></button>
 </div></nav>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="photoFile" accept="image/*" hidden>
@@ -223,7 +225,13 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 <script src="content/listening.js"></script>
 <script src="content/topics.js"></script>
 <script src="content/smalltalk.js"></script>
+<script src="content/es-vocab.js"></script>
+<script src="content/es-grammar.js"></script>
+<script src="content/es-more.js"></script>
+<script src="content/es-falsefriends.js"></script>
+<script src="es-ui.js"></script>
 <script src="core.js"></script>
+<script src="es-mode.js"></script>
 <script src="dictionary.js"></script>
 <script src="speech-device.js"></script>
 <script src="grammar-check.js"></script>
