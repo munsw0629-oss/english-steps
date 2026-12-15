@@ -1,4 +1,4 @@
-DAD ENGLISH 1.6.2 — free English study app (GitHub Pages, works offline)
+DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
@@ -251,3 +251,11 @@ COST
 Free to use and free to host: GitHub Pages, the device's own voices and
 the browser's speech recognition have no charge. All lesson texts in
 content/ are original to this app.
+
+APP IDENTITY (1.6.3)
+manifest.webmanifest has "id": "dad-english". Browsers read a relative id
+against the website (munsw0629-oss.github.io), not the folder, so every app
+on the same github.io site needs its own id. Before 1.6.3 this app used
+"./", the same id as Scripture & Speech, and Chrome/Edge offered to turn
+one app into the other ("Review logo and name updates"). Keep this id
+unchanged from now on; changing it makes browsers treat the app as new.

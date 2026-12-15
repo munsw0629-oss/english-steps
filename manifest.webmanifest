@@ -2,7 +2,7 @@
   "name": "Dad English — Daily English Practice",
   "short_name": "Dad English",
   "description": "Free English practice: root words, vocabulary, grammar, reading, writing, speaking and listening.",
-  "id": "./",
+  "id": "dad-english",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

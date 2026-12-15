@@ -14,6 +14,7 @@ const U = window.ES_UI_TABLE = {
   // ---- 1.6: marks, quizzes, lists, LanguageTool ----
   "New in 1.6.1: in any list, tap a count at the top (New, Ready, Later, Confident, Completed) to see just that group.": "Nuevo en 1.6.1: en cualquier lista, toca un número de arriba (Nuevo, Para repasar, Más tarde, Seguro, Terminado) para ver solo ese grupo.",
   "The app is now called Dad English. Your progress is unchanged.": "La app ahora se llama Dad English. Tu progreso sigue igual.",
+  "Small fix: Dad English no longer gets mixed up with other apps from the same website.": "Pequeña corrección: Dad English ya no se confunde con otras apps del mismo sitio web.",
   "🔁 Ready": "🔁 Para repasar", "⏳ Later": "⏳ Más tarde", "Show a group": "Mostrar un grupo",
   "How well do you know this?": "¿Qué tan bien lo sabes?",
   "Mark this": "Marcar esto",
