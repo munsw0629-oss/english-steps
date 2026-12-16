@@ -124,11 +124,11 @@ const MARK_AFTER = {}; // section → function(id, mark) called after the learne
 const markToast = m => ({again: 'Saved: Again. It comes back tomorrow.', more: 'Saved: Need more practice. It comes back in 2 days.', conf: 'Saved: Confident. It will be in the quiz.', done: 'Saved: Completed. It won’t show in practice again.'}[m]);
 ACT.mark = b => {
   const {sec, id, m} = b.dataset, first = !markOf(sec, id) || markOf(sec, id).d !== today();
-  setMark(sec, id, m); toast(markToast(m), 2600);
+  setMark(sec, id, m); // no pop-up: the "✓ Saved" line under the marks shows it
   if (inSession(sec) && sec !== 'vocab') S['hold_' + sec] = id;   // stay on this item until Next is tapped
   if (MARK_AFTER[sec]) MARK_AFTER[sec](id, m, first); else render();
 };
-ACT.markClear = b => { setMark(b.dataset.sec, b.dataset.id, null); toast('Mark cleared.'); render(); };
+ACT.markClear = b => { setMark(b.dataset.sec, b.dataset.id, null); render(); };
 
 // ---------- Section quiz ----------
 // Uses only material the learner has reviewed (marked and not completed), Confident first.

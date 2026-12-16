@@ -2,7 +2,7 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.6.4';
+const APP_VERSION = '1.6.5';
 const WHATS_NEW = 'New: after you mark something, tap ‹ Previous or Next › to move. Your marks are saved right away.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
