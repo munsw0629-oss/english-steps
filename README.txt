@@ -1,5 +1,16 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.6.4: ‹ PREVIOUS / NEXT › AFTER MARKING
+- Marking no longer jumps away by itself. After you tap a mark, it stays on screen with
+  "✓ Saved", and ‹ Previous / Next › buttons appear under the marks.
+- In practice (Root words, Vocabulary flashcards, Speaking › Repeat, Listening › Dictation):
+  Next goes to the next item in line, Previous goes back through what you saw this session,
+  and Skip moves on without marking.
+- On anything opened from a list (and grammar lessons, reading passages, writing prompts,
+  conversations): Previous / Next go through that level's list in order ("3 of 34").
+- Marks are saved the moment you tap them, so Next, Previous, Back or closing the app all keep them.
+- Update: upload core.js, marks.js, modules.js, index.html, sw.js and README.txt.
+
 WHAT IT IS
 A mobile web app (PWA) for daily English practice. No accounts, no server,
 no ads, no paid services. Progress is saved in the phone's browser storage.

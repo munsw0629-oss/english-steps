@@ -40,17 +40,17 @@ VIEWS.roots = ([sub = 'learn', id]) => {
   }
   if (sub === 'learn') {
     const f = S.roots_type || 'all', lvItems = items.filter(it => it.lv === lv && (f === 'all' || it.type === f));
-    const q = practiceQueue('roots', lvItems), c = queueCounts('roots', lvItems), cur = q.find(x => x.id === S.roots_cur) || q[0];
+    const q = practiceQueue('roots', lvItems), c = queueCounts('roots', lvItems), cur = sessCur('roots', q, lvItems, S.roots_cur);
     if (cur) S.roots_cur = cur.id;
     body = `${ROOT_METHOD}<div class="chips">${[['all', 'All'], ['prefix', 'Prefixes'], ['root', 'Roots'], ['suffix', 'Suffixes']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="rootType" data-k="${k}">${l}</button>`).join('')}</div>
-      ${cur ? `<div class="row between" style="margin-bottom:8px"><span class="muted small">${counterLine(c)}</span><button class="small ghost" data-act="skip" data-sec="roots" data-id="${esc(cur.id)}">Skip ›</button></div>
+      ${cur ? `<div class="row between" style="margin-bottom:8px"><span class="muted small">${counterLine(c)}</span></div>
         ${rootCard(findRoot(cur.id))}<div class="panel">${markBar('roots', cur.id, {noClear: true})}</div>` : caughtUpHtml('roots', items, lv)}`;
   } else if (sub === 'quiz' || sub === 'practice') body = quizHtml('roots', items, rootQuizQ, {back: '#/m/roots/learn'});
   else body = listHtml('roots', items, {lv});
   const tabSub = sub === 'practice' ? 'quiz' : sub;
   return {title: 'Root words', back: '#/practice', html: `${levelTabs('roots')}${tabs([['learn', '📘 Learn'], ['quiz', qTab('roots', items)], ['list', '📋 List']], tabSub, '#/m/roots')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${items.filter(i => i.lv === lv).length} word parts at this level</span>${todayBadge('roots')}</div>${body}`};
 };
-MARK_AFTER.roots = () => { if (route()[2] !== 'i') { S.roots_cur = null; addUnits('roots'); } render(); };
+MARK_AFTER.roots = (id, m, first) => { if (inSession('roots') && first) addUnits('roots'); render(); };
 function rootQuizQ(it) {
   const r = findRoot(it.id); if (!r) return null;
   const all = C.roots.map(rootObj), ex = pick(r.ex, 1)[0], others = shuffle(all.filter(x => !rootsClash(x, r))), t = Math.floor(Math.random() * 3);
@@ -69,9 +69,9 @@ function rootsClash(a, b) {
   return a.part === b.part || m(b).some(t => ma.includes(t)) || p(b).some(t => pa.includes(t));
 }
 function uniq(a, not) { return [...new Set(a)].filter(x => x !== not); }
-ACT.rootType = b => { S.roots_type = b.dataset.k; S.roots_cur = null; render(); };
+ACT.rootType = b => { S.roots_type = b.dataset.k; S.roots_cur = null; S.hold_roots = null; render(); };
 // "Skip ›": move on without marking (the item goes to the back of today's line)
-ACT.skip = b => { skipItem(b.dataset.sec, b.dataset.id); const s = b.dataset.sec; S[s + '_cur'] = null; if (s === 'speaking') { stopMic(); S.speaking_r = {}; } if (s === 'listening') S.listening_d = {}; render(); };
+ACT.skip = b => { skipItem(b.dataset.sec, b.dataset.id); navOf(b.dataset.sec).back.push(b.dataset.id); S['hold_' + b.dataset.sec] = null; const s = b.dataset.sec; S[s + '_cur'] = null; if (s === 'speaking') { stopMic(); S.speaking_r = {}; } if (s === 'listening') S.listening_d = {}; render(); };
 
 // ============================================================
 //   VOCABULARY (flashcards marked Again / Need more practice / Confident / Completed)
@@ -125,7 +125,7 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
       body = `<div class="row between"><span class="muted">Card ${V.i + 1} of ${V.q.length}</span><button class="small ghost" data-act="vEnd">End session</button></div>
         <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.q.length)}%"></span></div>
         ${flashCard(w, V.flip)}
-        ${V.flip ? markBar('vocab', w.id, {compact: true, q: 'How well did you know it?', noClear: true}) : `<button class="primary" style="width:100%" data-act="vFlip">Show meaning</button>`}`;
+        ${V.flip ? markBar('vocab', w.id, {compact: true, q: 'How well did you know it?', noClear: true}) : `<button class="primary" style="width:100%" data-act="vFlip">Show meaning</button>${V.i > 0 ? `<button class="ghost" style="width:100%;margin-top:8px" data-act="navPrev" data-sec="vocab" data-id="${esc(w.id)}">‹ Previous card</button>` : ''}`}`;
     }
   } else if (sub === 'quiz') {
     body = quizHtml('vocab', allVocabItems(), vocabQuizQ, {back: '#/m/vocab/cards'});
@@ -153,7 +153,7 @@ ACT.vStart = b => {
   if (!q.length) return; S.vocab_s = {q, i: 0, flip: false, n: 0}; render();
 };
 ACT.vFlip = () => { S.vocab_s.flip = true; render(); };
-MARK_AFTER.vocab = id => { const V = S.vocab_s; if (route()[2] !== 'i' && V && V.q[V.i] === id) { V.i++; V.n++; V.flip = false; addUnits('vocab'); } render(); };
+MARK_AFTER.vocab = id => { const V = S.vocab_s; if (inSession('vocab') && V && V.q[V.i] === id) { V.seen = V.seen || {}; if (!V.seen[id]) { V.seen[id] = 1; V.n++; addUnits('vocab'); } } render(); };
 ACT.vEnd = () => { delete S.vocab_s; render(); };
 function vocabQuizQ(it) {
   const w = word(it.id); if (!w) return null;
@@ -179,6 +179,7 @@ const normAns = s => String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/
 const grammarItems = () => C.grammar.map(g => ({id: g.id, lv: g.lv, title: g.title, sub: g.summary, go: '#/m/grammar/' + g.id}));
 // Shown on a lesson / passage / prompt page once it is marked: the next thing in line
 function nextBtnHtml(sec, items, lv, curId, base, noun) {
+  return ''; // replaced by ‹ Previous / Next › under the mark buttons (marks.js navRow)
   if (!markOf(sec, curId)) return '';
   const n = nextAfter(sec, items, lv, curId);
   return n ? `<button class="listbtn primary" data-go="${base}/${encodeURIComponent(n.id)}"><span class="grow">${NEXT_LABEL[noun] || 'Next'}<small class="notr">${esc(n.title)}</small></span>›</button>` : `<button class="listbtn" data-go="${base}"><span class="grow">Back to the list<small>Nothing new or due at this level right now</small></span>›</button>`;
@@ -480,7 +481,7 @@ VIEWS.speaking = ([sub = 'repeat', id]) => {
   if (sub === 'repeat' || sub === 'i') {
     const single = sub === 'i', lvItems = items.filter(it => it.lv === lv), q = practiceQueue('speaking', lvItems), c = queueCounts('speaking', lvItems);
     if (single) { if (S.speaking_cur !== id) { S.speaking_cur = id; S.speaking_r = {}; } }
-    else { const cur = q.find(x => x.id === S.speaking_cur) || q[0]; if (!cur) S.speaking_cur = null; else if (cur.id !== S.speaking_cur) { S.speaking_cur = cur.id; S.speaking_r = {}; } }
+    else { const cur = sessCur('speaking', q, lvItems, S.speaking_cur); if (!cur) S.speaking_cur = null; else if (cur.id !== S.speaking_cur) { S.speaking_cur = cur.id; S.speaking_r = {}; } }
     const ph = S.speaking_cur, SP = S.speaking_r || {};
     if (!ph) body = caughtUpHtml('speaking', items, lv);
     else body = `<div class="row between"><span class="muted small">${single ? statusBadge('speaking', ph) : counterLine(c)}</span><button class="small ${S.speaking_hide ? 'on' : ''}" data-act="spHide">${S.speaking_hide ? '👁 Show text' : '🙈 Hide text'}</button></div>
@@ -492,7 +493,7 @@ VIEWS.speaking = ([sub = 'repeat', id]) => {
         <p class="small muted" style="margin-top:6px">We heard: “${esc(SP.heard || '(nothing)')}”</p><p style="margin-top:8px">${SP.tokens}</p>
         <p class="note">Green = matched · <u>underlined red</u> = missed · crossed out = extra word. Speech recognition isn't perfect; if it keeps missing a word, listen again and try slowly.</p></div>` : ''}
       <div class="panel" style="margin-top:14px">${markBar('speaking', ph, {q: 'How did you do with this phrase?', noClear: !single})}</div>
-      ${single ? '' : `<div class="row between"><span></span><button class="small ghost" data-act="skip" data-sec="speaking" data-id="${esc(ph)}">Skip ›</button></div>`}`;
+`;
     if (single) return {title: 'Speaking', back: '#/m/speaking/list', html: support + body};
   } else if (sub === 'quiz') {
     body = quizHtml('speaking', items, speakQuizQ, {back: '#/m/speaking/repeat'});
@@ -515,7 +516,7 @@ VIEWS.speaking = ([sub = 'repeat', id]) => {
   }
   return {title: 'Speaking', back: '#/practice', html: `${levelTabs('speaking')}${tabs([['repeat', '🔁 Repeat'], ['talk', '🎙 Free talk'], ['quiz', qTab('speaking', items)], ['list', '📋 List']], sub, '#/m/speaking')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${items.filter(i => i.lv === lv).length} phrases · ${C.speaking.talk.filter(t => t.lv === lv).length} talk topics</span>${todayBadge('speaking')}</div>${support}${body}`};
 };
-MARK_AFTER.speaking = () => { stopMic(); if (route()[2] !== 'i') { S.speaking_cur = null; S.speaking_r = {}; } render(); };
+MARK_AFTER.speaking = () => { stopMic(); render(); };
 // Speaking quiz: fill in the missing word of a phrase you practiced
 function speakQuizQ(it) {
   const ph = it.id, ws = (ph.match(/[A-Za-z][A-Za-z’']*/g) || []).filter(w => w.length >= 4 && !/['’]/.test(w));
@@ -707,7 +708,7 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
   if (sub === 'dictation' || sub === 'i') {
     const single = sub === 'i', lvItems = dItems.filter(it => it.lv === lv), q = practiceQueue('listening', lvItems), c = queueCounts('listening', lvItems);
     if (single) { if (S.listening_cur !== id) { S.listening_cur = id; S.listening_d = {}; } }
-    else { const cur = q.find(x => x.id === S.listening_cur) || q[0]; if (!cur) S.listening_cur = null; else if (cur.id !== S.listening_cur) { S.listening_cur = cur.id; S.listening_d = {}; } }
+    else { const cur = sessCur('listening', q, lvItems, S.listening_cur); if (!cur) S.listening_cur = null; else if (cur.id !== S.listening_cur) { S.listening_cur = cur.id; S.listening_d = {}; } }
     const key = S.listening_cur, s = key && key.slice(2), D = S.listening_d || {};
     if (!key) body = caughtUpHtml('listening', all, lv);
     else body = `<div class="panel"><p class="muted small">Listen to the sentence, then type exactly what you hear. Play it as many times as you need.</p>
@@ -717,8 +718,8 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
       ${D.res ? `<div class="fb ${D.res.score >= 90 ? 'good' : ''}" style="margin-top:12px"><b>${D.res.score >= 90 ? '🌟' : D.res.score >= 60 ? '👍' : '🔁'} ${D.res.score}%</b><p style="margin-top:6px">${showTokens(D.res)}</p><p style="margin-top:8px"><b>Answer:</b> ${esc(s)}</p></div>
         <button style="width:100%;margin-top:10px" data-act="dRetry">Try again</button>`
       : `<button class="primary" style="width:100%;margin-top:10px" data-act="dCheck">Check</button>`}</div>
-      ${D.res || single ? `<div class="panel">${markBar('listening', key, {q: 'How did you do with this sentence?', noClear: !single})}</div>` : ''}
-      ${single || D.res ? '' : `<div class="row between"><span></span><button class="small ghost" data-act="skip" data-sec="listening" data-id="${esc(key)}">Skip ›</button></div>`}`;
+      ${D.res || single || markOf('listening', key) ? `<div class="panel">${markBar('listening', key, {q: 'How did you do with this sentence?', noClear: !single})}</div>` : ''}
+      ${single || D.res || markOf('listening', key) ? '' : `<div class="panel">${navRow('listening', key)}</div>`}`;
     if (single) return {title: 'Listening', back: '#/m/listening/list', html: body};
   } else if (sub === 'talks' && id) {
     const c = C.listening.clips.find(x => x.id === id);
@@ -732,7 +733,7 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
       <div class="panel"><h2>Questions</h2>${c.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q[0])}</b>${L.order[i].map(o => `<button class="opt ${L.checked ? (o === q[1] ? 'right' : o === L.ans[i] ? 'wrong' : '') : L.ans[i] === o ? 'on' : ''}" data-act="clipPick" data-id="${id}" data-i="${i}" data-o="${esc(o)}" ${L.checked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`).join('')}
       ${L.checked ? `<div class="fb"><b>Score: ${right} / ${c.qs.length}</b></div><button style="width:100%;margin-top:10px" data-act="clipRetry" data-id="${id}">Try again</button>` : `<button class="primary" style="width:100%;margin-top:14px" data-act="clipCheck" data-id="${id}" ${Object.keys(L.ans).length < c.qs.length ? 'disabled' : ''}>Check answers</button>`}</div>
       ${L.checked || markOf('listening', 'c:' + id) ? `<div class="panel">${markBar('listening', 'c:' + id, {q: 'How did this conversation go?'})}</div>` : ''}
-      ${(() => { if (!markOf('listening', 'c:' + id)) return ''; const n = nextAfter('listening', cItems, c.lv, 'c:' + id); return n ? `<button class="listbtn primary" data-go="${n.go}"><span class="grow">Next conversation<small class="notr">${esc(n.title)}</small></span>›</button>` : ''; })()}`};
+`};
   } else if (sub === 'talks') {
     const lvC = cItems.filter(it => it.lv === lv), n = practiceQueue('listening', lvC)[0];
     body = (n ? `<button class="listbtn primary" data-go="${n.go}"><span style="font-size:1.5rem">▶</span><span class="grow">Next conversation: <span class="notr">${esc(n.title)}</span><small>${queueCounts('listening', lvC).fresh} new at this level</small></span>›</button>` : '') + listHtml('listening', cItems, {lv}) +
@@ -748,7 +749,7 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
   }
   return {title: 'Listening', back: '#/practice', html: `${levelTabs('listening')}${tabs([['dictation', '⌨️ Dictation'], ['talks', '💬 Talks'], ['quiz', qTab('listening', all)], ['list', '📋 List'], ['more', '📻 More']], sub, '#/m/listening')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${dItems.filter(i => i.lv === lv).length} sentences · ${cItems.filter(i => i.lv === lv).length} conversations</span>${todayBadge('listening')}</div>${TTS.ok ? '' : '<div class="warnbox">This browser has no text-to-speech, so listening exercises can\'t play. Try Chrome, Edge or Safari.</div>'}${body}`};
 };
-MARK_AFTER.listening = id => { if (route()[2] !== 'i' && id.startsWith('d:')) { S.listening_cur = null; S.listening_d = {}; } render(); };
+MARK_AFTER.listening = () => render();
 // Listening quiz: hear a sentence and pick it; or answer a question about a conversation (with a Play button)
 function listenQuizQ(it) {
   if (it.id.startsWith('d:')) {

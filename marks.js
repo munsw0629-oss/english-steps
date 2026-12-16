@@ -55,13 +55,78 @@ function markBar(sec, id, opts = {}) {
   return `<div class="markbar ${opts.compact ? 'compact' : ''}" role="group" aria-label="Mark this">
     <p class="eyebrow center">${opts.q || 'How well do you know this?'}</p>
     <div class="marks">${MARK_ORDER.map(m => `<button class="mk mk-${m} ${cur && cur.m === m ? 'on' : ''}" data-act="mark" data-sec="${sec}" data-id="${esc(id)}" data-m="${m}" aria-pressed="${!!(cur && cur.m === m)}"><span class="mk-ic" aria-hidden="true">${MARK[m].icon}</span><b>${MARK[m].label}</b><small>${MARK[m].hint}</small></button>`).join('')}</div>
-    ${cur && !opts.noClear ? `<button class="linkbtn" data-act="markClear" data-sec="${sec}" data-id="${esc(id)}">Clear mark (treat as new)</button>` : ''}</div>`;
+    ${cur && !opts.noClear ? `<button class="linkbtn" data-act="markClear" data-sec="${sec}" data-id="${esc(id)}">Clear mark (treat as new)</button>` : ''}
+    ${opts.noNav ? '' : navRow(sec, id)}</div>`;
 }
+
+// ---------- ‹ Previous / Next › ----------
+// Marking never jumps away by itself: the learner marks, sees the mark saved, then chooses where to go.
+// Marks are saved the moment a button is tapped (setMark → save), so moving on, going back or leaving keeps them.
+// Two kinds of screens:
+//  • practice sessions (Root words › Learn, Speaking › Repeat, Listening › Dictation, Vocabulary flashcards):
+//    Next takes the next item in the practice line, Previous goes back through the items seen in this session.
+//  • item pages (anything opened from a list, a grammar lesson, reading passage, writing prompt, conversation):
+//    Previous / Next go through that level's list in course order.
+const SESSION_SUB = {roots: ['', 'learn'], speaking: ['', 'repeat'], listening: ['', 'dictation'], vocab: ['', 'cards']};
+function inSession(sec) { const r = route(); return r[0] === 'm' && r[1] === sec && (SESSION_SUB[sec] || []).includes(r[2] || '') && !(sec === 'vocab' && !S.vocab_s); }
+const navOf = sec => S['nav_' + sec] || (S['nav_' + sec] = {back: [], fwd: []});
+// Used by the session screens to choose the item on screen: a held item (just marked, or reached with Previous) stays put.
+function sessCur(sec, q, pool, curId) {
+  const h = S['hold_' + sec];
+  if (h) { const it = pool.find(x => x.id === h); if (it) return it; S['hold_' + sec] = null; }
+  return q.find(x => x.id === curId) || q[0];
+}
+function pageList(sec, id) {
+  const all = window.SECTION_ITEMS && SECTION_ITEMS[sec] ? SECTION_ITEMS[sec]() : [], me = all.find(x => x.id === id);
+  if (!me) return {list: [], i: -1};
+  const kind = x => sec === 'listening' ? x.id.slice(0, 2) : '';
+  const list = all.filter(x => x.lv === me.lv && kind(x) === kind(me));
+  return {list, i: list.indexOf(me)};
+}
+function navRow(sec, id) {
+  const marked = !!markOf(sec, id);
+  if (inSession(sec)) {
+    let hasPrev, hasNext = true;
+    if (sec === 'vocab') { hasPrev = S.vocab_s.i > 0; } else hasPrev = navOf(sec).back.length > 0;
+    return `<div class="navrow"><button data-act="navPrev" data-sec="${sec}" data-id="${esc(id)}" ${hasPrev ? '' : 'disabled'}>‹ Previous</button>
+      ${marked ? `<button class="primary" data-act="navNext" data-sec="${sec}" data-id="${esc(id)}">Next ›</button>` : `<button data-act="navSkip" data-sec="${sec}" data-id="${esc(id)}">Skip ›</button>`}</div>
+      ${marked ? `<p class="small muted center navnote">✓ Saved: ${MARK[markOf(sec, id).m].icon} ${MARK[markOf(sec, id).m].label}. Tap a different mark to change it.</p>` : `<p class="small muted center navnote">Mark it, then tap Next. Skip moves on without marking.</p>`}`;
+  }
+  const {list, i} = pageList(sec, id);
+  if (i < 0) return '';
+  const p = list[i - 1], n = list[i + 1];
+  return `<div class="navrow"><button ${p ? `data-go="${p.go}"` : 'disabled'}>‹ Previous</button><button class="${marked ? 'primary' : ''}" ${n ? `data-go="${n.go}"` : 'disabled'}>Next ›</button></div>
+    <p class="small muted center navnote">${marked ? `✓ Saved: ${MARK[markOf(sec, id).m].icon} ${MARK[markOf(sec, id).m].label} · ` : ''}${i + 1} of ${list.length} at this level</p>`;
+}
+// Section hooks: reset the screen when the item changes (stop the mic, clear typed answers…)
+const NAV_RESET = {
+  roots: () => {}, vocab: () => {},
+  speaking: () => { if (typeof stopMic === 'function') stopMic(); S.speaking_r = {}; },
+  listening: () => { S.listening_d = {}; }
+};
+function showHeld(sec, id) { S['hold_' + sec] = id || null; S[sec + '_cur'] = id || null; (NAV_RESET[sec] || (() => {}))(); }
+ACT.navNext = b => {
+  const {sec, id} = b.dataset;
+  if (sec === 'vocab') { const V = S.vocab_s; if (V) { V.i++; V.flip = V.i < V.q.length && !!markOf('vocab', V.q[V.i]); } render(); scrollTo(0, 0); return; }
+  const N = navOf(sec); N.back.push(id); showHeld(sec, N.fwd.pop()); render(); scrollTo(0, 0);
+};
+ACT.navPrev = b => {
+  const {sec, id} = b.dataset;
+  if (sec === 'vocab') { const V = S.vocab_s; if (V && V.i > 0) { V.i--; V.flip = true; } render(); scrollTo(0, 0); return; }
+  const N = navOf(sec); if (!N.back.length) return; N.fwd.push(id); showHeld(sec, N.back.pop()); render(); scrollTo(0, 0);
+};
+ACT.navSkip = b => {
+  const {sec, id} = b.dataset;
+  if (sec === 'vocab') { const V = S.vocab_s; if (V) { V.i++; V.flip = false; } render(); return; }
+  skipItem(sec, id); const N = navOf(sec); N.back.push(id); N.fwd = []; showHeld(sec, null); render(); scrollTo(0, 0);
+};
 const MARK_AFTER = {}; // section → function(id, mark) called after the learner marks something (to move on)
-const markToast = m => ({again: 'Marked Again. It comes back tomorrow.', more: 'Marked Need more practice. It comes back in 2 days.', conf: 'Marked Confident. It will be in the quiz.', done: 'Marked Completed. It won’t show in practice again.'}[m]);
+const markToast = m => ({again: 'Saved: Again. It comes back tomorrow.', more: 'Saved: Need more practice. It comes back in 2 days.', conf: 'Saved: Confident. It will be in the quiz.', done: 'Saved: Completed. It won’t show in practice again.'}[m]);
 ACT.mark = b => {
-  const {sec, id, m} = b.dataset; setMark(sec, id, m); toast(markToast(m), 2600);
-  if (MARK_AFTER[sec]) MARK_AFTER[sec](id, m); else render();
+  const {sec, id, m} = b.dataset, first = !markOf(sec, id) || markOf(sec, id).d !== today();
+  setMark(sec, id, m); toast(markToast(m), 2600);
+  if (inSession(sec) && sec !== 'vocab') S['hold_' + sec] = id;   // stay on this item until Next is tapped
+  if (MARK_AFTER[sec]) MARK_AFTER[sec](id, m, first); else render();
 };
 ACT.markClear = b => { setMark(b.dataset.sec, b.dataset.id, null); toast('Mark cleared.'); render(); };
 
