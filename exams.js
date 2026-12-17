@@ -1,0 +1,178 @@
+/* Dad English — Exams.
+   Each level has Exam 1–5 and a Final exam. Exam 1 covers the first fifth of that level's material
+   (in course order), Exam 2 the next fifth, and so on; the Final covers the whole level.
+   Every exam mixes all eight areas and has a 30-minute timer that only runs while the exam is on screen.
+   An exam in progress is saved, so it can be left and resumed. Results go to state.exams (score history).
+   Exams don't change practice marks: they only measure. */
+'use strict';
+const EXAM_MIN = 30, EXAM_PASS = 70, EXAM_KEEP_REVIEW = 20;
+const EXAM_ORDER = ['vocab', 'roots', 'grammar', 'reading', 'smalltalk', 'speaking', 'listening', 'writing'];
+const EXAM_MIX = {
+  part: {vocab: 10, roots: 6, grammar: 7, reading: 4, smalltalk: 3, speaking: 3, listening: 5, writing: 2},   // 40 questions
+  final: {vocab: 12, roots: 8, grammar: 9, reading: 5, smalltalk: 4, speaking: 4, listening: 6, writing: 2}  // 50 questions
+};
+const examGen = sec => ({vocab: vocabQuizQ, roots: rootQuizQ, grammar: grammarQuizQ, reading: readingQuizQ, smalltalk: stQuizQ, speaking: speakQuizQ, listening: listenQuizQ, writing: writingQuizQ})[sec];
+const examName = n => +n === 6 ? 'Final exam' : 'Exam ' + n;
+const EXAMS = [1, 2, 3, 4, 5, 6];
+
+function examPool(sec, lv, n) {
+  const items = SECTION_ITEMS[sec]().filter(it => it.lv === lv);
+  return +n === 6 ? items : items.filter((it, i) => Math.floor(i * 5 / items.length) === n - 1);
+}
+// Up to `want` different questions from one area. If this part of the level is small, the exam also
+// uses material from the earlier parts (review), then from the rest of the level.
+function examQs(sec, lv, n, want, seen) {
+  const gen = examGen(sec), out = [], all = SECTION_ITEMS[sec]().filter(it => it.lv === lv);
+  const part = shuffle(examPool(sec, lv, n)), before = shuffle(all.filter((it, i) => Math.floor(i * 5 / all.length) < n - 1)), after = shuffle(all.filter(it => !part.includes(it) && !before.includes(it)));
+  for (const pool of [part, before, after]) {
+    if (!pool.length) continue;
+    for (let t = 0; out.length < want && t < want * 4; t++) {
+      const it = pool[t % pool.length]; let q = null;
+      try { q = gen(it); } catch (e) { q = null; }
+      if (!q) continue;
+      const sig = q.q + '|' + q.a; if (seen.has(sig)) continue;
+      seen.add(sig); q.sec = sec; delete q.autoplay; out.push(q);
+    }
+    if (out.length >= want) break;
+  }
+  return out;
+}
+function buildExam(lv, n) {
+  const mix = EXAM_MIX[+n === 6 ? 'final' : 'part'], total = Object.values(mix).reduce((a, b) => a + b, 0), seen = new Set(), by = {};
+  for (const sec of EXAM_ORDER) by[sec] = examQs(sec, lv, n, mix[sec], seen);
+  // If an area had too few questions, fill up from vocabulary, grammar and root words.
+  let have = Object.values(by).reduce((a, x) => a + x.length, 0);
+  for (const sec of ['grammar', 'roots', 'reading', 'vocab']) { if (have >= total) break; const more = examQs(sec, lv, n, total - have, seen); by[sec] = by[sec].concat(more); have += more.length; }
+  const qs = EXAM_ORDER.flatMap(sec => by[sec]);
+  return {lv, n: +n, qs, ans: {}, i: 0, secs: 0, started: today()};
+}
+const examLeft = L => Math.max(0, EXAM_MIN * 60 - (L.secs || 0));
+const fmtMin = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const examOk = (q, a) => a != null && a !== '' && (q.fill ? q.accept.some(x => normAns(x) === normAns(a)) : a === q.a);
+const examHist = (lv, n) => state.exams.filter(x => x.lv === lv && (n == null || x.n === +n));
+
+// ---------- Exams home ----------
+SHELL.exams = ([sub, arg]) => {
+  if (sub === 'take') return examTake();
+  if (sub === 'r') return examResult(+arg);
+  const lv = S.exam_lv || state.profile.level, L = state.examLive;
+  const card = n => {
+    const h = examHist(lv, n), best = h.length ? Math.max(...h.map(x => x.pct)) : null, last = h[h.length - 1];
+    const live = L && L.lv === lv && L.n === n;
+    return `<div class="item exam ${best != null && best >= EXAM_PASS ? 'done' : ''}"><div class="ic" aria-hidden="true">${n === 6 ? '🎓' : best != null && best >= EXAM_PASS ? '✅' : '📝'}</div>
+      <div class="grow"><b>${examName(n)}</b><div class="small muted">${n === 6 ? 'Everything at this level' : `Part ${n} of 5 of this level`} · ${n === 6 ? 50 : 40} questions · ${EXAM_MIN} min</div>
+        <div class="small" style="margin-top:3px">${h.length ? `Best <b>${best}%</b> · Last ${last.pct}% · ${h.length} ${h.length === 1 ? 'try' : 'tries'}${best >= EXAM_PASS ? ' · <span class="badge good">Passed</span>' : ''}` : '<span class="muted">Not taken yet</span>'}</div></div>
+      <button class="small ${live || !h.length ? 'primary' : ''}" data-act="${live ? 'exResume' : 'exStart'}" data-lv="${lv}" data-n="${n}">${live ? 'Resume' : h.length ? 'Retake' : 'Start'}</button></div>`;
+  };
+  const hist = examHist(lv).slice().reverse();
+  return {title: 'Exams', back: '#/practice', html: `
+    <div class="hero"><h1>Exams</h1><p class="muted">Each exam mixes all eight areas: vocabulary, root words, grammar, reading, small talk, speaking, listening and writing. It takes up to ${EXAM_MIN} minutes. ${EXAM_PASS}% or more is a pass.</p></div>
+    ${L ? `<div class="panel soft"><div class="row between"><div><b>⏸ ${examName(L.n)} · ${lvName(L.lv)} is paused</b><div class="small muted">${Object.keys(L.ans).length} of ${L.qs.length} answered · ${fmtMin(examLeft(L))} left</div></div><button class="primary small" data-act="exResume">Resume</button></div></div>` : ''}
+    <div class="chips" role="group" aria-label="Level">${LVS.map(l => `<button class="${lv === l ? 'on' : ''}" data-act="exLv" data-lv="${l}">${lvName(l)}</button>`).join('')}</div>
+    <div class="panel">${EXAMS.map(card).join('')}</div>
+    <div class="panel"><h2>Score history · ${lvName(lv)}</h2>${hist.length ? examChart(lv) + `<div style="margin-top:10px">${hist.map(x => `<button class="listbtn" data-go="#/exams/r/${state.exams.indexOf(x)}"><span class="grow"><b>${examName(x.n)}</b><small>${fmtDate(x.date)} · ${x.score} / ${x.total} · ${fmtMin(x.secs)} min</small></span><span class="badge ${x.pct >= EXAM_PASS ? 'good' : 'warn'}">${x.pct}%</span></button>`).join('')}</div>`
+      : '<p class="muted">Your scores will appear here after your first exam.</p>'}</div>
+    <p class="note">Tip: take Exam 1 after working through the first part of your level, and come back to retake an exam later to see how much you have improved. The timer pauses when you leave the exam.</p>`};
+};
+function fmtDate(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(ES() ? 'es' : 'en-US', {month: 'short', day: 'numeric', year: 'numeric'}); }
+// Line chart of every attempt at this level (oldest → newest), with the pass line.
+function examChart(lv) {
+  const h = examHist(lv); if (!h.length) return '';
+  const W = 320, Ht = 150, px = 28, py = 14, n = h.length, x = i => n === 1 ? W / 2 : px + i * (W - px - 10) / (n - 1), y = p => py + (100 - p) * (Ht - py * 2) / 100;
+  const pts = h.map((e, i) => `${x(i).toFixed(1)},${y(e.pct).toFixed(1)}`).join(' ');
+  return `<svg class="exchart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Exam scores over time">
+    ${[0, 50, 100].map(p => `<line x1="${px}" x2="${W - 6}" y1="${y(p)}" y2="${y(p)}" class="gl"/><text x="${px - 4}" y="${y(p) + 4}" text-anchor="end">${p}</text>`).join('')}
+    <line x1="${px}" x2="${W - 6}" y1="${y(EXAM_PASS)}" y2="${y(EXAM_PASS)}" class="pass"/><text x="${W - 6}" y="${y(EXAM_PASS) - 4}" text-anchor="end" class="passt">pass ${EXAM_PASS}%</text>
+    ${n > 1 ? `<polyline points="${pts}" class="ln"/>` : ''}
+    ${h.map((e, i) => `<circle cx="${x(i)}" cy="${y(e.pct)}" r="${e.n === 6 ? 6 : 4.5}" class="${e.pct >= EXAM_PASS ? 'ok' : 'no'}"><title>${examName(e.n)}: ${e.pct}% (${e.date})</title></circle><text x="${x(i)}" y="${Ht - 1}" text-anchor="middle">${e.n === 6 ? 'F' : e.n}</text>`).join('')}
+  </svg><p class="small muted center">Each dot is one try (the number shows which exam, F = final). Green dots passed.</p>`;
+}
+
+// ---------- Taking an exam ----------
+let exTimer = null;
+function examTick() {
+  clearInterval(exTimer);
+  exTimer = setInterval(() => {
+    const L = state.examLive, r = route();
+    if (!L || r[0] !== 'exams' || r[1] !== 'take') { clearInterval(exTimer); return; }
+    if (document.hidden) return;
+    L.secs++; const left = examLeft(L), el = $('exTime');
+    if (el) { el.textContent = fmtMin(left); el.classList.toggle('low', left <= 300); }
+    if (L.secs % 10 === 0) save();
+    if (left <= 0) { clearInterval(exTimer); toast('Time is up. Your exam was submitted.', 4000); examSubmit(); }
+  }, 1000);
+}
+function examTake() {
+  const L = state.examLive;
+  if (!L) return {title: 'Exams', back: '#/exams', html: '<div class="panel">No exam in progress. <button class="primary" data-go="#/exams">Go to exams</button></div>'};
+  const q = L.qs[L.i], a = L.ans[L.i], answered = Object.keys(L.ans).filter(k => L.ans[k] !== '' && L.ans[k] != null).length;
+  const play = q.play ? `<div class="grid2" style="margin:8px 0"><button class="primary" data-act="exPlay">▶ Play</button><button data-act="exPlay" data-slow="1">🐢 Slowly</button></div>` : '';
+  const secStart = L.qs.findIndex(x => x.sec === q.sec), secN = L.qs.filter(x => x.sec === q.sec).length;
+  return {title: `${examName(L.n)} · ${lvName(L.lv)}`, back: '#/exams', after: examTick, html: `
+    <div class="row between exhead"><span class="muted">Question ${L.i + 1} of ${L.qs.length}</span><span class="extime" aria-label="Time left">⏱ <b id="exTime" class="${examLeft(L) <= 300 ? 'low' : ''}">${fmtMin(examLeft(L))}</b></span></div>
+    <div class="bar" style="margin:8px 0 12px"><span style="width:${pct(answered, L.qs.length)}%"></span></div>
+    <div class="panel"><div class="eyebrow">${MODS[q.sec].icon} ${MODS[q.sec].name} · ${L.i - secStart + 1} of ${secN}</div>${play}
+      <div class="big" style="font-size:1.15rem;margin-top:6px">${q.q}</div>
+      ${q.fill ? `<input type="text" id="exIn" data-inp="exFill" style="margin-top:10px" value="${esc(a || '')}" placeholder="Type your answer" autocapitalize="off" autocomplete="off" spellcheck="false">`
+        : q.o.map(o => `<button class="opt ${a === o ? 'on' : ''}" data-act="exPick" data-o="${esc(o)}" aria-pressed="${a === o}">${esc(o)}</button>`).join('')}
+    </div>
+    <div class="navrow"><button data-act="exMove" data-d="-1" ${L.i ? '' : 'disabled'}>‹ Previous</button>${L.i + 1 < L.qs.length ? `<button class="primary" data-act="exMove" data-d="1">Next ›</button>` : `<button class="primary" data-act="exFinish">Finish ✓</button>`}</div>
+    <details class="panel soft" style="margin-top:14px"><summary><b>All questions</b> <span class="small muted">(${answered} of ${L.qs.length} answered)</span></summary>
+      <div class="exmap">${L.qs.map((x, i) => `<button class="${i === L.i ? 'cur' : ''} ${L.ans[i] != null && L.ans[i] !== '' ? 'ans' : ''}" data-act="exGo" data-i="${i}" aria-label="Question ${i + 1}">${i + 1}</button>`).join('')}</div>
+      <p class="small muted" style="margin-top:8px">Filled squares are answered. You can change any answer before you finish.</p></details>
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="small ghost" data-go="#/exams">⏸ Pause and leave</button><button class="small" data-act="exFinish">Finish and see my score</button></div>`};
+}
+ACT.exLv = b => { S.exam_lv = b.dataset.lv; render(); };
+ACT.exStart = b => {
+  const {lv, n} = b.dataset, L = state.examLive;
+  if (L && !confirm(`You have a paused ${examName(L.n)} (${lvName(L.lv)}). Start a new exam instead? The paused one will be dropped.`)) return;
+  const E = buildExam(lv, +n);
+  if (E.qs.length < 10) { toast('There is not enough material at this level for an exam yet.'); return; }
+  state.examLive = E; save(); go('#/exams/take');
+};
+ACT.exResume = () => go('#/exams/take');
+ACT.exPick = b => { const L = state.examLive; L.ans[L.i] = b.dataset.o; save(); render(); };
+INP.exFill = el => { const L = state.examLive; if (L) { L.ans[L.i] = el.value; save(); } };
+ACT.exMove = b => { const L = state.examLive; L.i = Math.max(0, Math.min(L.qs.length - 1, L.i + +b.dataset.d)); TTS.stop(true); save(); render(); scrollTo(0, 0); };
+ACT.exGo = b => { const L = state.examLive; L.i = +b.dataset.i; TTS.stop(true); save(); render(); scrollTo(0, 0); };
+ACT.exPlay = b => { const L = state.examLive, q = L && L.qs[L.i]; if (q) qzPlayQ(q, b.dataset.slow === '1'); };
+ACT.exFinish = () => {
+  const L = state.examLive, left = L.qs.length - Object.keys(L.ans).filter(k => L.ans[k] !== '' && L.ans[k] != null).length;
+  if (!confirm(left ? `${left} question${left === 1 ? ' is' : 's are'} not answered yet. Finish anyway?` : 'Finish the exam and see your score?')) return;
+  examSubmit();
+};
+function examSubmit() {
+  const L = state.examLive; if (!L) return;
+  clearInterval(exTimer); TTS.stop(true);
+  const by = {}, wrong = []; let score = 0;
+  L.qs.forEach((q, i) => {
+    const ok = examOk(q, L.ans[i]); (by[q.sec] || (by[q.sec] = [0, 0]))[1]++;
+    if (ok) { score++; by[q.sec][0]++; } else wrong.push({sec: q.sec, q: q.q, a: q.a, g: L.ans[i] == null ? '' : String(L.ans[i]), why: q.why || ''});
+  });
+  const entry = {lv: L.lv, n: L.n, score, total: L.qs.length, pct: pct(score, L.qs.length), secs: Math.min(L.secs, EXAM_MIN * 60), date: today(), at: Date.now(), by, wrong};
+  state.exams.push(entry);
+  // keep the answer review only for the most recent tries (scores are always kept)
+  const withReview = state.exams.filter(x => x.wrong); if (withReview.length > EXAM_KEEP_REVIEW) withReview.slice(0, withReview.length - EXAM_KEEP_REVIEW).forEach(x => delete x.wrong);
+  state.examLive = null; save();
+  go('#/exams/r/' + (state.exams.length - 1));
+}
+
+// ---------- Result ----------
+function examResult(idx) {
+  const x = state.exams[idx];
+  if (!x) return {title: 'Exams', back: '#/exams', html: '<div class="panel">Result not found.</div>'};
+  const prev = state.exams.slice(0, idx).filter(e => e.lv === x.lv && e.n === x.n).pop(), pass = x.pct >= EXAM_PASS;
+  const weak = EXAM_ORDER.filter(s => x.by[s] && pct(x.by[s][0], x.by[s][1]) < EXAM_PASS);
+  const diff = prev ? x.pct - prev.pct : null;
+  return {title: `${examName(x.n)} · ${lvName(x.lv)}`, back: '#/exams', html: `
+    <div class="panel center"><div style="font-size:2.8rem">${pass ? (x.pct >= 90 ? '🌟' : '🎉') : '💪'}</div><h1>${x.pct}%</h1>
+      <p class="big" style="font-size:1.1rem">${x.score} of ${x.total} correct · ${fmtMin(x.secs)} min</p>
+      <p style="margin-top:6px">${pass ? `<span class="badge good">Passed</span> Great work!` : `<span class="badge warn">Not passed yet</span> You need ${EXAM_PASS}% to pass. Practice a little more and try again.`}</p>
+      ${diff != null ? `<p class="small muted" style="margin-top:6px">${diff > 0 ? `⬆ ${diff} points better than last time (${prev.pct}%)` : diff < 0 ? `⬇ ${-diff} points lower than last time (${prev.pct}%)` : `Same as last time (${prev.pct}%)`}</p>` : ''}
+      <p class="small muted">${fmtDate(x.date)}</p></div>
+    <div class="panel"><h2>By area</h2>${EXAM_ORDER.filter(s => x.by[s]).map(s => { const [r, t] = x.by[s], p = pct(r, t); return `<div style="margin:10px 0"><div class="row between"><b>${MODS[s].icon} ${MODS[s].name}</b><span class="small">${r} / ${t} · ${p}%</span></div><div class="bar" style="margin-top:5px"><span style="width:${p}%;${p < EXAM_PASS ? 'background:var(--warn,#c58b2a)' : ''}"></span></div></div>`; }).join('')}
+      ${weak.length ? `<p class="small" style="margin-top:10px"><b>Practice next:</b></p><div class="chips">${weak.map(s => `<button data-go="#/m/${s}">${MODS[s].icon} ${MODS[s].name}</button>`).join('')}</div>` : '<p class="small muted" style="margin-top:8px">Strong in every area. 👏</p>'}</div>
+    ${x.wrong && x.wrong.length ? `<details class="panel"><summary><b>Review your mistakes</b> <span class="small muted">(${x.wrong.length})</span></summary>${x.wrong.map(w => `<div class="exrev"><div class="eyebrow">${MODS[w.sec].icon} ${MODS[w.sec].name}</div><div style="margin-top:4px">${w.q}</div>
+        <p class="small" style="margin-top:6px">Your answer: <b class="bad notr">${w.g ? esc(w.g) : '(no answer)'}</b></p><p class="small">Correct answer: <b class="good notr">${esc(w.a)}</b></p>${w.why ? `<div class="small muted notr" style="margin-top:4px">${w.why}</div>` : ''}</div>`).join('')}</details>` : ''}
+    <div class="grid2"><button class="primary" data-act="exStart" data-lv="${x.lv}" data-n="${x.n}">Retake ${examName(x.n)}</button><button data-go="#/exams">All exams</button></div>`};
+}
