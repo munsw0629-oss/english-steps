@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.6.5';
-const WHATS_NEW = 'New: after you mark something, tap ‹ Previous or Next › to move. Your marks are saved right away.';
+const APP_VERSION = '1.7.0';
+const WHATS_NEW = 'New: Exams! Each level has Exam 1–5 and a Final that mix all areas (up to 30 minutes), with your score history. Find them in Practice.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -65,7 +65,7 @@ function defaults() {
     profile: {name: '', level: 'B', setup: false},
     settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en'},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
-    log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}, marks: {}, wmist: {}, talkDone: {}
+    log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}, marks: {}, wmist: {}, talkDone: {}, exams: [], examLive: null
   };
 }
 function presetItems(k) { return MODLIST.filter(m => PRESETS[k].items[m]).map(m => ({m, n: PRESETS[k].items[m]})); }
@@ -85,7 +85,8 @@ function mergeState(s) {
   const out = Object.assign(d, s);
   for (const k of ['profile', 'settings', 'plan']) out[k] = Object.assign(defaults()[k], s[k] || {});
   for (const k of ['log', 'srs', 'scores', 'rootsKnown', 'drafts', 'marks', 'wmist', 'talkDone']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
-  for (const k of ['myWords', 'journal']) if (!Array.isArray(out[k])) out[k] = [];
+  for (const k of ['myWords', 'journal', 'exams']) if (!Array.isArray(out[k])) out[k] = [];
+  if (out.examLive && (!Array.isArray(out.examLive.qs) || !out.examLive.qs.length)) out.examLive = null;
   if (!Array.isArray(out.plan.days) || out.plan.days.length !== 7) out.plan.days = d.plan.days;
   if (!Array.isArray(out.plan.items)) out.plan.items = d.plan.items;
   if (!out.plan.custom || typeof out.plan.custom !== 'object') out.plan.custom = {};
@@ -512,6 +513,7 @@ SHELL.today = () => {
 // ---------- Practice menu ----------
 SHELL.practice = () => ({title: 'Practice', html: `
   <div class="hero"><h1>Practice</h1><p class="muted">Choose an area. Each one has Beginner, Intermediate and Fluent material.</p></div>
+  <button class="listbtn primary" data-go="#/exams"><span style="font-size:1.6rem">📝</span><span class="grow">Exams<small>${state.examLive ? '⏸ You have a paused exam' : 'Exam 1–5 and a Final for each level · all areas · up to 30 min'}</small></span>›</button>
   <div class="grid2 tilegrid">${MODLIST.map(m => `<button class="tile" data-go="#/m/${m}"><span class="ic" aria-hidden="true">${MODS[m].icon}</span><b>${MODS[m].name}</b><small>${MODS[m].desc}</small>${todayBadge(m)}</button>`).join('')}
   <button class="tile" data-act="openDictSearch"><span class="ic" aria-hidden="true">📖</span><b>Dictionary</b><small>Look up any word. Works offline.</small></button>
   <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>A short quiz that suggests a level.</small></button></div>`});
@@ -575,6 +577,7 @@ SHELL.progress = () => {
   <div class="panel"><h2>By area</h2><p class="small muted">How much of each area you have marked. ✅ completed · 💪 confident · 📌 practicing (Again / Need more practice).</p>${MODLIST.map(m => { const c = markSummary(m); return `<button class="item linkitem" data-go="#/m/${m}/list"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b>
       <div class="bar stack" style="margin:6px 0"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-conf" style="width:${pct(c.conf, c.total)}%"></span><span class="s-prac" style="width:${pct(c.prac, c.total)}%"></span></div>
       <div class="small muted">✅ ${c.done} · 💪 ${c.conf} · 📌 ${c.prac} · ✨ ${c.fresh} new of ${c.total} · ${tot[m] || 0} ${MODS[m].unit} practiced</div></div></button>`; }).join('')}</div>
+  <div class="panel"><div class="row between"><h2>📝 Exams</h2><button class="small ghost" data-go="#/exams">Open</button></div>${state.exams.length ? `<p class="small muted">${state.exams.length} ${state.exams.length === 1 ? 'exam' : 'exams'} taken · best ${Math.max(...state.exams.map(x => x.pct))}% · last ${state.exams[state.exams.length - 1].pct}%</p>${examChart(state.exams[state.exams.length - 1].lv)}` : '<p class="small muted">No exams yet. Exams mix all areas and show your score history here.</p>'}</div>
   <div class="panel"><h2>Learning details</h2><ul>
     <li><b>${gs.length}</b> grammar lessons practiced · best-score average ${avg(gs)}</li>
     <li><b>${rs.length}</b> reading passages · best-score average ${avg(rs)}</li>

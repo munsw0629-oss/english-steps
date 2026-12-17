@@ -1,5 +1,22 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.7.0: EXAMS
+- Practice › Exams: each level (Beginner, Intermediate, Fluent) has Exam 1–5 and a Final exam.
+  Exam 1 covers the first fifth of that level's material (in course order), Exam 2 the next fifth,
+  and so on; small parts borrow review material from earlier parts. The Final covers the whole level.
+- Every exam mixes all eight areas (vocabulary, root words, grammar, reading, small talk, speaking,
+  listening, writing): 40 questions (Final: 50) with a 30-minute timer. 70% is a pass.
+- Answers can be changed until you finish; "All questions" shows which are answered. The timer only
+  runs while the exam is on screen, and a paused exam can be resumed later (even after closing the app).
+  When time runs out the exam is submitted automatically.
+- Results: score, time, score by area with "Practice next" links, comparison with your last try, and a
+  review of your mistakes. Score history (list + chart) is on the Exams page and in Progress.
+- Exams only measure: they don't change your practice marks. Scores are included in backups.
+- Update: upload exams.js (new), core.js, index.html, sw.js and README.txt.
+
+NEW IN 1.6.5: the black "Saved" pop-up after marking is gone (the "✓ Saved" line under the
+  marks still shows it). Update: upload core.js, marks.js and sw.js.
+
 NEW IN 1.6.4: ‹ PREVIOUS / NEXT › AFTER MARKING
 - Marking no longer jumps away by itself. After you tap a mark, it stays on screen with
   "✓ Saved", and ‹ Previous / Next › buttons appear under the marks.
