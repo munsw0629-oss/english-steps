@@ -1,5 +1,15 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.11.0: A LONGER, MORE ACCURATE LEVEL CHECK — placement.js
+- 30 questions (was 12): 10 per level, each with 3 grammar, 3 vocabulary, 2 reading (passage shown)
+  and 2 listening (choose the sentence you heard), from easy to hard. About 12–15 minutes.
+- "I don't know" button so guesses don't inflate the score. Previous / Next to change answers.
+- New placement rule (highest level clearly passed): Fluent if Fluent ≥ 70% and Intermediate ≥ 60%;
+  Intermediate if Intermediate ≥ 70%; otherwise Beginner. Misses on easier questions no longer lock
+  someone at Beginner (the old rule needed 3/4 Beginner answers before looking at higher levels).
+- Result page explains why, notes when you are close to the next level, and shows scores by level
+  and by skill. You can still choose a different level.
+
 NEW IN 1.10.0: 15 MORE READINGS (5 PER LEVEL) FROM FREE-TO-USE SOURCES — content/reading-pd.js
 All public domain; the source is shown under each passage (and in quiz/exam questions).
 - Beginner: The Little Red Hen (Sara Cone Bryant, 1907, exact text) and four Aesop fables retold

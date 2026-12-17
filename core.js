@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.10.0';
-const WHATS_NEW = 'New: 15 more reading passages (5 per level) from classic, free-to-use sources. They are in Reading, the quizzes and the exams.';
+const APP_VERSION = '1.11.0';
+const WHATS_NEW = 'New: a longer, more accurate level check (30 questions with reading and listening, plus an “I don’t know” button). Find it in Practice › Level check.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -531,7 +531,7 @@ SHELL.practice = () => ({title: 'Practice', html: `
   <button class="listbtn primary" data-go="#/exams" style="margin-bottom:18px"><span style="font-size:1.6rem">📝</span><span class="grow">Exams <span class="extag">Test your knowledge!</span><small>${state.examLive ? '⏸ You have a paused exam' : 'Exam 1–5 and a Final for each level · all areas · up to 30 min'}</small></span>›</button>
   <div class="grid2 tilegrid">${MODLIST.map(m => `<button class="tile" data-go="#/m/${m}"><span class="ic" aria-hidden="true">${MODS[m].icon}</span><b>${MODS[m].name}</b><small>${MODS[m].desc}</small>${todayBadge(m)}</button>`).join('')}
   <button class="tile" data-act="openDictSearch"><span class="ic" aria-hidden="true">📖</span><b>Dictionary</b><small>Look up any word. Works offline.</small></button>
-  <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>A short quiz that suggests a level.</small></button></div>`});
+  <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>30 questions that suggest your level.</small></button></div>`});
 
 // ---------- My plan ----------
 SHELL.plan = () => {
@@ -802,7 +802,7 @@ SHELL.welcome = () => {
     <button class="primary" style="width:100%;margin-top:16px" data-act="wz" data-s="2">Next ›</button></div>`;
   if (st === 2) h = `<div class="panel"><h1>Choose your level</h1><p class="muted">You can change this any time in Settings.</p>
     ${LVS.map(l => `<button class="lvpick ${p.level === l ? 'on' : ''}" data-act="wzLevel" data-lv="${l}" aria-pressed="${p.level === l}"><b>${lvName(l)}</b><small>${LV[l].desc}</small></button>`).join('')}
-    <button class="ghost" style="width:100%;margin-top:10px" data-go="#/placement">🎯 Not sure? Take a 3-minute level check</button>
+    <button class="ghost" style="width:100%;margin-top:10px" data-go="#/placement">🎯 Not sure? Take the level check (about 12 minutes)</button>
     <div class="row between" style="margin-top:16px"><button data-act="wz" data-s="1">‹ Back</button><button class="primary" data-act="wz" data-s="3">Next ›</button></div></div>`;
   if (st === 3) h = `<div class="panel"><h1>How much each day?</h1><p class="muted">Pick a starting plan. You can customize everything later in My plan.</p>
     ${Object.entries(PRESETS).map(([k, x]) => `<button class="lvpick ${S.wzPreset === k ? 'on' : ''}" data-act="wzPreset" data-k="${k}"><b>${x.name} · ${x.min} minutes</b><small>${Object.keys(x.items).map(m => MODS[m].name).join(', ')}</small></button>`).join('')}
@@ -823,36 +823,7 @@ ACT.reloadApp = () => location.reload();
 ACT.wzDone = () => { state.profile.setup = true; state.seen = APP_VERSION; save(); S.wz = 1; go('#/today'); toast('Welcome! Your plan is ready.'); };
 
 // ---------- Level check (placement) ----------
-SHELL.placement = () => {
-  if (!S.pl) {
-    const qs = [];
-    for (const l of LVS) {
-      const gx = C.grammar.filter(g => g.lv === l).flatMap(g => g.ex.filter(e => e[0] === 'mc' && !/^Which/.test(e[1])));
-      pick(gx, 3).forEach(e => qs.push({l, q: `Choose the best answer: ${e[1]}`, a: e[2], o: shuffle([e[2], e[3], e[4]])}));
-      const v = C.vocab[l], w = pick(v, 1)[0], wrong = pick(v.filter(x => x !== w), 2);
-      qs.push({l, q: `Which word means: "${w[2]}"?`, a: w[0], o: shuffle([w[0], ...wrong.map(x => x[0])])});
-    }
-    S.pl = {qs, ans: {}, done: false};
-  }
-  const P = S.pl, back = state.profile.setup ? '#/settings' : '#/welcome';
-  if (P.done) {
-    const by = {}; for (const l of LVS) { const q = P.qs.filter(x => x.l === l); by[l] = q.filter(x => P.ans[P.qs.indexOf(x)] === x.a).length; }
-    let rec = 'B'; if (by.B >= 3 && by.I >= 3) rec = 'I'; if (rec === 'I' && by.F >= 3) rec = 'F';
-    return {title: 'Level check', back, html: `<div class="panel center"><div style="font-size:2.6rem">🎯</div><h1>Suggested level: ${lvName(rec)}</h1>
-      <p class="muted">Beginner ${by.B}/4 · Intermediate ${by.I}/4 · Fluent ${by.F}/4</p><p>${LV[rec].desc}</p>
-      <button class="primary" style="width:100%;margin-top:14px" data-act="plUse" data-lv="${rec}">Use ${lvName(rec)}</button>
-      <div class="row" style="justify-content:center;margin-top:10px">${LVS.filter(l => l !== rec).map(l => `<button class="small" data-act="plUse" data-lv="${l}">Choose ${lvName(l)} instead</button>`).join('')}</div>
-      <button class="ghost small" style="margin-top:10px" data-act="plAgain">Take it again</button></div>`};
-  }
-  const n = Object.keys(P.ans).length;
-  return {title: 'Level check', back, html: `<div class="hero"><h1>Level check</h1><p class="muted">12 questions. Choose your best answer. It's fine to guess.</p><div class="bar" style="margin-top:10px"><span style="width:${pct(n, 12)}%"></span></div></div>
-    <div class="panel">${P.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q.q)}</b>${q.o.map(o => `<button class="opt ${P.ans[i] === o ? 'on' : ''}" data-act="plAns" data-i="${i}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`).join('')}
-    <button class="primary" style="width:100%;margin-top:14px" data-act="plDone" ${n < 12 ? 'disabled' : ''}>See my result</button>${n < 12 ? `<p class="note center">${12 - n} questions left</p>` : ''}</div>`};
-};
-ACT.plAns = b => { S.pl.ans[+b.dataset.i] = b.dataset.o; render(); };
-ACT.plDone = () => { S.pl.done = true; render(); };
-ACT.plAgain = () => { delete S.pl; render(); };
-ACT.plUse = b => { state.profile.level = b.dataset.lv; save(); delete S.pl; toast('Level set to ' + lvName(b.dataset.lv)); if (state.profile.setup) go('#/today'); else { S.wz = 3; go('#/welcome'); } };
+// The level check lives in placement.js
 
 // ---------- Offline support ----------
 function checkOffline() {
