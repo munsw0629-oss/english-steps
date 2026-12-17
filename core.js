@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.7.0';
-const WHATS_NEW = 'New: Exams! Each level has Exam 1–5 and a Final that mix all areas (up to 30 minutes), with your score history. Find them in Practice.';
+const APP_VERSION = '1.7.1';
+const WHATS_NEW = 'Small fix: more space under the Exams button on the Practice page.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -513,7 +513,7 @@ SHELL.today = () => {
 // ---------- Practice menu ----------
 SHELL.practice = () => ({title: 'Practice', html: `
   <div class="hero"><h1>Practice</h1><p class="muted">Choose an area. Each one has Beginner, Intermediate and Fluent material.</p></div>
-  <button class="listbtn primary" data-go="#/exams"><span style="font-size:1.6rem">📝</span><span class="grow">Exams<small>${state.examLive ? '⏸ You have a paused exam' : 'Exam 1–5 and a Final for each level · all areas · up to 30 min'}</small></span>›</button>
+  <button class="listbtn primary" data-go="#/exams" style="margin-bottom:18px"><span style="font-size:1.6rem">📝</span><span class="grow">Exams<small>${state.examLive ? '⏸ You have a paused exam' : 'Exam 1–5 and a Final for each level · all areas · up to 30 min'}</small></span>›</button>
   <div class="grid2 tilegrid">${MODLIST.map(m => `<button class="tile" data-go="#/m/${m}"><span class="ic" aria-hidden="true">${MODS[m].icon}</span><b>${MODS[m].name}</b><small>${MODS[m].desc}</small>${todayBadge(m)}</button>`).join('')}
   <button class="tile" data-act="openDictSearch"><span class="ic" aria-hidden="true">📖</span><b>Dictionary</b><small>Look up any word. Works offline.</small></button>
   <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>A short quiz that suggests a level.</small></button></div>`});
