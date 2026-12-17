@@ -1,5 +1,10 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.8.2: AN EXAM COMPLETES THE DAY
+- Finishing an exam (any exam, any level) marks the whole day as complete: every activity in
+  today's plan shows ✅, the ring is full ("exam day"), and the day counts for the streak and the
+  5-week calendar. Extra practice still adds to the day as usual.
+
 NEW IN 1.8.0: HARDER, FAIRER QUESTIONS + FULL EXAM REVIEW
 (applies to the section quizzes and the exams)
 - Reading: the passage is shown with every question (scroll box). Weak wrong answers were rewritten.
