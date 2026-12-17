@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.9.1';
-const WHATS_NEW = 'New: a calendar in Progress (tap a day to see what you did) and your average minutes per day. A day is complete when you finish your plan or take an exam.';
+const APP_VERSION = '1.9.2';
+const WHATS_NEW = 'Study minutes now count only while you do activities (practice, quizzes, exams). Each exam also has a History button.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -133,11 +133,18 @@ function streak() {
   }
   return n;
 }
+// Only time spent doing activities counts: practice screens, quizzes, exams and the level check
+// (not menus, lists, Today, Progress, My plan or Settings).
+function onActivity() {
+  const r = route();
+  if (r[0] === 'm') return !['list', 'mine'].includes(r[2]) && !(r[1] === 'vocab' && (r[2] || 'cards') === 'cards' && !S.vocab_s) && !(['grammar', 'reading', 'writing', 'smalltalk'].includes(r[1]) && (!r[2] || r[2] === 'list'));
+  return (r[0] === 'exams' && r[1] === 'take') || r[0] === 'placement';
+}
 // Study time: counts 15-second ticks while the app is visible and you touched it in the last 2 minutes.
 let lastTouch = Date.now();
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, {passive: true}));
 setInterval(() => {
-  if (document.visibilityState === 'visible' && (Date.now() - lastTouch < 120000 || TTS.busy)) { dayLog().sec += 15; save(); }
+  if (document.visibilityState === 'visible' && onActivity() && (Date.now() - lastTouch < 120000 || TTS.busy)) { dayLog().sec += 15; save(); }
 }, 15000);
 
 // ---------- Themes ----------

@@ -57,6 +57,7 @@ SHELL.exams = ([sub, arg]) => {
   if (sub === 'r') return examResult(+arg);
   if (sub === 'rv') return examReview(+arg);
   if (sub === 'part') return examPart(arg, +route()[3]);
+  if (sub === 'h') return examHistPage(arg, +route()[3]);
   const lv = S.exam_lv || state.profile.level, L = state.examLive;
   const card = n => {
     const h = examHist(lv, n), best = h.length ? Math.max(...h.map(x => x.pct)) : null, last = h[h.length - 1];
@@ -64,7 +65,7 @@ SHELL.exams = ([sub, arg]) => {
     return `<div class="item exam ${best != null && best >= EXAM_PASS ? 'done' : ''}"><div class="ic" aria-hidden="true">${n === 6 ? '🎓' : best != null && best >= EXAM_PASS ? '✅' : '📝'}</div>
       <div class="grow"><b>${examName(n)}</b><div class="small muted">${n === 6 ? 'Everything at this level' : `Part ${n} of 5 of this level`} · ${n === 6 ? 50 : 40} questions · ${EXAM_MIN} min</div>
         <div class="small" style="margin-top:3px">${h.length ? `Best <b>${best}%</b> · Last ${last.pct}% · ${h.length} ${h.length === 1 ? 'try' : 'tries'}${best >= EXAM_PASS ? ' · <span class="badge good">Passed</span>' : ''}` : '<span class="muted">Not taken yet</span>'}</div></div>
-      <button class="small ${live || !h.length ? 'primary' : ''}" data-act="${live ? 'exResume' : 'exStart'}" data-lv="${lv}" data-n="${n}">${live ? 'Resume' : h.length ? 'Retake' : 'Start'}</button></div>
+      <div class="exbtns"><button class="small ${live || !h.length ? 'primary' : ''}" data-act="${live ? 'exResume' : 'exStart'}" data-lv="${lv}" data-n="${n}">${live ? 'Resume' : h.length ? 'Retake' : 'Start'}</button>${h.length ? `<button class="small ghost" data-go="#/exams/h/${lv}/${n}">History</button>` : ''}</div></div>
       ${partBar(lv, n)}`;
   };
   const hist = examHist(lv).slice().reverse();
@@ -241,3 +242,26 @@ function examPart(lv, n) {
 }
 // remember which areas are open on the part page
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.key && d.dataset.sec) { const o = S[d.dataset.key] || (S[d.dataset.key] = {}); o[d.dataset.sec] = d.open; } }, true);
+
+// ---------- History of one exam ----------
+function examHistPage(lv, n) {
+  const h = examHist(lv, n);
+  if (!h.length) return {title: 'Exams', back: '#/exams', html: '<div class="panel">No tries yet.</div>'};
+  const best = Math.max(...h.map(x => x.pct)), avg = Math.round(h.reduce((a, x) => a + x.pct, 0) / h.length), first = h[0], last = h[h.length - 1];
+  const W = 320, Ht = 140, px = 28, py = 14, N = h.length, X = i => N === 1 ? W / 2 : px + i * (W - px - 10) / (N - 1), Y = p => py + (100 - p) * (Ht - py * 2) / 100;
+  const chart = `<svg class="exchart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Scores for ${examName(n)}">
+    ${[0, 50, 100].map(p => `<line x1="${px}" x2="${W - 6}" y1="${Y(p)}" y2="${Y(p)}" class="gl"/><text x="${px - 4}" y="${Y(p) + 4}" text-anchor="end">${p}</text>`).join('')}
+    <line x1="${px}" x2="${W - 6}" y1="${Y(EXAM_PASS)}" y2="${Y(EXAM_PASS)}" class="pass"/><text x="${W - 6}" y="${Y(EXAM_PASS) - 4}" text-anchor="end" class="passt">pass ${EXAM_PASS}%</text>
+    ${N > 1 ? `<polyline points="${h.map((e, i) => `${X(i).toFixed(1)},${Y(e.pct).toFixed(1)}`).join(' ')}" class="ln"/>` : ''}
+    ${h.map((e, i) => `<circle cx="${X(i)}" cy="${Y(e.pct)}" r="5" class="${e.pct >= EXAM_PASS ? 'ok' : 'no'}"/><text x="${X(i)}" y="${Ht - 1}" text-anchor="middle">${i + 1}</text>`).join('')}</svg>`;
+  // which areas improved from the first try to the latest
+  const areas = EXAM_ORDER.filter(s => first.by[s] && last.by[s]).map(s => [s, pct(first.by[s][0], first.by[s][1]), pct(last.by[s][0], last.by[s][1])]);
+  return {title: `${examName(n)} · ${lvName(lv)}`, back: '#/exams', html: `
+    <div class="hero"><h1>${examName(n)} history</h1><p class="muted">${lvName(lv)} · ${h.length} ${h.length === 1 ? 'try' : 'tries'}</p></div>
+    <div class="grid3" style="margin-bottom:14px"><div class="stat"><b>${best}%</b><small>best</small></div><div class="stat"><b>${avg}%</b><small>average</small></div><div class="stat"><b>${last.pct}%</b><small>latest</small></div></div>
+    <div class="panel"><h2>Scores</h2>${chart}<p class="small muted center">Each dot is one try, in order. Green dots passed.</p></div>
+    ${h.length > 1 && areas.length ? `<div class="panel"><h2>First try → latest try</h2>${areas.map(([s, a, b]) => `<div class="row between small" style="padding:6px 0;border-top:1px solid var(--line)"><span>${MODS[s].icon} ${MODS[s].name}</span><span>${a}% → <b>${b}%</b> ${b > a ? '⬆' : b < a ? '⬇' : ''}</span></div>`).join('')}</div>` : ''}
+    <div class="panel"><h2>All tries</h2>${h.slice().reverse().map((x, j) => { const i = h.length - 1 - j, prev = h[i - 1], d = prev ? x.pct - prev.pct : null;
+      return `<button class="listbtn" data-go="#/exams/r/${state.exams.indexOf(x)}"><span class="grow"><b>Try ${i + 1}</b> · ${fmtDate(x.date)}<small>${x.score} / ${x.total} correct · ${fmtMin(x.secs)} min${d != null ? ` · ${d > 0 ? '⬆ ' + d : d < 0 ? '⬇ ' + (-d) : '±0'} points` : ''}</small></span><span class="badge ${x.pct >= EXAM_PASS ? 'good' : 'warn'}">${x.pct}%</span></button>`; }).join('')}</div>
+    <div class="grid2"><button class="primary" data-act="exStart" data-lv="${lv}" data-n="${n}">Retake ${examName(n)}</button><button data-go="#/exams">All exams</button></div>`};
+}

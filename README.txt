@@ -1,5 +1,13 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.9.2: ACTIVITY-ONLY MINUTES, EXAM HISTORY
+- Study minutes now count only while doing activities: practice screens (flashcard sessions, root
+  words, grammar lessons, reading passages, writing, speaking, small talk, listening), section
+  quizzes, exams and the level check. Menus, lists, Today, Progress, My plan and Settings don't count.
+  As before, a screen left untouched for 2 minutes stops counting (unless the app is reading aloud).
+- Each exam that has been taken shows a History button: best / average / latest score, a chart of
+  every try, each area's score on the first try vs the latest, and every try (tap to open it).
+
 NEW IN 1.9.1: DAY COMPLETION, AVERAGE MINUTES, CALENDAR
 - A day is complete when you take an exam OR finish the day's plan (or both). The plan now always
   shows what you really did; an exam no longer fills in the plan items.
