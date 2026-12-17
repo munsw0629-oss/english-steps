@@ -56,6 +56,7 @@ SHELL.exams = ([sub, arg]) => {
   if (sub === 'take') return examTake();
   if (sub === 'r') return examResult(+arg);
   if (sub === 'rv') return examReview(+arg);
+  if (sub === 'part') return examPart(arg, +route()[3]);
   const lv = S.exam_lv || state.profile.level, L = state.examLive;
   const card = n => {
     const h = examHist(lv, n), best = h.length ? Math.max(...h.map(x => x.pct)) : null, last = h[h.length - 1];
@@ -63,7 +64,8 @@ SHELL.exams = ([sub, arg]) => {
     return `<div class="item exam ${best != null && best >= EXAM_PASS ? 'done' : ''}"><div class="ic" aria-hidden="true">${n === 6 ? '🎓' : best != null && best >= EXAM_PASS ? '✅' : '📝'}</div>
       <div class="grow"><b>${examName(n)}</b><div class="small muted">${n === 6 ? 'Everything at this level' : `Part ${n} of 5 of this level`} · ${n === 6 ? 50 : 40} questions · ${EXAM_MIN} min</div>
         <div class="small" style="margin-top:3px">${h.length ? `Best <b>${best}%</b> · Last ${last.pct}% · ${h.length} ${h.length === 1 ? 'try' : 'tries'}${best >= EXAM_PASS ? ' · <span class="badge good">Passed</span>' : ''}` : '<span class="muted">Not taken yet</span>'}</div></div>
-      <button class="small ${live || !h.length ? 'primary' : ''}" data-act="${live ? 'exResume' : 'exStart'}" data-lv="${lv}" data-n="${n}">${live ? 'Resume' : h.length ? 'Retake' : 'Start'}</button></div>`;
+      <button class="small ${live || !h.length ? 'primary' : ''}" data-act="${live ? 'exResume' : 'exStart'}" data-lv="${lv}" data-n="${n}">${live ? 'Resume' : h.length ? 'Retake' : 'Start'}</button></div>
+      ${partBar(lv, n)}`;
   };
   const hist = examHist(lv).slice().reverse();
   return {title: 'Exams', back: '#/practice', html: `
@@ -203,3 +205,39 @@ function examReview(idx) {
 }
 ACT.exRvF = b => { S.exrv_f = b.dataset.f; render(); };
 ACT.exRvPlay = b => { const x = state.exams[+b.dataset.x], q = x && x.qs && x.qs[+b.dataset.i]; if (q) qzPlayQ(q, b.dataset.slow === '1'); };
+
+// ---------- What each part covers, and how much of it is finished ----------
+// "Completed" = marked ✅ Completed (or answered right in a quiz); "studied" = marked anything at all.
+function partStats(lv, n) {
+  const by = {}; let total = 0, done = 0, studied = 0;
+  for (const sec of EXAM_ORDER) {
+    const items = examPool(sec, lv, n), c = {items, total: items.length, done: 0, studied: 0};
+    items.forEach(it => { const st = itemStatus(sec, it.id); if (st !== 'new') c.studied++; if (st === 'done') c.done++; });
+    by[sec] = c; total += c.total; done += c.done; studied += c.studied;
+  }
+  return {by, total, done, studied};
+}
+function partBar(lv, n) {
+  const p = partStats(lv, n), pd = pct(p.done, p.total), ps = pct(p.studied, p.total);
+  return `<button class="exprog" data-go="#/exams/part/${lv}/${n}" aria-label="What's in ${n === 6 ? 'this level' : 'part ' + n}">
+    <div class="row between small" style="flex-wrap:nowrap"><span><b>${n === 6 ? 'Whole level' : 'Part ' + n}:</b> ${pd}% ✅ · ${ps}% studied</span><span class="muted" style="white-space:nowrap">See all ›</span></div>
+    <div class="bar stack" style="margin-top:5px"><span class="s-done" style="width:${pd}%"></span><span class="s-prac" style="width:${ps - pd}%"></span></div></button>`;
+}
+function examPart(lv, n) {
+  if (!LVS.includes(lv) || !EXAMS.includes(n)) return {title: 'Exams', back: '#/exams', html: '<div class="panel">Not found.</div>'};
+  const p = partStats(lv, n), open = S['exp_' + lv + n] || {};
+  const row = it => `<button class="listbtn" data-go="${it.go}"><span class="grow"><span class="notr">${esc(it.title)}</span>${it.sub ? `<small class="notr">${esc(it.sub)}</small>` : ''}</span><span class="lbadges">${statusBadge(it.sec, it.id)}</span></button>`;
+  return {title: `${n === 6 ? 'Final exam' : 'Part ' + n} · ${lvName(lv)}`, back: '#/exams', html: `
+    <div class="hero"><h1>${n === 6 ? 'Everything at this level' : `Part ${n} of 5`}</h1><p class="muted">${n === 6 ? 'The Final exam covers all of this material.' : `${examName(n)} covers this material (plus a little review from earlier parts).`} Tap any item to practice it.</p></div>
+    <div class="panel"><div class="row between"><b>${p.done} of ${p.total} completed</b><span class="small muted">${p.studied} studied</span></div>
+      <div class="bar stack" style="margin:8px 0"><span class="s-done" style="width:${pct(p.done, p.total)}%"></span><span class="s-prac" style="width:${pct(p.studied - p.done, p.total)}%"></span></div>
+      <p class="small muted">✅ completed · 📌 studied (marked Again, Need more practice or Confident) · ✨ not started yet</p></div>
+    ${EXAM_ORDER.filter(sec => p.by[sec].total).map(sec => { const c = p.by[sec], items = c.items.map(it => Object.assign({sec}, it));
+      const order = {new: 0, due: 1, wait: 2, conf: 3, done: 4}; items.sort((a, b) => order[itemStatus(sec, a.id)] - order[itemStatus(sec, b.id)]);
+      return `<details class="panel" ${open[sec] ? 'open' : ''} data-sec="${sec}" data-key="exp_${lv}${n}"><summary><div class="row between" style="display:inline-flex;width:calc(100% - 24px)"><b>${MODS[sec].icon} ${MODS[sec].name}</b><span class="small">${c.done} / ${c.total} ✅${c.studied > c.done ? ` · ${c.studied - c.done} 📌` : ''}</span></div>
+        <div class="bar stack" style="margin-top:6px"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-prac" style="width:${pct(c.studied - c.done, c.total)}%"></span></div></summary>
+        <div style="margin-top:8px">${items.map(row).join('')}</div></details>`; }).join('')}
+    <div class="grid2"><button class="primary" data-act="exStart" data-lv="${lv}" data-n="${n}">Start ${examName(n)}</button><button data-go="#/exams">All exams</button></div>`};
+}
+// remember which areas are open on the part page
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.key && d.dataset.sec) { const o = S[d.dataset.key] || (S[d.dataset.key] = {}); o[d.dataset.sec] = d.open; } }, true);

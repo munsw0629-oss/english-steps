@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.8.3';
-const WHATS_NEW = 'New: taking an exam now counts as a complete day (your plan, minutes goal and streak).';
+const APP_VERSION = '1.9.0';
+const WHATS_NEW = 'New: each exam now shows how much of its part you have studied and completed. Tap “See all” to see every item in that part.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -580,12 +580,16 @@ SHELL.progress = () => {
       <div class="bar stack" style="margin:6px 0"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-conf" style="width:${pct(c.conf, c.total)}%"></span><span class="s-prac" style="width:${pct(c.prac, c.total)}%"></span></div>
       <div class="small muted">✅ ${c.done} · 💪 ${c.conf} · 📌 ${c.prac} · ✨ ${c.fresh} new of ${c.total} · ${tot[m] || 0} ${MODS[m].unit} practiced</div></div></button>`; }).join('')}</div>
   <div class="panel"><div class="row between"><h2>📝 Exams</h2><button class="small ghost" data-go="#/exams">Open</button></div>${state.exams.length ? `<p class="small muted">${state.exams.length} ${state.exams.length === 1 ? 'exam' : 'exams'} taken · best ${Math.max(...state.exams.map(x => x.pct))}% · last ${state.exams[state.exams.length - 1].pct}%</p>${examChart(state.exams[state.exams.length - 1].lv)}` : '<p class="small muted">No exams yet. Exams mix all areas and show your score history here.</p>'}</div>
+  ${(() => { const lv = S.prog_lv || state.profile.level; return `<div class="panel"><h2>📚 Progress by part</h2><p class="small muted">Each level is split into 5 parts, one for each exam. The bar shows how much of each part you have studied (📌) and completed (✅). Tap a part to see every item in it.</p>
+    <div class="chips" role="group" aria-label="Level" style="margin:8px 0 4px">${LVS.map(l => `<button class="${lv === l ? 'on' : ''}" data-act="progLv" data-lv="${l}">${lvName(l)}</button>`).join('')}</div>
+    ${EXAMS.map(n => partBar(lv, n)).join('')}</div>`; })()}
   <div class="panel"><h2>Learning details</h2><ul>
     <li><b>${gs.length}</b> grammar lessons practiced · best-score average ${avg(gs)}</li>
     <li><b>${rs.length}</b> reading passages · best-score average ${avg(rs)}</li>
     <li><b>${state.journal.length}</b> pieces in your writing journal</li></ul></div>
   ${backupPanel()}`};
 };
+ACT.progLv = b => { S.prog_lv = b.dataset.lv; render(); };
 function backupPanel() {
   return `<div class="panel"><h2>Backup</h2><p class="small muted">Your progress lives only in this browser. Save a backup file now and then, especially before changing phones or clearing browser data.</p>
   <div class="row" style="margin-top:10px"><button class="primary" data-act="exportData">⬇ Save backup file</button><button data-act="importData">⬆ Restore from file</button></div></div>`;

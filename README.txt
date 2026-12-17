@@ -1,5 +1,11 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.9.0: PROGRESS BY PART
+- Each exam card shows how much of its part is done (✅ completed, 📌 studied) with a bar.
+- "See all ›" opens the part: every item in it, grouped by area, with its status (not started items
+  first). Tap any item to practice it. The Final exam's page covers the whole level.
+- Progress tab: a new "Progress by part" panel (choose the level) with the same bars and links.
+
 NEW IN 1.8.2: AN EXAM COMPLETES THE DAY
 - Finishing an exam (any exam, any level) marks the whole day as complete: every activity in
   today's plan shows ✅, the ring is full ("exam day"), and the day counts for the streak and the
