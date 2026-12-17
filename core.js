@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.9.0';
-const WHATS_NEW = 'New: each exam now shows how much of its part you have studied and completed. Tap “See all” to see every item in that part.';
+const APP_VERSION = '1.9.1';
+const WHATS_NEW = 'New: a calendar in Progress (tap a day to see what you did) and your average minutes per day. A day is complete when you finish your plan or take an exam.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -112,8 +112,14 @@ function addUnits(m, n = 1) {
   }
 }
 function activeDay(k) { const L = state.log[k]; return !!L && (!!L.exam || Object.values(L.u || {}).some(v => v > 0) || L.sec >= 120); }
-// Taking an exam counts as finishing the whole day: plan, minutes goal and streak.
+// A day is complete when you took an exam, or finished the day's plan (or both).
+// The plan itself always shows what you really did.
 const examDay = (L = dayLog()) => !!L.exam;
+function planDone(k) {
+  const [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), L = state.log[k], items = planItems(dt);
+  return !!L && isStudyDay(dt) && items.length > 0 && items.every(x => ((L.u || {})[x.m] || 0) >= x.n);
+}
+const dayComplete = k => !!((state.log[k] || {}).exam) || planDone(k);
 function streak() {
   let k = today(), n = 0;
   if (!activeDay(k)) k = addDays(k, -1);
@@ -471,7 +477,7 @@ function levelTabs(mod) {
 const modLv = mod => S['lv_' + mod] || state.profile.level;
 ACT.setModLv = b => { S['lv_' + b.dataset.mod] = b.dataset.lv; for (const k of Object.keys(S)) if (k.startsWith(b.dataset.mod + '_')) delete S[k]; render(); };
 function tabs(list, cur, base) { return `<div class="tabs" role="tablist">${list.map(([k, label]) => `<button role="tab" class="${cur === k ? 'on' : ''}" data-go="${base}/${k}">${label}</button>`).join('')}</div>`; }
-function todayBadge(m) { const t = targetFor(m), n = examDay() ? Math.max(dayLog().u[m] || 0, t) : dayLog().u[m] || 0; return t ? `<span class="badge ${n >= t ? 'good' : ''}">${Math.min(n, t)}/${t} today</span>` : (n ? `<span class="badge">${n} today</span>` : ''); }
+function todayBadge(m) { const t = targetFor(m), n = dayLog().u[m] || 0; return t ? `<span class="badge ${n >= t ? 'good' : ''}">${Math.min(n, t)}/${t} today</span>` : (n ? `<span class="badge">${n} today</span>` : ''); }
 function stepper(act, val, attrs = '') { return `<div class="stepper"><button data-act="${act}" data-d="-1" ${attrs} aria-label="Less">−</button><b>${val}</b><button data-act="${act}" data-d="1" ${attrs} aria-label="More">+</button></div>`; }
 
 // ============================================================
@@ -485,21 +491,21 @@ SHELL.today = () => {
   const name = state.profile.name ? ', ' + esc(state.profile.name) : '';
   const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const mins = Math.floor(L.sec / 60), goal = state.plan.goal;
-  const ex = examDay(L), doneN = ex ? items.length : items.filter(x => (L.u[x.m] || 0) >= x.n).length;
-  const nextItem = ex ? null : items.find(x => (L.u[x.m] || 0) < x.n);
+  const ex = examDay(L), doneN = items.filter(x => (L.u[x.m] || 0) >= x.n).length, pd = study && items.length && doneN === items.length;
+  const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
   <div class="hero"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>
   <div class="panel"><div class="row">
-    <div class="ring" style="--p:${ex ? 100 : pct(mins, goal)}"><div><span>${ex ? '<b>🎓</b><br><small class="muted">exam day</small>' : `<b>${mins}</b><br><small class="muted">of ${goal} min</small>`}</span></div></div>
+    <div class="ring" style="--p:${pct(mins, goal)}"><div><span><b>${mins}</b><br><small class="muted">of ${goal} min</small></span></div></div>
     <div class="grow stack">
       <div><b>🔥 ${streak()}-day streak</b><div class="small muted">Days in a row you practiced</div></div>
-      <div><b>${ex ? '✅ Today is complete' : study ? `${doneN} of ${items.length} activities done` : 'Rest day'}</b><div class="small muted">${ex ? 'You took an exam today, so the whole day counts as done. Extra practice is still welcome!' : study ? 'From your plan for today' : 'Today is a rest day in your plan. Extra practice is welcome!'}</div></div>
+      <div><b>${ex || pd ? '✅ Today is complete' : study ? `${doneN} of ${items.length} activities done` : 'Rest day'}</b><div class="small muted">${ex && pd ? '🎓 You took an exam and finished your plan. Excellent!' : ex ? `🎓 You took an exam today. Plan: ${doneN} of ${items.length} activities.` : pd ? 'You finished today\'s plan.' : study ? 'From your plan for today. Finishing the plan or taking an exam completes the day.' : 'Today is a rest day in your plan. Extra practice is welcome!'}</div></div>
     </div></div>
     ${nextItem && study ? `<button class="primary" style="width:100%;margin-top:14px" data-go="#/m/${nextItem.m}">▶ Continue: ${MODS[nextItem.m].name}</button>` : ''}
   </div>
   <div class="panel"><div class="row between"><h2>${study ? 'Today\'s plan' : 'Your usual plan'}</h2><button class="small ghost" data-go="#/plan">Edit</button></div>
-    ${items.length ? items.map(x => { const n = ex ? Math.max(L.u[x.m] || 0, x.n) : L.u[x.m] || 0, done = n >= x.n; return `
+    ${items.length ? items.map(x => { const n = L.u[x.m] || 0, done = n >= x.n; return `
       <div class="item ${done ? 'done' : ''}"><div class="ic" aria-hidden="true">${done ? '✅' : MODS[x.m].icon}</div>
       <div class="grow"><b>${MODS[x.m].name}</b><div class="small muted">${Math.min(n, x.n)} / ${x.n} ${MODS[x.m].unit}</div><div class="bar" style="margin-top:6px"><span style="width:${pct(n, x.n)}%"></span></div></div>
       <button class="small ${done ? '' : 'primary'}" data-go="#/m/${x.m}">${done ? 'More' : 'Start'}</button></div>`; }).join('') : '<p class="muted">No activities in your plan yet. Tap Edit to add some.</p>'}
@@ -568,14 +574,13 @@ SHELL.progress = () => {
   const tot = {}; for (const L of Object.values(state.log)) for (const [m, n] of Object.entries(L.u || {})) tot[m] = (tot[m] || 0) + n;
   const week = []; for (let i = 6; i >= 0; i--) { const k = addDays(today(), -i), [y, m, d] = k.split('-').map(Number); week.push({k, d: DOW[new Date(y, m - 1, d).getDay()], min: Math.round(((state.log[k] || {}).sec || 0) / 60)}); }
   const maxMin = Math.max(state.plan.goal, ...week.map(x => x.min));
-  const heat = []; const start = addDays(today(), -34); for (let i = 0; i < 35; i++) { const k = addDays(start, i), L = state.log[k]; const u = L ? Object.values(L.u || {}).reduce((a, b) => a + b, 0) : 0; heat.push({k, l: !L || (!u && !L.exam && L.sec < 120) ? 0 : L.exam || u >= 25 ? 3 : u < 10 ? 1 : 2}); }
   const gs = Object.entries(state.scores).filter(([k]) => k.startsWith('g:')), rs = Object.entries(state.scores).filter(([k]) => k.startsWith('r:'));
   const avg = a => a.length ? Math.round(a.reduce((s, [, v]) => s + v, 0) / a.length) + '%' : '—';
   return {title: 'Progress', html: `
   <div class="hero"><h1>Your progress</h1><p class="muted">Everything is saved on this device only.</p></div>
-  <div class="grid3" style="margin-bottom:14px"><div class="stat"><b>🔥 ${streak()}</b><small>day streak</small></div><div class="stat"><b>${days.length}</b><small>days practiced</small></div><div class="stat"><b>${Math.round(totalSec / 3600 * 10) / 10}</b><small>hours total</small></div></div>
+  <div class="grid2" style="margin-bottom:14px;gap:8px"><div class="stat"><b>🔥 ${streak()}</b><small>day streak</small></div><div class="stat"><b>${days.length}</b><small>days practiced</small></div><div class="stat"><b>${Math.round(totalSec / 3600 * 10) / 10}</b><small>hours total</small></div><div class="stat"><b>${days.length ? Math.round(totalSec / 60 / days.length) : 0}</b><small>average minutes per day practiced</small></div></div>
   <div class="panel"><h2>Last 7 days (minutes)</h2><div class="chart">${week.map(x => `<div><small>${x.min || ''}</small><span style="height:${pct(x.min, maxMin)}%"></span>${x.d}</div>`).join('')}</div></div>
-  <div class="panel"><h2>Last 5 weeks</h2><p class="small muted">Darker squares mean more practice. Today is the last square.</p><div class="heat">${heat.map(x => `<i class="l${x.l}" title="${x.k}"></i>`).join('')}</div></div>
+  ${calendarPanel()}
   <div class="panel"><h2>By area</h2><p class="small muted">How much of each area you have marked. ✅ completed · 💪 confident · 📌 practicing (Again / Need more practice).</p>${MODLIST.map(m => { const c = markSummary(m); return `<button class="item linkitem" data-go="#/m/${m}/list"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b>
       <div class="bar stack" style="margin:6px 0"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-conf" style="width:${pct(c.conf, c.total)}%"></span><span class="s-prac" style="width:${pct(c.prac, c.total)}%"></span></div>
       <div class="small muted">✅ ${c.done} · 💪 ${c.conf} · 📌 ${c.prac} · ✨ ${c.fresh} new of ${c.total} · ${tot[m] || 0} ${MODS[m].unit} practiced</div></div></button>`; }).join('')}</div>
@@ -589,6 +594,37 @@ SHELL.progress = () => {
     <li><b>${state.journal.length}</b> pieces in your writing journal</li></ul></div>
   ${backupPanel()}`};
 };
+// ---------- Calendar: one month, tap a day for its summary ----------
+const dayUnits = L => Object.values((L && L.u) || {}).reduce((a, b) => a + b, 0);
+function calendarPanel() {
+  const t = today(), [ty, tm] = t.split('-').map(Number), ym = S.cal_ym || `${ty}-${String(tm).padStart(2, '0')}`, [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = first.getDay(), sel = S.cal_day || t;
+  const key = d => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<span></span>');
+  for (let d = 1; d <= days; d++) {
+    const k = key(d), L = state.log[k], u = dayUnits(L), min = Math.round(((L || {}).sec || 0) / 60), act = activeDay(k), done = dayComplete(k), future = k > t;
+    const lvl = !act ? 0 : min >= state.plan.goal || u >= 25 ? 3 : min >= state.plan.goal / 2 || u >= 10 ? 2 : 1;
+    cells.push(`<button class="cal-d l${lvl} ${k === t ? 'today' : ''} ${k === sel ? 'sel' : ''}" data-act="calDay" data-k="${k}" ${future ? 'disabled' : ''} aria-label="${k}${done ? ', complete' : ''}"><span>${d}</span><i>${(L || {}).exam ? '🎓' : done ? '✅' : ''}</i></button>`);
+  }
+  const prev = new Date(y, m - 2, 1), next = new Date(y, m, 1), ymOf = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`, canNext = ymOf(next) <= `${ty}-${String(tm).padStart(2, '0')}`;
+  return `<div class="panel"><div class="row between"><h2>Calendar</h2><div class="row" style="gap:6px"><button class="small" data-act="calM" data-ym="${ymOf(prev)}" aria-label="Previous month">‹</button><b style="min-width:120px;text-align:center">${first.toLocaleDateString(ES() ? 'es' : 'en-US', {month: 'long', year: 'numeric'})}</b><button class="small" data-act="calM" data-ym="${ymOf(next)}" ${canNext ? '' : 'disabled'} aria-label="Next month">›</button></div></div>
+    <div class="cal">${DOW.map(d => `<b>${d.slice(0, 2)}</b>`).join('')}${cells.join('')}</div>
+    <p class="small muted" style="margin-top:6px">Darker = more practice · ✅ day complete (plan finished) · 🎓 exam taken. Tap a day to see its summary.</p>
+    ${daySummary(sel)}</div>`;
+}
+function daySummary(k) {
+  const L = state.log[k], [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), items = planItems(dt), ex = state.exams.filter(x => x.date === k);
+  const title = dt.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'});
+  if (!L || (!activeDay(k) && !ex.length)) return `<div class="daysum"><b>${title}</b><p class="small muted" style="margin-top:4px">${k === today() ? 'No practice yet today.' : 'No practice on this day.'}${isStudyDay(dt) ? '' : ' (Rest day in your plan.)'}</p></div>`;
+  const min = Math.round((L.sec || 0) / 60), study = isStudyDay(dt), doneN = items.filter(x => ((L.u || {})[x.m] || 0) >= x.n).length;
+  return `<div class="daysum"><div class="row between"><b>${title}</b>${dayComplete(k) ? '<span class="badge good">✅ Complete</span>' : ''}</div>
+    <div class="grid2" style="gap:8px;margin-top:8px"><div class="stat"><b>${min}</b><small>minutes</small></div><div class="stat"><b>${study ? `${doneN}/${items.length}` : '—'}</b><small>${study ? 'plan activities done' : 'rest day'}</small></div></div>
+    ${ex.length ? `<div style="margin-top:10px">${ex.map(x => `<button class="listbtn" data-go="#/exams/r/${state.exams.indexOf(x)}"><span class="grow">🎓 <b>${examName(x.n)}</b> · ${lvName(x.lv)}<small>${x.score} / ${x.total} · ${fmtMin(x.secs)} min</small></span><span class="badge ${x.pct >= EXAM_PASS ? 'good' : 'warn'}">${x.pct}%</span></button>`).join('')}</div>` : ''}
+    ${dayUnits(L) ? `<div style="margin-top:10px">${MODLIST.filter(mm => (L.u || {})[mm]).map(mm => { const it = items.find(x => x.m === mm), n = L.u[mm]; return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${MODS[mm].icon} ${MODS[mm].name}</span><span>${n} ${MODS[mm].unit}${it ? ` / ${it.n}${n >= it.n ? ' ✅' : ''}` : ''}</span></div>`; }).join('')}</div>` : ''}</div>`;
+}
+ACT.calDay = b => { S.cal_day = b.dataset.k; render(); };
+ACT.calM = b => { S.cal_ym = b.dataset.ym; render(); };
 ACT.progLv = b => { S.prog_lv = b.dataset.lv; render(); };
 function backupPanel() {
   return `<div class="panel"><h2>Backup</h2><p class="small muted">Your progress lives only in this browser. Save a backup file now and then, especially before changing phones or clearing browser data.</p>

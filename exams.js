@@ -158,7 +158,7 @@ function examSubmit() {
   const withReview = state.exams.filter(x => x.qs || x.wrong); if (withReview.length > EXAM_KEEP_REVIEW) withReview.slice(0, withReview.length - EXAM_KEEP_REVIEW).forEach(x => { delete x.qs; delete x.ans; delete x.wrong; });
   const D = dayLog(), first = !D.exam; D.exam = (D.exam || 0) + 1; // an exam completes the day
   state.examLive = null; save();
-  if (first) toast('🎉 Exam finished! Today counts as a complete day.', 4000);
+  if (first) toast('🎉 Exam finished! Today counts as a complete day.', 4000); // (the plan still shows what was really done)
   go('#/exams/r/' + (state.exams.length - 1));
 }
 

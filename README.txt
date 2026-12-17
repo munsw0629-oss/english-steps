@@ -1,5 +1,13 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.9.1: DAY COMPLETION, AVERAGE MINUTES, CALENDAR
+- A day is complete when you take an exam OR finish the day's plan (or both). The plan now always
+  shows what you really did; an exam no longer fills in the plan items.
+- Progress: new "average minutes per day practiced" (total minutes ÷ days practiced).
+- Progress: the 5-week squares are replaced by a month calendar (‹ › to change month). Darker days =
+  more practice, ✅ = plan finished, 🎓 = exam taken. Tap a day for its summary: minutes, plan
+  activities done, exams with scores (tap to open the result), and what was practiced in each area.
+
 NEW IN 1.9.0: PROGRESS BY PART
 - Each exam card shows how much of its part is done (✅ completed, 📌 studied) with a bar.
 - "See all ›" opens the part: every item in it, grouped by area, with its status (not started items

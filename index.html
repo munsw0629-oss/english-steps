@@ -195,6 +195,12 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .chart{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:10px}
 .chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:.72rem;color:var(--muted)}
 .chart div span{width:100%;background:var(--accent);border-radius:6px 6px 2px 2px;min-height:2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center}.cal>b{font-size:.72rem;color:var(--muted);font-weight:700}
+.cal-d{aspect-ratio:1;min-height:0;padding:2px;border-radius:9px;border:1px solid transparent;background:var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.82rem;font-weight:600;line-height:1.05;color:inherit}
+.cal-d i{font-style:normal;font-size:.7rem;height:.9em}.cal-d[disabled]{opacity:.35}
+.cal-d.l1{background:color-mix(in srgb,var(--accent) 30%,var(--line))}.cal-d.l2{background:color-mix(in srgb,var(--accent) 55%,var(--line))}.cal-d.l3{background:var(--accent);color:#fff}
+.cal-d.today{border-color:var(--ink,#222)}.cal-d.sel{outline:3px solid var(--accent);outline-offset:2px}
+.daysum{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
 .heat i{aspect-ratio:1;border-radius:5px;background:var(--line)}
 .heat i.l1{background:color-mix(in srgb,var(--accent) 35%,var(--line))}
