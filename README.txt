@@ -1,5 +1,19 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.10.0: 15 MORE READINGS (5 PER LEVEL) FROM FREE-TO-USE SOURCES — content/reading-pd.js
+All public domain; the source is shown under each passage (and in quiz/exam questions).
+- Beginner: The Little Red Hen (Sara Cone Bryant, 1907, exact text) and four Aesop fables retold
+  in simple English (Lion and Mouse, Tortoise and Hare, Ant and Grasshopper, Boy Who Cried Wolf).
+- Intermediate (exact texts): The Sun and the Wind, The Frog King, The Talkative Tortoise, The Gold
+  in the Orchard (Bryant, 1907); Buster Bear Wakes Up (Thornton W. Burgess, 1920).
+- Fluent (exact excerpts): Kennedy inaugural (1961) and George H. W. Bush inaugural (1989), U.S.
+  government works; Emma (Jane Austen, 1815); The Orphans and Lazy Lawrence (Maria Edgeworth, 1796).
+- Each has a "Helpful words" list and 4 questions with tricky wrong answers. They are part of the
+  reading quiz and the exams automatically (each level now has 9 passages split across the 5 parts).
+- Texts came from Project Gutenberg books and the U.S. inaugural addresses as packaged in the NLTK
+  corpora (github.com/nltk/nltk_data). Levels were checked with Flesch-Kincaid grade, sentence length
+  and share of 3+ syllable words against the app's existing passages.
+
 NEW IN 1.9.2: ACTIVITY-ONLY MINUTES, EXAM HISTORY
 - Study minutes now count only while doing activities: practice screens (flashcard sessions, root
   words, grammar lessons, reading passages, writing, speaking, small talk, listening), section

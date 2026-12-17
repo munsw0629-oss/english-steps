@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.9.2';
-const WHATS_NEW = 'Study minutes now count only while you do activities (practice, quizzes, exams). Each exam also has a History button.';
+const APP_VERSION = '1.10.0';
+const WHATS_NEW = 'New: 15 more reading passages (5 per level) from classic, free-to-use sources. They are in Reading, the quizzes and the exams.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 

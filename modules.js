@@ -273,7 +273,7 @@ VIEWS.reading = ([id]) => {
     <div class="hero"><span class="badge">${lvName(r.lv)}</span> ${statusBadge('reading', id)}<h1 style="margin-top:6px">${esc(r.title)}</h1>${esHtml(CES().titles && CES().titles[r.id], 'inline')}</div>
     <div class="panel"><div class="row" style="margin-bottom:12px"><button class="primary" data-act="readAll">▶ Read aloud</button><button data-act="readAll" data-slow="1">🐢 Slowly</button><button class="${tap ? 'on' : ''}" data-act="readTap" aria-pressed="${tap}">👆 Tap a word</button></div>
       <div class="passage ${tap ? 'tap' : ''}" id="passage">${P.html}</div>
-      <p class="note">${tap ? 'Tap any word to hear it and see its meaning.' : 'Tip: highlight a word to look it up, or a sentence to hear just that part.'}</p></div>
+      <p class="note">${tap ? 'Tap any word to hear it and see its meaning.' : 'Tip: highlight a word to look it up, or a sentence to hear just that part.'}</p>${r.source ? `<p class="small muted notr" style="margin-top:6px">📚 ${esc(r.source)}</p>` : ''}</div>
     ${r.gloss.length ? `<div class="panel"><h2>Helpful words</h2>${r.gloss.map(([w, d]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(d)}${esHtml(esFor(w), 'inline')}</div>${sayBtn(w)}</div>`).join('')}</div>` : ''}
     <div class="panel"><h2>Questions</h2>${r.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q[0])}</b>${R.order[i].map(o => `<button class="opt ${R.checked ? (o === q[1] ? 'right' : o === R.ans[i] ? 'wrong' : '') : R.ans[i] === o ? 'on' : ''}" data-act="rPick" data-id="${id}" data-i="${i}" data-o="${esc(o)}" ${R.checked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`).join('')}
     ${R.checked ? `<div class="fb ${right === r.qs.length ? 'good' : ''}"><b>Score: ${right} / ${r.qs.length}</b></div><button style="width:100%;margin-top:10px" data-act="rRetry" data-id="${id}">Try again</button>`
@@ -285,7 +285,7 @@ VIEWS.reading = ([id]) => {
 function readingQuizQ(it) {
   const r = C.reading.find(x => x.id === it.id); if (!r) return null;
   const q = pick(r.qs, 1)[0], text = r.text.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('');
-  return {q: `<span class="eyebrow">📖 ${esc(r.title)}</span><div class="qpassage notr" tabindex="0" aria-label="Passage">${text}</div><div style="margin-top:10px"><b>${esc(q[0])}</b></div>`, a: q[1], o: shuffle(q.slice(1)), why: ''};
+  return {q: `<span class="eyebrow">📖 ${esc(r.title)}</span><div class="qpassage notr" tabindex="0" aria-label="Passage">${text}${r.source ? `<p class="small muted">📚 ${esc(r.source)}</p>` : ''}</div><div style="margin-top:10px"><b>${esc(q[0])}</b></div>`, a: q[1], o: shuffle(q.slice(1)), why: ''};
 }
 ACT.readAll = b => { const box = $('passage'); if (!box) return; say(S.reading_plain, {slow: b.dataset.slow === '1', onword: at => highlightAt(box, at), onend: () => box.querySelectorAll('.w.hl').forEach(x => x.classList.remove('hl'))}); };
 ACT.readTap = () => { S.reading_tap = !S.reading_tap; render(); };
