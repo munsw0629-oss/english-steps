@@ -1,5 +1,22 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.8.0: HARDER, FAIRER QUESTIONS + FULL EXAM REVIEW
+(applies to the section quizzes and the exams)
+- Reading: the passage is shown with every question (scroll box). Weak wrong answers were rewritten.
+- Small talk: each line has two hand-written wrong replies that sound polite and are about as long
+  as the right one, but don't fit what was said (content/smalltalk-tricky.js).
+- Writing: the blank is a linking word (however, because, although…). Wrong choices fit the grammar
+  but not the meaning, and all choices use the same capitalization.
+- Listening (dictation): the wrong sentences are the same sentence with one or two words changed
+  (was/is, fifteen/fifty, Friday/Saturday, the/a, singular/plural…).
+- Vocabulary: wrong choices are the same part of speech and similar length; new "complete the
+  sentence" questions. Root words: wrong words share the same root. Speaking: same kind of word.
+- Most questions now have 4 choices.
+- Exams: "Review all questions" after an exam shows every question with your answer and the correct
+  one (filter All / Wrong / Right). Kept for the 10 most recent exams; scores are kept forever.
+- Files: quizgen.js and content/smalltalk-tricky.js (new), modules.js, exams.js, content/reading.js,
+  core.js, index.html, sw.js, README.txt.
+
 NEW IN 1.7.0: EXAMS
 - Practice › Exams: each level (Beginner, Intermediate, Fluent) has Exam 1–5 and a Final exam.
   Exam 1 covers the first fifth of that level's material (in course order), Exam 2 the next fifth,

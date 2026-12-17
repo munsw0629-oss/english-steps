@@ -104,12 +104,14 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .tile b{font-size:1.02rem}
 .tile small{color:var(--muted);font-weight:500;line-height:1.35}
 .markbar{margin-top:4px}
+.qpassage{max-height:46vh;overflow:auto;margin:8px 0 2px;padding:10px 14px;border:1px solid rgba(127,127,127,.28);border-radius:12px;background:rgba(127,127,127,.06);font-size:1rem;font-weight:400;line-height:1.55}.qpassage p{margin:0 0 .7em}.qpassage p:last-child{margin:0}
 .exhead{align-items:center}.extime{font-size:1.15rem}.extime b{font-variant-numeric:tabular-nums}.extime b.low{color:#c0392b}
 .exmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:10px}.exmap button{min-height:44px;padding:0;font-weight:700}
 .exmap button.ans{background:var(--accent);color:#fff;border-color:var(--accent)}.exmap button.cur{outline:3px solid var(--accent);outline-offset:2px}
 .exchart{width:100%;height:auto;margin-top:6px}.exchart text{font-size:10px;fill:currentColor;opacity:.65}.exchart .gl{stroke:currentColor;opacity:.12}
 .exchart .pass{stroke:#2e8b57;stroke-dasharray:4 4;opacity:.8}.exchart .passt{fill:#2e8b57;opacity:1}.exchart .ln{fill:none;stroke:var(--accent);stroke-width:2.5}
-.exchart circle.ok{fill:#2e8b57}.exchart circle.no{fill:#d08a2a}.exrev{border-top:1px solid rgba(127,127,127,.25);padding:12px 0}.exrev .bad{color:#c0392b}.exrev .good{color:#2e8b57}
+.exchart circle.ok{fill:#2e8b57}.exchart circle.no{fill:#d08a2a}.opt.rv{display:flex;align-items:center;gap:8px;cursor:default;border:2px solid rgba(127,127,127,.3);border-radius:14px}.opt.rv.right{border-color:#2e8b57;background:rgba(46,139,87,.12)}.opt.rv.wrong{border-color:#c0392b;background:rgba(192,57,43,.10)}.rvtag{font-size:.78rem;white-space:nowrap}.rvtag.good,.exrv .good{color:#2e8b57}.rvtag.bad,.exrv .bad{color:#c0392b}
+.exrev{border-top:1px solid rgba(127,127,127,.25);padding:12px 0}.exrev .bad{color:#c0392b}.exrev .good{color:#2e8b57}
 .navrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.navrow button{min-height:52px;font-size:1.05rem;font-weight:700}.navrow button[disabled]{opacity:.45}
 .navnote{margin-top:8px}.markbar .eyebrow{margin-bottom:8px}
 .marks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -266,6 +268,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 <script src="content/listening.js"></script>
 <script src="content/topics.js"></script>
 <script src="content/smalltalk.js"></script>
+<script src="content/smalltalk-tricky.js"></script>
 <script src="content/es-vocab.js"></script>
 <script src="content/es-grammar.js"></script>
 <script src="content/es-more.js"></script>
@@ -278,6 +281,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 <script src="dictionary.js"></script>
 <script src="speech-device.js"></script>
 <script src="grammar-check.js"></script>
+<script src="quizgen.js"></script>
 <script src="exams.js"></script>
 <script src="modules.js"></script>
 </body>

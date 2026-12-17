@@ -55,10 +55,10 @@ function rootQuizQ(it) {
   const r = findRoot(it.id); if (!r) return null;
   const all = C.roots.map(rootObj), ex = pick(r.ex, 1)[0], others = shuffle(all.filter(x => !rootsClash(x, r))), t = Math.floor(Math.random() * 3);
   const why = `<b>${esc(r.part)}</b> means “${esc(r.mean)}” (${r.ex.map(x => esc(x[0])).join(', ')}).`;
-  if (t === 0) return {q: `In the word <b>${esc(ex[0])}</b>, what does the ${typeName[r.type]} <b>${esc(r.part)}</b> mean?`, a: r.mean, o: shuffle([r.mean, ...uniq(others.map(x => x.mean), r.mean).slice(0, 2)]), why};
-  if (t === 1) { const words = uniq(others.flatMap(x => x.ex.map(e => e[0])).filter(w => !r.ex.some(e => e[0] === w)), ex[0]); return {q: `Which word means “${esc(ex[1])}”?`, a: ex[0], o: shuffle([ex[0], ...words.slice(0, 2)]), why: `${why} So <b>${esc(ex[0])}</b> = ${esc(ex[1])}.`}; }
+  if (t === 0) return {q: `In the word <b>${esc(ex[0])}</b>, what does the ${typeName[r.type]} <b>${esc(r.part)}</b> mean?`, a: r.mean, o: shuffle([r.mean, ...uniq(others.filter(x => x.type === r.type).map(x => x.mean), r.mean).slice(0, 3)]), why};
+  if (t === 1) { const words = uniq(others.flatMap(x => x.ex.map(e => e[0])).filter(w => !r.ex.some(e => e[0] === w)), ex[0]); return {q: `Which word means “${esc(ex[1])}”?`, a: ex[0], o: shuffle([ex[0], ...uniq(r.ex.map(e => e[0]).filter(w => w !== ex[0]).concat(qgLookalikes(ex[0], words, 3)), ex[0]).slice(0, 3)]), why: `${why} So <b>${esc(ex[0])}</b> = ${esc(ex[1])}.`}; }
   const same = uniq(others.filter(x => x.type === r.type).map(x => x.part), r.part);
-  return {q: `Which word part means “${esc(r.mean)}”?`, a: r.part, o: shuffle([r.part, ...same.slice(0, 2)]), why};
+  return {q: `Which word part means “${esc(r.mean)}”?`, a: r.part, o: shuffle([r.part, ...same.slice(0, 3)]), why};
 }
 // Two word parts "clash" if they share a meaning ("not", "water") or a spelling ("mis-" / "mis"),
 // so a quiz never offers two answers that are both right.
@@ -160,9 +160,18 @@ function vocabQuizQ(it) {
   let pool = w.lv === 'my' ? state.myWords.map(x => [x.w, '', x.def, x.ex]) : deckWords(w.deck, w.lv);
   pool = pool.filter(x => x[0] !== w.w && x[2] !== w.def);
   if (pool.length < 2) pool = pool.concat((C.vocab[state.profile.level] || C.vocab.B).filter(x => x[0] !== w.w));
-  const wrong = pick(pool, 2), rev = Math.random() < 0.5, why = `${w.ex ? `<i>${esc(w.ex)}</i> ${sayBtn(w.ex)}` : ''}${esHtml(esFor(w.w, w.deck))}`;
-  return rev ? {q: `<span class="eyebrow">What does this word mean?</span><div class="row" style="margin-top:4px"><b>${esc(w.w)}</b>${sayBtn(w.w)}</div>`, a: w.def, o: shuffle([w.def, ...wrong.map(x => x[2])]), why}
-    : {q: `<span class="eyebrow">Which word matches the meaning?</span><div style="margin-top:4px">${esc(w.def)}</div>`, a: w.w, o: shuffle([w.w, ...wrong.map(x => x[0])]), why};
+  const why = `${w.ex ? `<i>${esc(w.ex)}</i> ${sayBtn(w.ex)}` : ''}${esHtml(esFor(w.w, w.deck))}`;
+  // wrong choices: the same part of speech, close in length (so only the meaning gives the answer)
+  const same = pool.filter(x => !w.pos || x[1] === w.pos), near = (same.length >= 3 ? same : pool);
+  const defs = near.slice().sort((a, b) => Math.abs(a[2].length - w.def.length) - Math.abs(b[2].length - w.def.length) + (Math.random() - .5) * 8).slice(0, 3).map(x => x[2]);
+  const words = qgLookalikes(w.w, near.map(x => x[0]), 3);
+  const re = new RegExp('\\b' + w.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(s|es|d|ed|ing)?\\b', 'i'), m = w.ex && w.ex.match(re), t = Math.floor(Math.random() * 3);
+  if (t === 2 && m && w.ex.split(/\s+/).length >= 7) { // the word in its example sentence: the context decides
+    const ans = m[0], opts = qgLookalikes(w.w, near.map(x => x[0]), 3).map(x => m[1] && !/\s/.test(x) ? qgInflect(x, m[1]) : x).map(x => qgCase(x, ans));
+    return {q: `<span class="eyebrow">Which word completes the sentence?</span><div style="margin-top:4px"><i>${esc(w.ex.replace(re, '_____'))}</i></div>`, a: ans, o: shuffle(qgUniq([ans, ...opts])), why: `<b>${esc(w.w)}</b>: ${esc(w.def)}${esHtml(esFor(w.w, w.deck))}`};
+  }
+  return t === 0 ? {q: `<span class="eyebrow">What does this word mean?</span><div class="row" style="margin-top:4px"><b>${esc(w.w)}</b>${sayBtn(w.w)}</div>`, a: w.def, o: shuffle(qgUniq([w.def, ...defs])), why}
+    : {q: `<span class="eyebrow">Which word matches the meaning?</span><div style="margin-top:4px">${esc(w.def)}</div>`, a: w.w, o: shuffle(qgUniq([w.w, ...words])), why};
 }
 ACT.myAdd = () => {
   const w = $('mw').value.trim(), d = $('md').value.trim(), e = $('me').value.trim();
@@ -275,8 +284,8 @@ VIEWS.reading = ([id]) => {
 };
 function readingQuizQ(it) {
   const r = C.reading.find(x => x.id === it.id); if (!r) return null;
-  const q = pick(r.qs, 1)[0];
-  return {q: `<span class="eyebrow">📖 ${esc(r.title)}</span><div style="margin-top:4px">${esc(q[0])}</div>`, a: q[1], o: shuffle(q.slice(1)), why: ''};
+  const q = pick(r.qs, 1)[0], text = r.text.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('');
+  return {q: `<span class="eyebrow">📖 ${esc(r.title)}</span><div class="qpassage notr" tabindex="0" aria-label="Passage">${text}</div><div style="margin-top:10px"><b>${esc(q[0])}</b></div>`, a: q[1], o: shuffle(q.slice(1)), why: ''};
 }
 ACT.readAll = b => { const box = $('passage'); if (!box) return; say(S.reading_plain, {slow: b.dataset.slow === '1', onword: at => highlightAt(box, at), onend: () => box.querySelectorAll('.w.hl').forEach(x => x.classList.remove('hl'))}); };
 ACT.readTap = () => { S.reading_tap = !S.reading_tap; render(); };
@@ -333,11 +342,9 @@ function writingQuizQ(it) {
   const w = C.writing.find(x => x.id === it.id); if (!w) return null;
   const ms = state.wmist[it.id] || [];
   if (ms.length) { const m = pick(ms, 1)[0]; return {q: `<span class="eyebrow">✍️ From your writing</span><div style="margin-top:4px">Which is correct?</div>`, a: m.good, o: shuffle([m.good, m.bad]), why: esc(m.msg)}; }
-  const t = w.model && w.words.find(x => usesTarget(w.model, x) && !/\s/.test(x));
-  if (!t) return null;
-  const re = new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w*', 'i'), hit = w.model.match(re)[0];
-  const others = uniq(C.writing.flatMap(x => x.words).filter(x => !/\s/.test(x) && x.toLowerCase() !== t.toLowerCase() && !usesTarget(w.model, x)), t);
-  return {q: `<span class="eyebrow">✍️ ${esc(w.prompt)}</span><div style="margin-top:4px">Fill in the missing word:<br><i>${esc(w.model.replace(re, '_____'))}</i></div>`, a: hit, o: shuffle([hit, ...pick(others, 2)]), why: `<i>${esc(w.model)}</i>`};
+  if (!w.model) return null;
+  const b = qgLinkBlank(w.model, w.words); if (!b) return null;
+  return {q: `<span class="eyebrow">✍️ ${esc(w.prompt)}</span><div style="margin-top:4px">Read the whole text. Which word fits the blank?</div><div class="qpassage notr"><i>${esc(b.text)}</i></div>`, a: b.a, o: b.o, why: `<i>${esc(w.model)}</i>`};
 }
 // Remember a correction the learner accepted (a short phrase: wrong → right) for the writing quiz.
 // The phrase takes up to two words on each side, stopping at the sentence edge or at another problem.
@@ -521,10 +528,12 @@ MARK_AFTER.speaking = () => { stopMic(); render(); };
 function speakQuizQ(it) {
   const ph = it.id, ws = (ph.match(/[A-Za-z][A-Za-z’']*/g) || []).filter(w => w.length >= 4 && !/['’]/.test(w));
   if (!ws.length) return null;
-  const target = ws.slice().sort((a, b) => b.length - a.length)[Math.floor(Math.random() * Math.min(2, ws.length))];
+  // prefer a word whose part of speech is known, so the wrong choices can be the same kind of word
+  const known = ws.filter(w => qgPos(w) && !/^(have|that|this|with|from|your|what|when|there)$/i.test(w)), base = known.length ? known : ws;
+  const target = base.slice().sort((a, b) => b.length - a.length)[Math.floor(Math.random() * Math.min(2, base.length))];
   const pool = uniq(C.speaking.phrases[it.lv].concat(C.speaking.phrases.B).flatMap(p => (p.match(/[A-Za-z]+/g) || [])).filter(w => w.length >= 4 && w.toLowerCase() !== target.toLowerCase() && !ph.toLowerCase().includes(w.toLowerCase())).map(w => /^[A-Z]/.test(target) ? w[0].toUpperCase() + w.slice(1) : w.toLowerCase()), target);
   const blank = ph.replace(new RegExp('\\b' + target + '\\b'), '_____');
-  return {q: `<span class="eyebrow">🗣️ Fill in the missing word</span><div style="margin-top:4px">${esc(blank)}</div>`, a: target, o: shuffle([target, ...pick(pool, 2)]), why: `${esc(ph)} ${sayBtn(ph)}`};
+  return {q: `<span class="eyebrow">🗣️ Fill in the missing word</span><div style="margin-top:4px">${esc(blank)}</div>`, a: target, o: shuffle([target, ...qgLookalikes(target, (qgPos(target) ? [] : pool).concat((C.vocab[it.lv] || []).concat(C.vocab.B).filter(v => !qgPos(target) || v[1] === qgPos(target)).map(v => v[0]).filter(w => /^[a-z]{3,}$/i.test(w) && !ph.toLowerCase().includes(w.toLowerCase()))), 3)]), why: `${esc(ph)} ${sayBtn(ph)}`};
 }
 // Mic button text: idle / listening / loading the on-phone checker / checking what was said
 function micLabel(P, idle) {
@@ -663,8 +672,8 @@ VIEWS.smalltalk = ([id, sub = 'choose']) => {
 };
 function stQuizQ(it) {
   const x = C.smalltalk.find(z => z.id === it.id); if (!x) return null;
-  const t = pick(x.turns, 1)[0];
-  return {q: `<span class="eyebrow">${x.icon} ${esc(x.title)}</span><div class="small muted" style="margin-top:4px">They say:</div><div class="notr">“${esc(t[0])}”</div><div class="small muted" style="margin-top:4px">What is the best reply?</div>`, a: t[1], o: shuffle(t.slice(1, 4)), why: esc(t[4]), play: t[0]};
+  const ti = Math.floor(Math.random() * x.turns.length), t = x.turns[ti], tricky = ((C.stTricky || {})[x.id] || [])[ti];
+  return {q: `<span class="eyebrow">${x.icon} ${esc(x.title)}</span><div class="small muted" style="margin-top:4px">They say:</div><div class="notr">“${esc(t[0])}”</div><div class="small muted" style="margin-top:4px">Which reply fits what they said?</div>`, a: t[1], o: shuffle(tricky ? [t[1], ...tricky] : t.slice(1, 4)), why: tricky ? `Read each reply carefully: the others sound polite but don't match what was said (the time, the person, or the facts). ${esc(x.tip)}` : esc(t[4]), play: t[0]};
 }
 ACT.stHear = b => say(b.dataset.t, {speaker: 'B'});
 ACT.stPick = b => { const Q = S['smalltalk_c_' + b.dataset.id]; if (Q.pick != null) return; Q.pick = b.dataset.o; const t = C.smalltalk.find(z => z.id === b.dataset.id).turns[Q.i]; if (Q.pick === t[1]) Q.score++; addUnits('smalltalk'); render(); };
@@ -753,8 +762,9 @@ MARK_AFTER.listening = () => render();
 // Listening quiz: hear a sentence and pick it; or answer a question about a conversation (with a Play button)
 function listenQuizQ(it) {
   if (it.id.startsWith('d:')) {
-    const s = it.id.slice(2), others = C.listening.dictation[it.lv].filter(x => x !== s).sort((a, b) => Math.abs(a.length - s.length) - Math.abs(b.length - s.length)).slice(0, 5);
-    return {q: '<span class="eyebrow">⌨️ Dictation</span><div style="margin-top:4px">Play it, then choose the sentence you heard.</div>', a: s, o: shuffle([s, ...pick(others, 2)]), play: s, why: ''};
+    const s = it.id.slice(2); let near = qgNearSentences(s, 3);
+    if (near.length < 3) near = near.concat(pick(C.listening.dictation[it.lv].filter(x => x !== s).sort((a, b) => Math.abs(a.length - s.length) - Math.abs(b.length - s.length)).slice(0, 4), 3 - near.length));
+    return {q: '<span class="eyebrow">⌨️ Dictation</span><div style="margin-top:4px">Play it, then choose the sentence you heard. Listen closely: the choices differ by only a word or two.</div>', a: s, o: shuffle([s, ...near]), play: s, why: `<i>${esc(s)}</i>`};
   }
   const c = C.listening.clips.find(x => 'c:' + x.id === it.id); if (!c) return null;
   const q = pick(c.qs, 1)[0];

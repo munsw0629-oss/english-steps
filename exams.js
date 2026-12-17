@@ -5,7 +5,7 @@
    An exam in progress is saved, so it can be left and resumed. Results go to state.exams (score history).
    Exams don't change practice marks: they only measure. */
 'use strict';
-const EXAM_MIN = 30, EXAM_PASS = 70, EXAM_KEEP_REVIEW = 20;
+const EXAM_MIN = 30, EXAM_PASS = 70, EXAM_KEEP_REVIEW = 10;
 const EXAM_ORDER = ['vocab', 'roots', 'grammar', 'reading', 'smalltalk', 'speaking', 'listening', 'writing'];
 const EXAM_MIX = {
   part: {vocab: 10, roots: 6, grammar: 7, reading: 4, smalltalk: 3, speaking: 3, listening: 5, writing: 2},   // 40 questions
@@ -55,6 +55,7 @@ const examHist = (lv, n) => state.exams.filter(x => x.lv === lv && (n == null ||
 SHELL.exams = ([sub, arg]) => {
   if (sub === 'take') return examTake();
   if (sub === 'r') return examResult(+arg);
+  if (sub === 'rv') return examReview(+arg);
   const lv = S.exam_lv || state.profile.level, L = state.examLive;
   const card = n => {
     const h = examHist(lv, n), best = h.length ? Math.max(...h.map(x => x.pct)) : null, last = h[h.length - 1];
@@ -149,10 +150,10 @@ function examSubmit() {
     const ok = examOk(q, L.ans[i]); (by[q.sec] || (by[q.sec] = [0, 0]))[1]++;
     if (ok) { score++; by[q.sec][0]++; } else wrong.push({sec: q.sec, q: q.q, a: q.a, g: L.ans[i] == null ? '' : String(L.ans[i]), why: q.why || ''});
   });
-  const entry = {lv: L.lv, n: L.n, score, total: L.qs.length, pct: pct(score, L.qs.length), secs: Math.min(L.secs, EXAM_MIN * 60), date: today(), at: Date.now(), by, wrong};
+  const entry = {lv: L.lv, n: L.n, score, total: L.qs.length, pct: pct(score, L.qs.length), secs: Math.min(L.secs, EXAM_MIN * 60), date: today(), at: Date.now(), by, qs: L.qs, ans: L.ans};
   state.exams.push(entry);
-  // keep the answer review only for the most recent tries (scores are always kept)
-  const withReview = state.exams.filter(x => x.wrong); if (withReview.length > EXAM_KEEP_REVIEW) withReview.slice(0, withReview.length - EXAM_KEEP_REVIEW).forEach(x => delete x.wrong);
+  // keep the full question review only for the most recent tries (scores are always kept)
+  const withReview = state.exams.filter(x => x.qs || x.wrong); if (withReview.length > EXAM_KEEP_REVIEW) withReview.slice(0, withReview.length - EXAM_KEEP_REVIEW).forEach(x => { delete x.qs; delete x.ans; delete x.wrong; });
   state.examLive = null; save();
   go('#/exams/r/' + (state.exams.length - 1));
 }
@@ -172,7 +173,31 @@ function examResult(idx) {
       <p class="small muted">${fmtDate(x.date)}</p></div>
     <div class="panel"><h2>By area</h2>${EXAM_ORDER.filter(s => x.by[s]).map(s => { const [r, t] = x.by[s], p = pct(r, t); return `<div style="margin:10px 0"><div class="row between"><b>${MODS[s].icon} ${MODS[s].name}</b><span class="small">${r} / ${t} · ${p}%</span></div><div class="bar" style="margin-top:5px"><span style="width:${p}%;${p < EXAM_PASS ? 'background:var(--warn,#c58b2a)' : ''}"></span></div></div>`; }).join('')}
       ${weak.length ? `<p class="small" style="margin-top:10px"><b>Practice next:</b></p><div class="chips">${weak.map(s => `<button data-go="#/m/${s}">${MODS[s].icon} ${MODS[s].name}</button>`).join('')}</div>` : '<p class="small muted" style="margin-top:8px">Strong in every area. 👏</p>'}</div>
-    ${x.wrong && x.wrong.length ? `<details class="panel"><summary><b>Review your mistakes</b> <span class="small muted">(${x.wrong.length})</span></summary>${x.wrong.map(w => `<div class="exrev"><div class="eyebrow">${MODS[w.sec].icon} ${MODS[w.sec].name}</div><div style="margin-top:4px">${w.q}</div>
+    ${x.qs ? `<button class="listbtn primary" data-go="#/exams/rv/${idx}"><span style="font-size:1.5rem">📋</span><span class="grow">Review all ${x.total} questions<small>See every question with your answer and the correct answer</small></span>›</button>` : ''}
+    ${!x.qs && x.wrong && x.wrong.length ? `<details class="panel"><summary><b>Review your mistakes</b> <span class="small muted">(${x.wrong.length})</span></summary>${x.wrong.map(w => `<div class="exrev"><div class="eyebrow">${MODS[w.sec].icon} ${MODS[w.sec].name}</div><div style="margin-top:4px">${w.q}</div>
         <p class="small" style="margin-top:6px">Your answer: <b class="bad notr">${w.g ? esc(w.g) : '(no answer)'}</b></p><p class="small">Correct answer: <b class="good notr">${esc(w.a)}</b></p>${w.why ? `<div class="small muted notr" style="margin-top:4px">${w.why}</div>` : ''}</div>`).join('')}</details>` : ''}
     <div class="grid2"><button class="primary" data-act="exStart" data-lv="${x.lv}" data-n="${x.n}">Retake ${examName(x.n)}</button><button data-go="#/exams">All exams</button></div>`};
 }
+
+// ---------- Review: every question of one try, in one scroll ----------
+function examReview(idx) {
+  const x = state.exams[idx];
+  if (!x || !x.qs) return {title: 'Exams', back: '#/exams/r/' + idx, html: '<div class="panel">The questions of this try are no longer saved. (The app keeps them for your 10 most recent exams.)</div>'};
+  const f = S.exrv_f || 'all', ok = x.qs.map((q, i) => examOk(q, x.ans[i]));
+  const nWrong = ok.filter(v => !v).length, shown = x.qs.map((q, i) => i).filter(i => f === 'all' || (f === 'wrong') === !ok[i]);
+  const item = i => {
+    const q = x.qs[i], g = x.ans[i], none = g == null || g === '';
+    const opts = q.fill ? `<p style="margin-top:8px">Your answer: <b class="${ok[i] ? 'good' : 'bad'} notr">${none ? '(no answer)' : esc(g)}</b></p>${ok[i] ? '' : `<p>Correct answer: <b class="good notr">${esc(q.a)}</b></p>`}`
+      : q.o.map(o => { const right = o === q.a, mine = o === g; return `<div class="opt rv ${right ? 'right' : mine ? 'wrong' : ''}"><span class="grow notr">${esc(o)}</span>${right ? '<b class="rvtag good">✓ correct</b>' : ''}${mine && !right ? '<b class="rvtag bad">✗ your answer</b>' : ''}${mine && right ? '<b class="rvtag good">your answer</b>' : ''}</div>`; }).join('');
+    return `<div class="panel exrv"><div class="row between"><span class="eyebrow">${i + 1}. ${MODS[q.sec].icon} ${MODS[q.sec].name}</span><span class="badge ${ok[i] ? 'good' : 'warn'}">${ok[i] ? '✓ Right' : none ? '— No answer' : '✗ Wrong'}</span></div>
+      ${q.play ? `<div class="grid2" style="margin:8px 0"><button data-act="exRvPlay" data-x="${idx}" data-i="${i}">▶ Play</button><button data-act="exRvPlay" data-x="${idx}" data-i="${i}" data-slow="1">🐢 Slowly</button></div>` : ''}
+      <div style="margin-top:6px">${q.q}</div>${none && !q.fill ? '<p class="small muted" style="margin:6px 0">You did not answer this one.</p>' : ''}${opts}${q.why ? `<div class="small muted notr" style="margin-top:8px">${q.why}</div>` : ''}</div>`;
+  };
+  return {title: `Review · ${examName(x.n)}`, back: '#/exams/r/' + idx, html: `
+    <div class="hero"><h1>${x.score} / ${x.total} · ${x.pct}%</h1><p class="muted">${examName(x.n)} · ${lvName(x.lv)} · ${fmtDate(x.date)}</p></div>
+    <div class="chips" role="group" aria-label="Show"><button class="${f === 'all' ? 'on' : ''}" data-act="exRvF" data-f="all">All (${x.total})</button><button class="${f === 'wrong' ? 'on' : ''}" data-act="exRvF" data-f="wrong">✗ Wrong (${nWrong})</button><button class="${f === 'right' ? 'on' : ''}" data-act="exRvF" data-f="right">✓ Right (${x.total - nWrong})</button></div>
+    ${shown.map(item).join('') || '<p class="muted">Nothing here.</p>'}
+    <div class="grid2"><button class="primary" data-act="exStart" data-lv="${x.lv}" data-n="${x.n}">Retake ${examName(x.n)}</button><button data-go="#/exams">All exams</button></div>`};
+}
+ACT.exRvF = b => { S.exrv_f = b.dataset.f; render(); };
+ACT.exRvPlay = b => { const x = state.exams[+b.dataset.x], q = x && x.qs && x.qs[+b.dataset.i]; if (q) qzPlayQ(q, b.dataset.slow === '1'); };
