@@ -1,0 +1,29 @@
+# Publishes a copy of this app to the organization site used for app stores.
+# Runs on every push to main. Does nothing until the MIRROR_TOKEN secret is added.
+name: Publish store copy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push a fresh snapshot (no personal commit history)
+        env:
+          TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          REPO: ${{ vars.MIRROR_REPO || 'wiseman/dad_english' }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "MIRROR_TOKEN not set yet - skipping."; exit 0; fi
+          OWNER="${REPO%%/*}"; NAME="${REPO##*/}"
+          NEW="https://${OWNER}.github.io/${NAME}/"
+          rm -rf .git .github
+          grep -rlI "https://munsw0629-oss.github.io/english-steps/" . | xargs -r sed -i "s#https://munsw0629-oss.github.io/english-steps/#${NEW}#g"
+          git init -q -b main
+          git config user.name "Wiseman Apps"
+          git config user.email "noreply@users.noreply.github.com"
+          git add -A
+          git commit -qm "Publish ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" main
+          echo "Published to ${NEW}"
