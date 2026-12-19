@@ -1,5 +1,8 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+PRIVACY POLICY: privacy.html (needed for Google Play). Live at
+  https://munsw0629-oss.github.io/english-steps/privacy.html
+
 NEW IN 1.12.0: INSTALL APP BUTTON — install.js
 - Today shows an "Install Dad English" card (with "Not now"); Settings always has "Install the app"
   until it is installed. Android / Chrome / Edge: one tap opens the browser's install window.
