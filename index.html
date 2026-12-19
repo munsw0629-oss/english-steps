@@ -9,6 +9,12 @@
 <meta name="apple-mobile-web-app-title" content="Dad English">
 <meta name="description" content="Free English study app: root words, vocabulary, grammar, reading, writing, speaking and listening.">
 <title>Dad English — Daily English Practice</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dad English — free daily English practice">
+<meta property="og:description" content="Vocabulary, grammar, reading, listening, speaking and exams. Free, no sign-up, works offline. Install it on your phone.">
+<meta property="og:image" content="https://munsw0629-oss.github.io/english-steps/icon-512.png">
+<meta property="og:url" content="https://munsw0629-oss.github.io/english-steps/">
+<meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -104,6 +110,8 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 .tile b{font-size:1.02rem}
 .tile small{color:var(--muted);font-weight:500;line-height:1.35}
 .markbar{margin-top:4px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80}.sheet{position:fixed;left:0;right:0;bottom:0;z-index:81;max-width:640px;margin:0 auto;background:var(--panel,#fff);color:inherit;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:85vh;overflow:auto}
+.panel.install{border:2px solid var(--accent)}.steps{margin:10px 0 0 20px;line-height:1.6}.steps li{margin-bottom:6px}
 .exprog{display:block;width:100%;text-align:left;background:transparent;border:0;box-shadow:none;padding:2px 0 14px;margin:0;min-height:0;font-weight:400;color:inherit;border-bottom:1px solid rgba(127,127,127,.18);border-radius:0}.exprog:last-child{border-bottom:0}
 .exbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}.exbtns button{min-width:92px}
 .extag{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.22);font-size:.82em;font-weight:700;vertical-align:2px}
@@ -292,6 +300,7 @@ main{max-width:760px;margin:auto;padding:16px 16px calc(var(--nav-h) + 90px + en
 <script src="speech-device.js"></script>
 <script src="grammar-check.js"></script>
 <script src="quizgen.js"></script>
+<script src="install.js"></script>
 <script src="exams.js"></script>
 <script src="placement.js"></script>
 <script src="modules.js"></script>

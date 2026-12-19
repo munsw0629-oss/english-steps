@@ -1,5 +1,13 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.12.0: INSTALL APP BUTTON — install.js
+- Today shows an "Install Dad English" card (with "Not now"); Settings always has "Install the app"
+  until it is installed. Android / Chrome / Edge: one tap opens the browser's install window.
+  iPhone / iPad: shows the Safari steps (Share › Add to Home Screen). Hidden once installed.
+- manifest.webmanifest now has app screenshots (screenshots/) and categories, so Chrome and Edge
+  show a richer, app-store-style install window.
+- Link previews: Facebook and other sites now show the app title, description and icon.
+
 NEW IN 1.11.0: A LONGER, MORE ACCURATE LEVEL CHECK — placement.js
 - 30 questions (was 12): 10 per level, each with 3 grammar, 3 vocabulary, 2 reading (passage shown)
   and 2 listening (choose the sentence you heard), from easy to hard. About 12–15 minutes.

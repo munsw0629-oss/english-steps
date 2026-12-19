@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.11.0';
-const WHATS_NEW = 'New: a longer, more accurate level check (30 questions with reading and listening, plus an “I don’t know” button). Find it in Practice › Level check.';
+const APP_VERSION = '1.12.0';
+const WHATS_NEW = 'New: an Install app button, so Dad English can sit on your home screen like a regular app.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -502,7 +502,7 @@ SHELL.today = () => {
   const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
-  <div class="hero"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>
+  <div class="hero"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>${typeof installBanner === 'function' ? installBanner() + installSheet() : ''}
   <div class="panel"><div class="row">
     <div class="ring" style="--p:${pct(mins, goal)}"><div><span><b>${mins}</b><br><small class="muted">of ${goal} min</small></span></div></div>
     <div class="grow stack">
@@ -659,6 +659,7 @@ SHELL.settings = () => {
   const voices = TTS.voices;
   return {title: 'Settings', after: () => { checkOffline(); refreshDictStat(); if (route()[1] === 'speech' && !S.srScrolled) { S.srScrolled = true; const el = $('speech'); if (el) el.scrollIntoView({block: 'start'}); } }, html: `
   <div class="hero"><h1>Settings</h1></div>
+  ${typeof installPanel === 'function' ? installPanel() + installSheet() : ''}
   <div class="panel"><h2>Help language · Idioma de ayuda</h2>
     <p class="small muted notr">Menus and explanations in your language. The English you practice stays in English. · Menús y explicaciones en tu idioma. El inglés que practicas sigue en inglés.</p>
     <div class="grid2" style="margin-top:10px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en"><span class="notr">English only</span></button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es"><span class="notr">🇪🇸 Español</span></button></div></div>
