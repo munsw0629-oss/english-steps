@@ -100,8 +100,7 @@ function wlCardHtml() {
       </div></div>
     <div id="wlctl">${f ? WL_CTL : ''}</div>`;
 }
-const WL_CTL = `<p class="center small muted" style="margin:10px 0 8px">Swipe the card <b>⬆️ up</b> if you knew it, <b>⬇️ down</b> if it's new to you, or tap a button.</p>
-  <div class="grid2"><button class="primary big-btn" data-act="wlAns" data-k="1">⬆️ I knew it</button><button class="big-btn" data-act="wlAns" data-k="0">⬇️ New to me</button></div>`;
+const WL_CTL = `<div class="swipehelp"><div><span>⬆️</span><b>Swipe up</b><small>I knew it</small></div><div><span>⬇️</span><b>Swipe down</b><small>New to me</small></div></div>`;
 // Flip in place (no full redraw) so the card visibly turns over.
 ACT.wlFlip = () => {
   const V = S.wls; if (!V) return;
@@ -159,7 +158,9 @@ function wlAnswer(k) {
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
   document.addEventListener('keydown', e => {
-    if (!card(document.activeElement) || !S.wls) return;
+    const a = document.activeElement;
+    if (a && a.id === 'vcard' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ACT.vFlip(); return; }   // vocabulary flashcards
+    if (!card(a) || !S.wls) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ACT.wlFlip(); setTimeout(() => { const c = $('wlcard'); if (c) c.focus(); }, 0); }
     else if (S.wls.flip && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); wlAnswer(e.key === 'ArrowUp'); }
   });

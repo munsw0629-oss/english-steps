@@ -80,7 +80,7 @@ const TIPS = {
       '<b>📘 Aprender</b> muestra una parte a la vez con su significado y ejemplos. Toca 🔊 para escucharlos y luego márcala.',
       '<b>🏁 Prueba</b> pregunta sobre las partes que marcaste. Una respuesta correcta la marca ✅ Terminado.']}},
   'm/vocab': {icon: '🗂️', en: {t: 'Vocabulary flashcards', s: [
-      'Look at the word, try to remember it, then tap <b>Show meaning</b>.',
+      'Look at the word, try to remember it, then tap the card to turn it over.',
       'Then mark it: <b>🔁 Again</b> if you forgot (tomorrow), <b>📌 Need more practice</b> (in 2 days), <b>💪 Confident</b> (goes to the quiz) or <b>✅ Completed</b>.',
       '<b>🏁 Quiz</b> checks your Confident words. A right answer marks the word ✅ Completed.',
       'Choose a deck (General, Business, Church…) at the top. Add your own words in <b>📝 My words</b>.']},

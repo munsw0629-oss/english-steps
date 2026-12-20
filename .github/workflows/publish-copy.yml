@@ -13,7 +13,7 @@ jobs:
       - name: Push a fresh snapshot (no personal commit history)
         env:
           TOKEN: ${{ secrets.MIRROR_TOKEN }}
-          REPO: ${{ vars.MIRROR_REPO || 'wiseman/dad_english' }}
+          REPO: ${{ vars.MIRROR_REPO || 'wiseman-sw/dad_english' }}
         run: |
           if [ -z "$TOKEN" ]; then echo "MIRROR_TOKEN not set yet - skipping."; exit 0; fi
           OWNER="${REPO%%/*}"; NAME="${REPO##*/}"

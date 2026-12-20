@@ -101,6 +101,17 @@ function flashCard(w, flip) {
     <div class="word">${esc(w.w)}</div><div class="row">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
     ${flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>`;
 }
+// Flashcard that turns over when tapped (front: the word; back: meaning, help and example).
+function flipCard(w, flip) {
+  const badge = `<span class="badge">${w.lv === 'my' ? 'My word' : (w.deck !== 'general' ? DECKS()[w.deck].icon + ' ' + esc(DECKS()[w.deck].name) + ' · ' : '') + lvName(w.lv)}</span> ${statusBadge('vocab', w.id)}`;
+  return `<div class="wlcard noswipe ${flip ? 'flipped' : ''}" id="vcard" data-act="vFlip" role="button" tabindex="0" aria-label="${esc(w.w)}. Tap to ${flip ? 'turn the card back' : 'see the meaning'}.">
+    <div class="wlinner">
+      <div class="wlface front"><div>${badge}</div><div class="word">${esc(w.w)}</div><div class="row" style="justify-content:center">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
+        <div class="wlhint">👆 Tap the card to see the meaning</div></div>
+      <div class="wlface back"><div class="row" style="justify-content:center"><b style="font-size:1.5rem">${esc(w.w)}</b>${sayBtn(w.w)}</div><span class="muted small">${esc(w.pos)}</span>
+        <p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${w.ex ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}</div>
+    </div></div>`;
+}
 VIEWS.vocab = ([sub = 'cards', id]) => {
   const lv = modLv('vocab'), deck = curDeck(), dk = DECKS()[deck];
   let body = '';
@@ -118,7 +129,7 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
       const W = wlState();
       body = `<button class="listbtn ${lv === 'F' ? 'primary' : ''}" data-go="#/m/vocab/lib" style="margin-bottom:12px"><span style="font-size:1.6rem">📚</span><span class="grow">Word Library · Level ${W.lv}<small>${lv === 'F' ? 'Harder words for you: ' : ''}8,800+ words from everyday to rare, plus Law, Medical, Business and Tech</small></span>›</button>
         <div class="panel"><h2>Flashcards</h2>
-        <div class="howto"><div><span>👀</span>See the word. Try to remember the meaning.</div><div><span>👆</span>Tap <b>Show meaning</b>.</div><div><span>🏷️</span>Mark it: <b>🔁 Again</b> (tomorrow) · <b>📌 Need practice</b> (in 2 days) · <b>💪 Confident</b> (goes to the quiz) · <b>✅ Completed</b> (done).</div></div>
+        <div class="howto"><div><span>👀</span>See the word. Try to remember the meaning.</div><div><span>👆</span>Tap the card to turn it over and see the meaning.</div><div><span>🏷️</span>Mark it: <b>🔁 Again</b> (tomorrow) · <b>📌 Need practice</b> (in 2 days) · <b>💪 Confident</b> (goes to the quiz) · <b>✅ Completed</b> (done).</div></div>
         <button class="${due.length ? 'primary ' : ''}listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">Review words that are due<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>
         <button class="listbtn" data-act="vStart" data-k="new" ${fresh.length ? '' : 'disabled'}><span style="font-size:1.5rem">✨</span><span class="grow">Learn new ${deck === 'general' ? '' : esc(dk.name) + ' '}words · ${lvName(lv)}<small>${fresh.length} of ${deckWords(deck, lv).length} still new</small></span></button>
         ${myNew.length ? `<button class="listbtn" data-act="vStart" data-k="my"><span style="font-size:1.5rem">📝</span><span class="grow">Learn my own words<small>${myNew.length} new</small></span></button>` : ''}</div>`;
@@ -130,8 +141,9 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
       if (!w) { V.i++; return VIEWS.vocab([sub]); }
       body = `<div class="row between"><span class="muted">Card ${V.i + 1} of ${V.q.length}</span><button class="small ghost" data-act="vEnd">End session</button></div>
         <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.q.length)}%"></span></div>
-        ${flashCard(w, V.flip)}
-        ${V.flip ? markBar('vocab', w.id, {compact: true, q: 'How well did you know it?', noClear: true}) : `<button class="primary" style="width:100%" data-act="vFlip">Show meaning</button>${V.i > 0 ? `<button class="ghost" style="width:100%;margin-top:8px" data-act="navPrev" data-sec="vocab" data-id="${esc(w.id)}">‹ Previous card</button>` : ''}`}`;
+        ${flipCard(w, V.flip)}
+        <div class="flip-after" style="margin-top:12px">${markBar('vocab', w.id, {compact: true, q: 'How well did you know it?', noClear: true})}</div>
+        <div class="flip-before">${V.i > 0 ? `<button class="ghost" style="width:100%;margin-top:12px" data-act="navPrev" data-sec="vocab" data-id="${esc(w.id)}">‹ Previous card</button>` : ''}</div>`;
     }
   } else if (sub === 'quiz') {
     body = quizHtml('vocab', allVocabItems(), vocabQuizQ, {back: '#/m/vocab/cards'});
@@ -158,7 +170,11 @@ ACT.vStart = b => {
   const q = k === 'due' ? dueIds().slice(0, 25) : k === 'new' ? newIds(lv, curDeck()).slice(0, 10) : myItems().filter(it => itemStatus('vocab', it.id) === 'new').map(it => it.id).slice(0, 10);
   if (!q.length) return; S.vocab_s = {q, i: 0, flip: false, n: 0}; render();
 };
-ACT.vFlip = () => { S.vocab_s.flip = true; render(); };
+ACT.vFlip = () => {
+  const V = S.vocab_s; if (!V) return;
+  V.flip = !V.flip;
+  const c = $('vcard'); if (c) c.classList.toggle('flipped', V.flip); else render();
+};
 MARK_AFTER.vocab = id => { const V = S.vocab_s; if (inSession('vocab') && V && V.q[V.i] === id) { V.seen = V.seen || {}; if (!V.seen[id]) { V.seen[id] = 1; V.n++; addUnits('vocab'); } } render(); };
 ACT.vEnd = () => { delete S.vocab_s; render(); };
 function vocabQuizQ(it) {

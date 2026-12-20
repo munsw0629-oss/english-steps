@@ -1,5 +1,7 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
-NEW IN 1.13.4
-- Word Library cards are now flip cards: tap the card to turn it over and see the meaning, then swipe
-  the card up (I knew it) or down (New to me). The two buttons still work too.
+NEW IN 1.13.5
+- Word Library: only swiping now (up = I knew it, down = New to me); the two buttons were removed.
+- Vocabulary flashcards flip over when tapped, like the Word Library (no swiping). The marks
+  (Again / Need more practice / Confident / Completed) appear after the card is turned over.
+- The store-copy step now publishes to wiseman-sw/dad_english.

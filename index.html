@@ -309,6 +309,14 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 .wlcard.to-up .wlswipe.up,.wlcard.to-down .wlswipe.down{opacity:1}
 .wlcard.to-up .wlface{border-color:var(--good)}.wlcard.to-down .wlface{border-color:#d97706}
 @media (prefers-reduced-motion:reduce){.wlinner{transition:none}}
+
+/* 1.13.5: flashcards flip too (no swipe), swipe help for the Word Library */
+.wlcard.noswipe{touch-action:auto}
+.wlcard:not(.flipped)~.flip-after{display:none}
+.wlcard.flipped~.flip-before{display:none}
+.swipehelp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.swipehelp>div{display:flex;flex-direction:column;align-items:center;padding:10px;border-radius:16px;background:var(--soft);text-align:center}
+.swipehelp span{font-size:1.6rem}.swipehelp small{color:var(--muted)}
 </style>
 </head>
 <body>
