@@ -84,7 +84,7 @@ function plResult(P) {
 SHELL.placement = () => {
   const back = state.profile.setup ? '#/settings' : '#/welcome';
   const P = S.pl;
-  if (!P) return {title: 'Level check', back, html: `<div class="hero"><h1>🎯 Level check</h1><p class="muted">${PL_N} questions · about 8 minutes · grammar, words, reading and listening</p></div>
+  if (!P) return {title: 'Level check', back, html: `<div class="hero hero-dad"><div class="grow"><h1>🎯 Level check</h1><p class="muted">${PL_N} questions · about 8 minutes · grammar, words, reading and listening</p></div>${dadImg('dad-hero')}</div>
     <div class="panel"><h2>How it works</h2>
       <div class="howto"><div><span>✅</span>Right answer → the next question is <b>harder</b>.</div><div><span>❌</span>Wrong answer → the next question is <b>easier</b>.</div>
       <div><span>💡</span>After each answer you see if you were right, and why.</div>
@@ -115,7 +115,7 @@ function plResultHtml(P) {
   const path = [PL_START, ...P.hist.map(h => h.th1)];
   const bands = [[0, 1, 'Beg.', 'var(--accent)'], [1, 2, 'Int.', 'var(--good)'], [2, 3, 'Flu.', 'var(--accent)']];
   const f = S.plRv || (P.hist.some(h => !h.ok) ? 'wrong' : 'all'), list = P.hist.map((h, i) => [h, i]).filter(([h]) => f === 'all' || !h.ok);
-  return `<div class="panel center"><div style="font-size:2.6rem">🎯</div><h1>Your level: ${lvName(R.rec)}</h1><p style="margin-top:6px">${R.why}</p><p class="small muted" style="margin-top:6px">${LV[R.rec].desc}</p>
+  return `<div class="panel center">${dadPop('🎯')}<h1>Your level: ${lvName(R.rec)}</h1><p style="margin-top:6px">${R.why}</p><p class="small muted" style="margin-top:6px">${LV[R.rec].desc}</p>
       <button class="primary" style="width:100%;margin-top:14px" data-act="plUse" data-lv="${R.rec}">Use ${lvName(R.rec)}</button>
       <div class="row" style="justify-content:center;margin-top:10px">${LVS.filter(l => l !== R.rec).map(l => `<button class="small" data-act="plUse" data-lv="${l}">Choose ${lvName(l)} instead</button>`).join('')}</div></div>
     <div class="panel"><h2>Your path</h2><p class="small muted">The line goes up after a right answer and down after a wrong one. Your level is the highest one where you got most questions right.</p>${pathSvg(path, 0, 3, null, bands)}</div>

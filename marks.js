@@ -145,14 +145,14 @@ function quizHtml(sec, items, makeQ, opts = {}) {
   if (!Q) {
     const pool = quizPool(sec, items), qs = [];
     for (const it of pool) { if (qs.length >= QUIZ_MAX) break; const q = makeQ(it); if (q) { q.key = it.id; qs.push(q); } }
-    if (!qs.length) return `<div class="panel center"><div style="font-size:2.4rem">🏁</div><h2>Nothing to quiz yet</h2>
+    if (!qs.length) return `<div class="panel center">${dadPop('🏁')}<h2>Nothing to quiz yet</h2>
       <p class="muted" style="margin-top:6px">The quiz only uses material you have reviewed. While you practice, mark items <b>💪 Confident</b> (or Again / Need more practice). They will show up here.</p>
       ${opts.back ? `<button class="primary" style="width:100%;margin-top:12px" data-go="${opts.back}">Go practice</button>` : ''}</div>`;
     Q = S['quiz_' + sec] = {qs, i: 0, score: 0, pick: null, done: 0, again: 0};
   }
   if (Q.i >= Q.qs.length) {
     const left = quizPool(sec, items).length;
-    return `<div class="panel center"><div style="font-size:2.6rem">${Q.score === Q.qs.length ? '🌟' : '🏁'}</div><h1>${Q.score} / ${Q.qs.length}</h1>
+    return `<div class="panel center">${dadPop(Q.score === Q.qs.length ? '🌟' : '🏁')}<h1>${Q.score} / ${Q.qs.length}</h1>
       <p style="margin-top:8px">✅ ${Q.done} moved to Completed</p>${Q.again ? `<p>🔁 ${Q.again} will come back tomorrow</p>` : ''}
       <div class="grid2" style="margin-top:14px">${left ? `<button class="primary" data-act="qzNew" data-sec="${sec}">New quiz (${left})</button>` : ''}${opts.back ? `<button data-go="${opts.back}">Back to practice</button>` : ''}</div></div>`;
   }

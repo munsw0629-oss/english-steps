@@ -17,7 +17,6 @@
 <meta name="twitter:card" content="summary">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" sizes="48x48">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* ---------- Theme variables (set by app.js) ---------- */
@@ -319,6 +318,16 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 .swipehelp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
 .swipehelp>div{display:flex;flex-direction:column;align-items:center;padding:10px;border-radius:16px;background:var(--soft);text-align:center}
 .swipehelp span{font-size:1.6rem}.swipehelp small{color:var(--muted)}
+
+/* 1.15: Dad, the app's character (from SW's drawing) */
+.dad{display:block;height:auto;user-select:none;pointer-events:none}
+.dadpop{position:relative;width:118px;margin:0 auto 6px}
+.dadpop .dad{width:118px}
+.dadpop .bubble{position:absolute;top:-6px;right:-30px;background:var(--panel);border:2px solid var(--line);border-radius:18px 18px 18px 4px;padding:4px 9px;font-size:1.5rem;line-height:1.2;box-shadow:0 3px 10px rgba(0,0,0,.08);animation:bob 1.6s ease-in-out infinite}
+.hero-dad{display:flex;align-items:flex-end;gap:10px}
+.dad-hero{width:84px;flex:0 0 auto;margin-bottom:-4px}
+.dad-sm{width:64px}
+@media (prefers-reduced-motion:reduce){.dadpop .bubble{animation:none}}
 </style>
 </head>
 <body>

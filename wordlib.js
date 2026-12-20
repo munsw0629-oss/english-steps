@@ -49,13 +49,13 @@ function wlHtml() {
   const chip = n => `<button class="${n === lv ? 'on' : ''}" data-act="wlLevel" data-n="${n}" aria-label="Level ${n}">${n}</button>`;
   const ex = C.expert || {};
   return `<div class="panel">
-      <div class="row between"><div><div class="eyebrow">Your word level</div><h1 style="margin-top:2px">Level ${lv} <span class="small muted">of 10</span></h1><div class="muted">${WL_BAND(lv)}</div></div><div style="font-size:3rem" aria-hidden="true">📚</div></div>
+      <div class="row between"><div><div class="eyebrow">Your word level</div><h1 style="margin-top:2px">Level ${lv} <span class="small muted">of 10</span></h1><div class="muted">${WL_BAND(lv)}</div></div>${dadImg('dad-sm')}</div>
       <div class="bar" style="margin:10px 0 4px"><span style="width:${pct(seen, wlTotal(src))}%"></span></div><div class="small muted">${seen} of ${wlTotal(src)} words seen at this level</div>
       <button class="primary" style="width:100%;margin-top:14px;font-size:1.1rem" data-act="wlStart" data-src="${src}">▶ Learn ${WL_SESSION} words</button>
       <button style="width:100%;margin-top:8px" data-act="wlTestStart">🎯 Find my word level <span class="small muted">· 15 questions</span></button>
     </div>
     <div class="panel"><h2>How it works</h2>
-      <div class="howto"><div><span>👀</span>See a word.</div><div><span>✅</span>Know it? Tap <b>I knew it</b>.</div><div><span>🆕</span>New? Tap <b>New to me</b>. It goes to <b>My words</b> for practice.</div><div><span>⬆️</span>Know 8 of 10? You move up a level.</div></div></div>
+      <div class="howto"><div><span>👀</span>See a word.</div><div><span>👆</span>Tap the card to see the meaning.</div><div><span>⬆️</span>Knew it? Swipe the card <b>up</b>.</div><div><span>⬇️</span>New to you? Swipe it <b>down</b>. It goes to <b>My words</b> for practice.</div><div><span>🚀</span>Know 8 of 10? You move up a level.</div></div></div>
     <div class="panel"><h2>Choose a level</h2><p class="small muted">Level 1 has the most common words. Level 10 has rare words. Words are graded by how often they appear in real English.</p>
       <div class="chips lvchips" role="group" aria-label="Word level">${Array.from({length: WL_MAX}, (_, i) => chip(i + 1)).join('')}</div></div>
     <div class="panel"><h2>🎓 Expert words</h2><p class="small muted">Words for special fields. Core first, then Advanced.</p>
@@ -80,7 +80,7 @@ function wlCardHtml() {
   const V = S.wls;
   if (V.i >= V.items.length) {
     const k = V.res.filter(r => r.k).length, n = V.res.length, nw = n - k;
-    return `<div class="panel center"><div style="font-size:2.8rem">${V.moved > 0 ? '🚀' : '🎉'}</div><h1>You knew ${k} of ${n}</h1>
+    return `<div class="panel center">${dadPop(V.moved > 0 ? '🚀' : '🎉')}<h1>You knew ${k} of ${n}</h1>
       ${V.msg ? `<p style="margin-top:8px"><b>${V.msg}</b></p>` : ''}
       ${nw ? `<p class="muted" style="margin-top:6px">${nw} new word${nw > 1 ? 's' : ''} added to <b>My words</b>. Practice them in Flashcards › Learn my own words.</p>` : ''}
       <div class="grid2" style="margin-top:14px"><button class="primary" data-act="wlStart" data-src="${V.src[0] === 'L' ? 'L' + wlState().lv : V.src}">▶ 10 more words</button><button data-act="wlEnd">Done</button></div>
@@ -190,7 +190,7 @@ function wltNext() {
 function wlTestHtml() {
   const T = S.wlt;
   if (T.done) {
-    return `<div class="panel center"><div style="font-size:2.8rem">🎯</div><h1>Your word level: ${T.res}</h1><p class="muted">${WL_BAND(T.res)}</p>
+    return `<div class="panel center">${dadPop('🎯')}<h1>Your word level: ${T.res}</h1><p class="muted">${WL_BAND(T.res)}</p>
       <p style="margin-top:8px">You answered ${T.hist.filter(h => h.ok).length} of ${T.hist.length} correctly. Your new words will start at Level ${T.res}.</p>
       <div class="grid2" style="margin-top:14px"><button class="primary" data-act="wlStart" data-src="L${T.res}">▶ Learn Level ${T.res} words</button><button data-act="wltEnd">Done</button></div></div>
       <div class="panel"><h2>Your path</h2>${pathSvg(T.hist.map(h => h.lv), 1, WL_MAX, n => 'L' + n)}</div>`;

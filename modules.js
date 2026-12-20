@@ -6,7 +6,7 @@
 // ============================================================
 function caughtUpHtml(sec, items, lv) {
   const n = quizCount(sec, items);
-  return `<div class="panel center"><div style="font-size:2.4rem">🎉</div><h2>All caught up at this level</h2>
+  return `<div class="panel center">${dadPop('🎉')}<h2>All caught up at this level</h2>
     <p class="muted" style="margin-top:6px">Nothing new or due right now. Items you marked will come back on their day.</p>
     <div class="grid2" style="margin-top:12px">${n ? `<button class="primary" data-go="#/m/${sec}/quiz">🏁 Take the quiz (${n})</button>` : ''}<button data-go="#/m/${sec}/list">📋 See the full list</button></div></div>`;
 }
@@ -135,7 +135,7 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
         ${myNew.length ? `<button class="listbtn" data-act="vStart" data-k="my"><span style="font-size:1.5rem">📝</span><span class="grow">Learn my own words<small>${myNew.length} new</small></span></button>` : ''}</div>`;
     } else if (V.i >= V.q.length) {
       const n = quizCount('vocab', allVocabItems());
-      body = `<div class="panel center"><div style="font-size:2.6rem">🎉</div><h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p><p class="small" style="margin-top:6px">Too easy? <a href="#/m/vocab/lib">📚 Try the Word Library</a>. It moves up when you know the words.</p><div class="grid2" style="margin-top:14px"><button class="primary" data-act="vEnd">Back to flashcards</button>${n ? `<button data-go="#/m/vocab/quiz">🏁 Quiz (${n})</button>` : ''}</div></div>`;
+      body = `<div class="panel center">${dadPop('🎉')}<h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p><p class="small" style="margin-top:6px">Too easy? <a href="#/m/vocab/lib">📚 Try the Word Library</a>. It moves up when you know the words.</p><div class="grid2" style="margin-top:14px"><button class="primary" data-act="vEnd">Back to flashcards</button>${n ? `<button data-go="#/m/vocab/quiz">🏁 Quiz (${n})</button>` : ''}</div></div>`;
     } else {
       const w = word(V.q[V.i]);
       if (!w) { V.i++; return VIEWS.vocab([sub]); }
@@ -657,7 +657,7 @@ VIEWS.smalltalk = ([id, sub = 'choose']) => {
     const Q = S['smalltalk_c_' + id] || (S['smalltalk_c_' + id] = {i: 0, pick: null, score: 0, order: x.turns.map(t => shuffle(t.slice(1, 4)))});
     if (Q.i >= x.turns.length) {
       const sc = pct(Q.score, x.turns.length); state.scores['st:' + id] = Math.max(state.scores['st:' + id] || 0, sc); save();
-      body = `<div class="panel center"><div style="font-size:2.6rem">${Q.score === x.turns.length ? '🌟' : '💬'}</div><h1>${Q.score} / ${x.turns.length}</h1><p class="muted">Now try saying the replies out loud in Role-play.</p>
+      body = `<div class="panel center">${dadPop(Q.score === x.turns.length ? '🌟' : '💬')}<h1>${Q.score} / ${x.turns.length}</h1><p class="muted">Now try saying the replies out loud in Role-play.</p>
         <div class="grid2" style="margin-top:14px"><button data-act="stAgain" data-id="${id}">Try again</button><button class="primary" data-go="#/m/smalltalk/${id}/roleplay">Role-play ›</button></div></div>`;
     } else {
       const t = x.turns[Q.i], a = Q.pick;
@@ -672,7 +672,7 @@ VIEWS.smalltalk = ([id, sub = 'choose']) => {
   } else {
     const P = S['smalltalk_r_' + id] || (S['smalltalk_r_' + id] = {i: 0});
     if (P.i >= x.turns.length) {
-      body = `<div class="panel center"><div style="font-size:2.6rem">🎉</div><h1>Conversation complete</h1><p class="muted">Great practice! Try it again without looking at the hints.</p>
+      body = `<div class="panel center">${dadPop('🎉')}<h1>Conversation complete</h1><p class="muted">Great practice! Try it again without looking at the hints.</p>
         <button class="primary" style="width:100%;margin-top:14px" data-act="stRpAgain" data-id="${id}">Start again</button></div>`;
     } else {
       const t = x.turns[P.i];

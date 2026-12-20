@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.14.2';
-const WHATS_NEW = 'New: a new app icon of Dad, flip cards in Vocabulary, and the Word Library with 10 levels.';
+const APP_VERSION = '1.15.0';
+const WHATS_NEW = 'Meet Dad! The new app icon and character come from a drawing by the app\u2019s creator.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -46,6 +46,9 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---------- Helpers ----------
 const $ = id => document.getElementById(id);
+// Dad, the app's character (drawn by SW). dadPop() shows him with a small speech bubble.
+const dadImg = (cls = '') => `<img class="dad ${cls}" src="dad.png" alt="" aria-hidden="true">`;
+const dadPop = (emoji = '') => `<div class="dadpop">${dadImg()}${emoji ? `<span class="bubble">${emoji}</span>` : ''}</div>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
 const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -504,7 +507,7 @@ SHELL.today = () => {
   const stk = streak(), streakWarn = !activeDay(today()) && (stk > 0 || h >= 17) ? `<div class="panel streakwarn"><div style="font-size:2rem" aria-hidden="true">🔥</div><div class="grow"><b>${stk > 0 ? `Keep your ${stk}-day streak!` : 'Start a streak today!'}</b><div class="small">${stk > 0 ? 'You haven\'t practiced yet today. A few minutes is enough.' : 'Practice a little every day.'}</div>${remState().push || state.remind && state.remind.cal ? '' : '<a href="#/settings" class="small" data-act="goRemind">⏰ Set a daily reminder</a>'}</div></div>` : '';
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
-  <div class="hero"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>${typeof installBanner === 'function' ? installBanner() + installSheet() : ''}
+  <div class="hero hero-dad"><div class="grow"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>${dadImg('dad-hero')}</div>${typeof installBanner === 'function' ? installBanner() + installSheet() : ''}
   <div class="panel"><div class="row">
     <div class="ring" style="--p:${pct(mins, goal)}"><div><span><b>${mins}</b><br><small class="muted">of ${goal} min</small></span></div></div>
     <div class="grow stack">
@@ -807,7 +810,7 @@ SHELL.welcome = () => {
   const dots = `<p class="center muted small">Step ${st} of 4</p>`;
   let h = '';
   if (st === 1) h = `<div class="grid2 notr" style="margin-bottom:12px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en">English</button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es">🇪🇸 Español</button></div>
-    <div class="panel center" style="padding:28px 18px"><div style="font-size:3rem">👋</div><h1>Welcome to Dad English</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
+    <div class="panel center" style="padding:28px 18px">${dadPop('👋')}<h1>Welcome to Dad English</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
     <label class="eyebrow" for="wn" style="display:block;margin-top:18px;text-align:left">What should we call you? (optional)</label><input id="wn" type="text" value="${esc(p.name)}" data-inp="name" placeholder="Your name" autocomplete="off">
     <button class="primary" style="width:100%;margin-top:16px" data-act="wz" data-s="2">Next ›</button></div>`;
   if (st === 2) h = `<div class="panel"><h1>Choose your level</h1><p class="muted">You can change this any time in Settings.</p>

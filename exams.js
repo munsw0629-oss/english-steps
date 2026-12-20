@@ -171,7 +171,7 @@ function examResult(idx) {
   const weak = EXAM_ORDER.filter(s => x.by[s] && pct(x.by[s][0], x.by[s][1]) < EXAM_PASS);
   const diff = prev ? x.pct - prev.pct : null;
   return {title: `${examName(x.n)} · ${lvName(x.lv)}`, back: '#/exams', html: `
-    <div class="panel center"><div style="font-size:2.8rem">${pass ? (x.pct >= 90 ? '🌟' : '🎉') : '💪'}</div><h1>${x.pct}%</h1>
+    <div class="panel center">${dadPop(pass ? (x.pct >= 90 ? '🌟' : '🎉') : '💪')}<h1>${x.pct}%</h1>
       <p class="big" style="font-size:1.1rem">${x.score} of ${x.total} correct · ${fmtMin(x.secs)} min</p>
       <p style="margin-top:6px">${pass ? `<span class="badge good">Passed</span> Great work!` : `<span class="badge warn">Not passed yet</span> You need ${EXAM_PASS}% to pass. Practice a little more and try again.`}</p>
       ${diff != null ? `<p class="small muted" style="margin-top:6px">${diff > 0 ? `⬆ ${diff} points better than last time (${prev.pct}%)` : diff < 0 ? `⬇ ${-diff} points lower than last time (${prev.pct}%)` : `Same as last time (${prev.pct}%)`}</p>` : ''}
