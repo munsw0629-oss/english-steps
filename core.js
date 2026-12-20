@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.12.0';
-const WHATS_NEW = 'New: an Install app button, so Dad English can sit on your home screen like a regular app.';
+const APP_VERSION = '1.13.0';
+const WHATS_NEW = 'New: a smarter level check that adapts to you, a Word Library with 10 levels and expert words, a daily streak reminder, and a new Today path.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -63,7 +63,7 @@ function defaults() {
   return {
     v: 1, created: today(),
     profile: {name: '', level: 'B', setup: false},
-    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en'},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en', sfx: true},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
     log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}, marks: {}, wmist: {}, talkDone: {}, exams: [], examLive: null
   };
@@ -95,6 +95,7 @@ function mergeState(s) {
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; } catch (e) { storageOK = false; }
+  if (typeof remSyncSoon === 'function') remSyncSoon();
 }
 
 // ---------- Daily log, plan and streak ----------
@@ -500,6 +501,7 @@ SHELL.today = () => {
   const mins = Math.floor(L.sec / 60), goal = state.plan.goal;
   const ex = examDay(L), doneN = items.filter(x => (L.u[x.m] || 0) >= x.n).length, pd = study && items.length && doneN === items.length;
   const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
+  const stk = streak(), streakWarn = !activeDay(today()) && (stk > 0 || h >= 17) ? `<div class="panel streakwarn"><div style="font-size:2rem" aria-hidden="true">🔥</div><div class="grow"><b>${stk > 0 ? `Keep your ${stk}-day streak!` : 'Start a streak today!'}</b><div class="small">${stk > 0 ? 'You haven\'t practiced yet today. A few minutes is enough.' : 'Practice a little every day.'}</div>${remState().push || state.remind && state.remind.cal ? '' : '<a href="#/settings" class="small" data-act="goRemind">⏰ Set a daily reminder</a>'}</div></div>` : '';
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
   <div class="hero"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>${typeof installBanner === 'function' ? installBanner() + installSheet() : ''}
@@ -511,11 +513,14 @@ SHELL.today = () => {
     </div></div>
     ${nextItem && study ? `<button class="primary" style="width:100%;margin-top:14px" data-go="#/m/${nextItem.m}">▶ Continue: ${MODS[nextItem.m].name}</button>` : ''}
   </div>
-  <div class="panel"><div class="row between"><h2>${study ? 'Today\'s plan' : 'Your usual plan'}</h2><button class="small ghost" data-go="#/plan">Edit</button></div>
-    ${items.length ? items.map(x => { const n = L.u[x.m] || 0, done = n >= x.n; return `
-      <div class="item ${done ? 'done' : ''}"><div class="ic" aria-hidden="true">${done ? '✅' : MODS[x.m].icon}</div>
-      <div class="grow"><b>${MODS[x.m].name}</b><div class="small muted">${Math.min(n, x.n)} / ${x.n} ${MODS[x.m].unit}</div><div class="bar" style="margin-top:6px"><span style="width:${pct(n, x.n)}%"></span></div></div>
-      <button class="small ${done ? '' : 'primary'}" data-go="#/m/${x.m}">${done ? 'More' : 'Start'}</button></div>`; }).join('') : '<p class="muted">No activities in your plan yet. Tap Edit to add some.</p>'}
+  ${streakWarn}
+  <div class="panel"><div class="row between"><h2>${study ? 'Today\'s path' : 'Your usual plan'}</h2><button class="small ghost" data-go="#/plan">Edit</button></div>
+    ${items.length ? `<div class="path">${items.map((x, i) => { const n = L.u[x.m] || 0, done = n >= x.n, cur = study && x === nextItem; return `
+      <div class="pnode ${done ? 'done' : ''} ${cur ? 'cur' : ''}" style="--dx:${[0, 46, 0, -46][i % 4]}px">${cur ? `<div class="pbub">${doneN ? 'NEXT' : 'START'}</div>` : ''}
+        <button class="pbtn" data-go="#/m/${x.m}" style="--p:${pct(n, x.n)}" aria-label="${MODS[x.m].name}: ${Math.min(n, x.n)} of ${x.n} ${MODS[x.m].unit}${done ? ', done' : ''}"><span aria-hidden="true">${done ? '✓' : MODS[x.m].icon}</span></button>
+        <div class="plab"><b>${MODS[x.m].name}</b><span class="small muted">${Math.min(n, x.n)} / ${x.n} ${MODS[x.m].unit}</span></div></div>`; }).join('')}
+      <div class="pnode goal ${ex || pd ? 'done' : ''}"><div class="pbtn trophy" aria-hidden="true"><span>🏆</span></div><div class="plab"><b>${ex || pd ? 'Day complete!' : 'Finish the path'}</b></div></div></div>`
+      : '<p class="muted">No activities in your plan yet. Tap Edit to add some.</p>'}
   </div>
   <div class="panel soft"><div class="eyebrow">Word of the day · ${lvName(state.profile.level)}</div>
     <div class="row" style="margin-top:6px"><h2 class="grow">${esc(wod[0])} <span class="small muted">(${esc(wod[1])})</span></h2>${sayBtn(wod[0])}</div>
@@ -695,6 +700,8 @@ SHELL.settings = () => {
     <button style="margin-top:8px" data-say="Hello! This is how I sound. Let's practice English together.">▶ Test the voice</button>
     <label class="row between" style="margin-top:14px"><span><b>Listen to highlighted text</b><br><span class="small muted">Shows a Listen button when you highlight words</span></span><input type="checkbox" ${s.selTTS ? 'checked' : ''} data-chg="selTTS" style="width:28px;height:28px;accent-color:var(--accent)"></label>`
     : '<p class="muted">This browser does not support text-to-speech. Try Chrome, Edge or Safari.</p>'}</div>
+  <div class="panel"><h2>Sounds</h2><label class="row between" style="margin-top:6px"><span><b>Sound effects</b><br><span class="small muted">A short sound for right and wrong answers</span></span><input type="checkbox" ${s.sfx !== false ? 'checked' : ''} data-chg="sfx" style="width:28px;height:28px;accent-color:var(--accent)"></label></div>
+  ${reminderPanel()}
   ${speechTestPanel()}
   ${dictPanel()}
   ${backupPanel()}
@@ -721,6 +728,8 @@ INP.accent = el => { state.settings.accent = el.value; save(); applyTheme(); ren
 INP.lang = el => { state.settings.lang = el.value; state.settings.voice = ''; save(); render(); };
 INP.voice = el => { state.settings.voice = el.value; save(); say('Hello! This is my voice.'); };
 INP.selTTS = el => { state.settings.selTTS = el.checked; save(); };
+INP.sfx = el => { state.settings.sfx = el.checked; save(); if (el.checked) sfx(true); };
+ACT.goRemind = (b, e) => { e.preventDefault(); go('#/settings'); setTimeout(() => { const r = $('reminder'); if (r) r.scrollIntoView({block: 'start'}); }, 120); };
 INP.ltOn = el => { state.settings.ltOn = el.checked; save(); };
 ACT.setLevel = b => { state.profile.level = b.dataset.lv; for (const k of Object.keys(S)) delete S[k]; save(); render(); toast('Level set to ' + lvName(b.dataset.lv)); };
 ACT.theme = b => { state.settings.theme = b.dataset.k; state.settings.accent = ''; save(); applyTheme(); render(); };

@@ -108,17 +108,23 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
     const w = word(id);
     return {title: 'Vocabulary', back: '#/m/vocab/list', html: w ? flashCard(w, true) + `<div class="panel">${markBar('vocab', id)}</div>` : '<div class="panel">Word not found.</div>'};
   }
+  if (sub === 'lib') {
+    return {title: 'Vocabulary', back: '#/practice', html: `${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', allVocabItems())], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">8,800+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
+  }
   if (sub === 'cards') {
     const V = S.vocab_s;
     if (!V) {
       const due = dueIds(), fresh = newIds(lv, deck), myNew = myItems().filter(it => itemStatus('vocab', it.id) === 'new').map(it => it.id);
-      body = `<div class="panel"><h2>Flashcards</h2><p class="muted">Look at the word, try to remember the meaning, then check. Then mark it: <b>🔁 Again</b> (tomorrow), <b>📌 Need more practice</b> (in 2 days), <b>💪 Confident</b> (goes to the quiz) or <b>✅ Completed</b> (won't show again).</p>
+      const W = wlState();
+      body = `<button class="listbtn ${lv === 'F' ? 'primary' : ''}" data-go="#/m/vocab/lib" style="margin-bottom:12px"><span style="font-size:1.6rem">📚</span><span class="grow">Word Library · Level ${W.lv}<small>${lv === 'F' ? 'Harder words for you: ' : ''}8,800+ words from everyday to rare, plus Law, Medical, Business and Tech</small></span>›</button>
+        <div class="panel"><h2>Flashcards</h2>
+        <div class="howto"><div><span>👀</span>See the word. Try to remember the meaning.</div><div><span>👆</span>Tap <b>Show meaning</b>.</div><div><span>🏷️</span>Mark it: <b>🔁 Again</b> (tomorrow) · <b>📌 Need practice</b> (in 2 days) · <b>💪 Confident</b> (goes to the quiz) · <b>✅ Completed</b> (done).</div></div>
         <button class="${due.length ? 'primary ' : ''}listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">Review words that are due<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>
         <button class="listbtn" data-act="vStart" data-k="new" ${fresh.length ? '' : 'disabled'}><span style="font-size:1.5rem">✨</span><span class="grow">Learn new ${deck === 'general' ? '' : esc(dk.name) + ' '}words · ${lvName(lv)}<small>${fresh.length} of ${deckWords(deck, lv).length} still new</small></span></button>
         ${myNew.length ? `<button class="listbtn" data-act="vStart" data-k="my"><span style="font-size:1.5rem">📝</span><span class="grow">Learn my own words<small>${myNew.length} new</small></span></button>` : ''}</div>`;
     } else if (V.i >= V.q.length) {
       const n = quizCount('vocab', allVocabItems());
-      body = `<div class="panel center"><div style="font-size:2.6rem">🎉</div><h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p><div class="grid2" style="margin-top:14px"><button class="primary" data-act="vEnd">Back to flashcards</button>${n ? `<button data-go="#/m/vocab/quiz">🏁 Quiz (${n})</button>` : ''}</div></div>`;
+      body = `<div class="panel center"><div style="font-size:2.6rem">🎉</div><h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p><p class="small" style="margin-top:6px">Too easy? <a href="#/m/vocab/lib">📚 Try the Word Library</a>. It moves up when you know the words.</p><div class="grid2" style="margin-top:14px"><button class="primary" data-act="vEnd">Back to flashcards</button>${n ? `<button data-go="#/m/vocab/quiz">🏁 Quiz (${n})</button>` : ''}</div></div>`;
     } else {
       const w = word(V.q[V.i]);
       if (!w) { V.i++; return VIEWS.vocab([sub]); }
@@ -136,10 +142,10 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
     body = `<div class="panel"><h2>Add a word</h2><p class="small muted">Add words you meet in daily life. They join your flashcards.</p>
       <input type="text" id="mw" placeholder="Word or phrase" style="margin-top:10px" autocomplete="off"><input type="text" id="md" placeholder="Meaning (in simple English)" style="margin-top:8px" autocomplete="off"><input type="text" id="me" placeholder="Example sentence (optional)" style="margin-top:8px" autocomplete="off">
       <button class="primary" style="width:100%;margin-top:10px" data-act="myAdd">＋ Add word</button></div>
-      <div class="panel"><h2>My words (${state.myWords.length})</h2>${state.myWords.length ? state.myWords.slice().reverse().map(w => `<div class="example"><div class="grow"><b>${esc(w.w)}</b> — ${esc(w.def)}${w.ex ? `<br><i class="small">${esc(w.ex)}</i>` : ''}<br>${statusBadge('vocab', 'my:' + w.id)}</div>${sayBtn(w.w)}<button class="say" data-act="myDel" data-id="${w.id}" aria-label="Delete ${esc(w.w)}">🗑</button></div>`).join('') : '<p class="muted">No words yet.</p>'}</div>`;
+      <div class="panel"><h2>My words (${state.myWords.length})</h2>${state.myWords.length ? state.myWords.slice().reverse().map(w => `<div class="example"><div class="grow"><b>${esc(w.w)}</b> — ${esc(w.def)}${w.ex ? `<br><i class="small">${esc(w.ex)}</i>` : ''}<br>${w.from ? `<span class="badge">📚 ${esc(w.from)}</span> ` : ''}${statusBadge('vocab', 'my:' + w.id)}</div>${sayBtn(w.w)}<button class="say" data-act="myDel" data-id="${w.id}" aria-label="Delete ${esc(w.w)}">🗑</button></div>`).join('') : '<p class="muted">No words yet.</p>'}</div>`;
   }
   const all = allVocabItems(), cnt = {due: 0, conf: 0, done: 0}; all.forEach(it => { const s = itemStatus('vocab', it.id); if (cnt[s] != null) cnt[s]++; });
-  return {title: 'Vocabulary', back: '#/practice', html: `${levelTabs('vocab')}${sub === 'mine' ? '' : deckChips()}${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', all)], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${cnt.due} due · ${cnt.conf} confident · ${cnt.done} completed</span>${todayBadge('vocab')}</div>${body}`};
+  return {title: 'Vocabulary', back: '#/practice', html: `${levelTabs('vocab')}${sub === 'mine' ? '' : deckChips()}${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', all)], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${cnt.due} due · ${cnt.conf} confident · ${cnt.done} completed</span>${todayBadge('vocab')}</div>${body}`};
 };
 function vocabListHtml() {
   const lv = modLv('vocab'), deck = curDeck(), f = (S.vocab_find || '').toLowerCase().trim();

@@ -195,7 +195,7 @@ CONTENT.grammar = [
  points:["+ -ing: enjoy, avoid, finish, mind, consider, suggest, keep (I enjoy reading).","+ to: want, decide, hope, plan, refuse, promise, afford (We decided to move).","Both, same meaning: like, love, start, begin.","Meaning changes: stop smoking (quit) vs. stop to smoke (pause in order to); remember locking (memory) vs. remember to lock (task)."],
  examples:["Would you mind waiting a moment?","She refused to answer.","I stopped drinking soda.","Remember to take your pills."],
  ex:[["mc","I enjoy ___ in the garden.","working","to work","work","Enjoy + -ing."],
-     ["mc","They can't afford ___ a new house.","to buy","buying","buy","Afford + to."],
+     ["mc","They can't afford ___ a new house.","to buy","buying","buy","Afford is followed by to + verb: can't afford to buy. Other verbs like this: want, decide, hope, plan, refuse, promise. (Verbs like enjoy, avoid and finish take -ing instead.)"],
      ["fill","Would you mind ___ (open) the window?",["opening"],"Mind + -ing."],
      ["mc","He stopped ___ because his doctor told him to quit.","smoking","to smoke","smoke","Stop + -ing = quit."],
      ["mc","Please remember ___ the lights before you leave.","to turn off","turning off","turn off","Remember to = don't forget a task."]]},

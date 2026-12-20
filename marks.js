@@ -163,7 +163,7 @@ function quizHtml(sec, items, makeQ, opts = {}) {
     <div class="panel">${play}<div class="big" style="font-size:1.15rem">${q.q}</div>
     ${q.fill ? `<input type="text" id="qzIn" style="margin-top:10px" value="${esc(a || '')}" placeholder="Type your answer" autocapitalize="off" autocomplete="off" spellcheck="false" ${a != null ? 'disabled' : ''}>${a == null ? `<button class="primary" style="width:100%;margin-top:10px" data-act="qzFill" data-sec="${sec}">Check</button>` : ''}`
       : q.o.map(o => `<button class="opt ${a != null ? (o === q.a ? 'right' : o === a ? 'wrong' : '') : ''}" data-act="qzAns" data-sec="${sec}" data-o="${esc(o)}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
-    ${a != null ? `<div class="fb ${ok ? 'good' : 'bad'}">${ok ? '✓ Correct! Marked ✅ Completed.' : `✗ The answer is: <b class="notr">${esc(q.a)}</b><br>🔁 It comes back tomorrow.`}${q.why ? `<div class="notr" style="margin-top:6px">${q.why}</div>` : ''}</div>
+    ${a != null ? `<div class="fb duo ${ok ? 'good' : 'bad'}">${ok ? '<div class="duo-h">✓ Correct!</div>Marked ✅ Completed.' : `<div class="duo-h">✗ Not quite</div>The answer is: <b class="notr">${esc(q.a)}</b><br>🔁 It comes back tomorrow.`}${q.why ? `<div class="notr" style="margin-top:6px">${q.why}</div>` : ''}</div>
       <button class="primary" style="width:100%;margin-top:12px" data-act="qzNext" data-sec="${sec}">${Q.i + 1 < Q.qs.length ? 'Next ›' : 'See score'}</button>` : ''}</div>`;
 }
 function qzAnswer(sec, given) {
@@ -171,6 +171,7 @@ function qzAnswer(sec, given) {
   const q = Q.qs[Q.i]; Q.pick = given;
   const ok = q.fill ? q.accept.some(x => normAns(x) === normAns(given)) : given === q.a;
   if (ok) { Q.score++; Q.done++; setMark(sec, q.key, 'done'); } else { Q.again++; setMark(sec, q.key, 'again'); }
+  if (typeof sfx === 'function') sfx(ok);
   addUnits(sec); render();
 }
 ACT.qzAns = b => qzAnswer(b.dataset.sec, b.dataset.o);
