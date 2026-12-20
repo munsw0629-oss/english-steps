@@ -1,7 +1,6 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
-NEW IN 1.14.0
-- New app icon: a friendly dad with round glasses, winking and giving a thumbs up (icon.svg is the
-  original drawing; icon-192.png, icon-512.png, apple-touch-icon.png and favicon.png are made from it).
-  Phones that already installed the app may keep the old icon until it is reinstalled (iPhone) or
-  Android refreshes it (can take a day or two).
+NEW IN 1.14.1
+- Icon updated: a close-up of Dad's face and thumbs-up, tilted so he looks up, on a warm yellow-white
+  background. Android also gets a slightly zoomed-out "maskable" version (icon-maskable-*.png) so the
+  thumb is never cut off when the phone crops the icon into a circle or other shape.
