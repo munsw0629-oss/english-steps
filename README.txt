@@ -1,5 +1,9 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.16.2
+- Grammar Learn pages no longer start with a big table. Each section (one type/rule) now has its own
+  "Form" box with just the forms for that rule, right above its examples. Easier to read on phones.
+
 NEW IN 1.16.1
 - Grammar tables with 3 or more columns now show as stacked cards (one card per row, each line labeled),
   so words no longer get cut in the middle on phones or with large text.

@@ -17,6 +17,56 @@ const G_PARTS = [
   ['quiz', '🏁', 'Quiz', '8 questions to finish the lesson']];
 const GQ_N = 8, GQ_PASS = 70;
 const GP = id => (C.grammarPlus || {})[id] || null;
+/* Each Learn section shows the forms for its own type (no big table).
+   G_TMAP[id] = [[section, rows (null = all), cols (null = all after the first), mode]]
+   mode: auto ('pair' for one column, 'multi' for several), 'j' = join cells into one sentence, 'l' = list one column. */
+const G_TMAP = {
+  'b-be': [[0, null, [1]], [1, null, [2]], [2, null, [3]]],
+  'b-present': [[1, null, [1]], [2, null, [2]], [3, null, [3]]],
+  'b-articles': [[0, [0, 1]], [1, [2]], [2, [3]]],
+  'b-plural': [[0, [0, 1]], [1, [2, 3]], [2, [4]]],
+  'b-past': [[0, [0], [1]], [1, [0], [2]], [2, [1]], [3, [2]]],
+  'b-prep': [[0, null, [1]], [1, [0], [2]], [2, [1, 2], [2]]],
+  'b-can': [[0, [0]], [1, [4]], [2, [2, 3]], [3, [1]]],
+  'b-questions': [[1, null]],
+  'i-perfect': [[0, [0, 3], [1]], [3, [1, 2]], [3, [0, 3], [2]]],
+  'i-continuous': [[0, null]],
+  'i-future': [[0, [0, 1, 2], [2]], [1, [3, 4], [2]]],
+  'i-compare': [[0, null, [1]], [1, null, [2]]],
+  'i-modals': [[0, [0]], [1, [1, 2]], [2, [3, 4]]],
+  'i-countable': [[0, null, [1]], [1, null, [2]]],
+  'i-conditional1': [[0, [0, 1, 2], null, 'j'], [2, [3], null, 'j']],
+  'i-passive': [[0, [0, 1]], [2, [2]], [3, [3]]],
+  'f-cond23': [[0, [0, 1]], [2, [2, 3]], [3, [4]]],
+  'f-relative': [[0, [0, 1, 2]], [3, [3, 4]]],
+  'f-reported': [[0, null]],
+  'f-gerund': [[0, [0, 1, 2], [0], 'l'], [1, [0, 1, 2], [1], 'l'], [1, [0, 1, 2], [2], 'l'], [2, [3], [0, 1], 'l']],
+  'f-perfectcont': [[0, [0]], [2, [1]], [3, [2]]],
+  'f-inversion': [[0, [0, 1, 3]], [1, [2]], [2, [4]]],
+  'f-linkers': [[0, [0], [1]], [1, [0], [2]], [2, [0, 2, 3], [3]], [3, [1, 2], [1, 2]]],
+  'f-wish': [[0, [0, 1]], [1, [2]], [2, [3]], [3, [4]]]
+};
+function gpForms(T, map, k) {
+  if (!T || !map) return '';
+  const H = T.head;
+  return map.filter(m => m[0] === k).map(([, rows, cols, mode]) => {
+    const R = (rows || T.rows.map((_, i) => i)).map(i => T.rows[i]).filter(Boolean);
+    const C = cols || H.map((_, i) => i).slice(1);
+    if (mode === 'j') return box(T.title, R.map(r => `<div class="gpair">${r.map((x, j) => (j && !/[,.]\s*(\(.*\))?$/.test(r[j - 1]) ? '→ ' : '') + gpTxt(x)).join(' ')}</div>`).join(''));
+    if (mode === 'l') return C.map(c => box(H[c], `<div class="gpair">${R.map(r => r[c]).filter(Boolean).map(gpTxt).join(', ')}</div>`)).join('');
+    if (C.length === 1) {
+      const c = C[0], t = H[0] && H[c] ? `${H[0]} → ${H[c]}` : (H[c] || T.title);
+      return box(t, R.map(r => `<div class="gpair"><span class="gpl">${gpTxt(r[0])}</span><span class="gpv">${gpTxt(r[c])}</span></div>`).join(''));
+    }
+    let html = '';
+    R.forEach(r => {
+      if (!r[0]) { html += `<div class="gex">${C.map(c => r[c]).filter(Boolean).map(gpTxt).join(' ')}</div>`; return; }
+      html += `<div class="gfr"><div class="gch">${gpTxt(r[0])}</div>${C.filter(c => r[c]).map(c => `<div class="grw"><span class="gk">${esc(H[c] || '')}</span><span class="gv">${gpTxt(r[c])}</span></div>`).join('')}</div>`;
+    });
+    return box('Form', html);
+  }).join('');
+  function box(t, inner) { return `<div class="gform"><div class="gform-h">📐 ${esc(t || 'Form')}</div>${inner}</div>`; }
+}
 /* Tables: 2 columns stay a table; 3+ columns become stacked cards (easy to read on phones / large text). */
 function gpTable(T) {
   const H = T.head;
@@ -97,8 +147,8 @@ function gpPartView(g, part) {
   if (part === 'learn') {
     const es = ES() && CES().grammar && CES().grammar[id] ? (() => { const e = CES().grammar[id]; return `<div class="panel es-panel" lang="es"><h2>🇪🇸 En español</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>Consejo para hispanohablantes:</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : '';
     body = `<div class="panel"><h2>Why learn this?</h2><p>${gpTxt(P.why)}</p></div>${es}
-      ${P.table ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2>${gpTable(P.table)}</div>` : ''}
-      ${P.learn.map((s, k) => `<div class="panel"><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${(s.ex || []).map(gpEx).join('')}</div>`).join('')}
+      ${P.table && !G_TMAP[id] ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2>${gpTable(P.table)}</div>` : ''}
+      ${P.learn.map((s, k) => `<div class="panel"><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${gpForms(P.table, G_TMAP[id], k)}${(s.ex || []).map(gpEx).join('')}</div>`).join('')}
       <div class="panel"><h2>Remember</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${gpFoot(id, part)}`;
   } else if (part === 'tips') {
     body = `<div class="panel"><div class="row between"><h2>💬 Listen to a conversation</h2><button class="small" data-act="gpDialog" data-id="${id}">▶ Play all</button></div>

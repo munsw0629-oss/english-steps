@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.16.1';
-const WHATS_NEW = 'Grammar tables are now easy-to-read cards on phones and with large text.';
+const APP_VERSION = '1.16.2';
+const WHATS_NEW = 'Grammar: each rule now shows its own form box right inside its section, with no big tables to read.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
