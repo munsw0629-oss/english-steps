@@ -1,6 +1,7 @@
 /* Dad English — Word Library.
-   8,800+ words in 10 levels (lib/L1.json … L10.json), graded by how often each word appears in real
+   7,100+ words in 10 levels (lib/L1.json … L10.json), graded by how often each word appears in real
    English (word-frequency data from the "wordfreq" project), with meanings and examples from WordNet.
+   Meanings that repeat the word itself ("in a unilateral manner") are left out.
    Plus hand-written Expert topics (content/expert.js): Law, Medical, Business & Finance, Computers & Tech.
    The level adapts: know 8+ of 10 words and you move up; know 2 or fewer and you move down.
    "New to me" words are added to My words, so they come back in flashcards and quizzes. */
@@ -122,7 +123,7 @@ ACT.wlTestStart = async () => {
 };
 function wltNext() {
   const T = S.wlt, all = WL.data[T.lv], same = x => x[0] !== w[0] && x[2] !== w[2];
-  let w; do { w = all[Math.floor(Math.random() * all.length)]; } while (T.used.has(w[0]));
+  let w; do { w = all[Math.floor(Math.random() * all.length)]; } while (T.used.has(w[0]) || defLeaks(w[0], w[2]));
   T.used.add(w[0]);
   const pool = all.filter(x => x[1] === w[1] && same(x));
   const wrong = shuffle(pool).slice(0, 12).sort((a, b) => Math.abs(a[2].length - w[2].length) - Math.abs(b[2].length - w[2].length)).slice(0, 3).map(x => x[2]);

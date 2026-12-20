@@ -32,7 +32,7 @@ function plVocabPool(lv) {
   return C.vocab[lv] || [];
 }
 function plVocab(lv, P) {
-  const pool = plVocabPool(lv), w = shuffle(pool).find(x => !P.seen.has(x[0]));
+  const pool = plVocabPool(lv), w = shuffle(pool).find(x => !P.seen.has(x[0]) && !defLeaks(x[0], x[2]));
   if (!w) return null;
   const others = pool.filter(x => x[0] !== w[0] && x[2] !== w[2]), same = others.filter(x => x[1] === w[1]), near = same.length >= 3 ? same : others;
   const why = `<b>${esc(w[0])}</b> (${esc(w[1])}): ${esc(w[2])}${w[3] ? `<br><i>${esc(w[3])}</i>` : ''}`;

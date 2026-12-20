@@ -2,7 +2,8 @@
    On first visit it downloads every file. After that the app always opens from the phone's
    saved copy (instant, no internet needed) and quietly checks for newer files when online.
    When you change any file, raise the version number below so phones download the new files. */
-const CACHE = 'english-steps-v1.13.0';
+const CACHE = 'english-steps-v1.13.1';
+const LIBC = 'english-steps-lib-2';   // Word Library files: change this name when lib/*.json change
 const ASSETS = ['./', './index.html', './es-ui.js', './core.js', './tips.js', './marks.js', './es-mode.js', './dictionary.js', './speech-device.js', './asr-worker.js', './vendor/transformers.min.js', './grammar-check.js', './quizgen.js', './install.js', './exams.js', './wordlib.js', './reminder.js', './placement.js', './modules.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './content/roots.js', './content/vocab.js', './content/grammar.js', './content/reading.js', './content/reading-pd.js', './content/writing.js', './content/speaking.js', './content/listening.js', './content/topics.js', './content/smalltalk.js', './content/smalltalk-tricky.js', './content/expert.js', './content/placement-reading.js', './content/es-vocab.js', './content/es-grammar.js', './content/es-more.js', './content/es-falsefriends.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
@@ -11,7 +12,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('english-steps-') && !/^english-steps-(dict|lib|status)/.test(k) && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('english-steps-') && !/^english-steps-(dict|status)/.test(k) && k !== LIBC && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => {
@@ -31,7 +32,7 @@ self.addEventListener('fetch', e => {
   const libFile = /\/lib\/L\d+\.json$/.test(u.pathname);
   if (libFile || /\/dict\/[a-z]\.json$/.test(u.pathname)) {
     e.respondWith((async () => {
-      const c = await caches.open(libFile ? 'english-steps-lib-1' : 'english-steps-dict-wn31'), hit = await c.match(e.request, {ignoreSearch: true});
+      const c = await caches.open(libFile ? LIBC : 'english-steps-dict-wn31'), hit = await c.match(e.request, {ignoreSearch: true});
       if (hit) return hit;
       const r = await fetch(e.request); if (r.ok) await c.put(e.request, r.clone()); return r;
     })());

@@ -131,3 +131,17 @@ function qgInflect(w, end) {
   if (end === 'ing') return /[^e]e$/.test(w) ? w.slice(0, -1) + 'ing' : w + 'ing';
   return w;
 }
+
+// True if a meaning gives the word away (e.g. "unilaterally" → "in a unilateral manner").
+// A word in the meaning shares 4+ first letters with the answer, and differs only in its ending.
+function defLeaks(w, d) {
+  const pre = (a, b) => { let n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; };
+  for (const x of String(w).toLowerCase().split(/\s+/)) {
+    if (x.length < 4) continue;
+    for (const t of String(d).toLowerCase().match(/[a-z]+/g) || []) {
+      if (t.length < 4) continue;
+      const p = pre(x, t); if (p >= 4 && p >= Math.min(x.length, t.length) - 3) return true;
+    }
+  }
+  return false;
+}
