@@ -190,7 +190,9 @@ function showTip(id, fromHelp) {
   </div>`;
   el.addEventListener('click', e => { if (e.target === el) ACT.tipClose(); });
   document.body.appendChild(el);
-  setTimeout(() => el.querySelector('.primary')?.focus(), 50);
+  // Open at the top: focus the button without scrolling to it, then make sure the sheet starts at its title.
+  const sh = el.querySelector('.tip-sheet'); if (sh) sh.scrollTop = 0;
+  setTimeout(() => { el.querySelector('.primary')?.focus({preventScroll: true}); if (sh) sh.scrollTop = 0; }, 50);
 }
 function closeTip(silent) {
   const el = document.getElementById('tip'); if (!el) return;
