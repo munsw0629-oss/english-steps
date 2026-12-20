@@ -808,5 +808,4 @@ ACT.openLink = b => window.open(b.dataset.u, '_blank', 'noopener');
 
 // Every section's material (all levels), used by Progress and the lists
 window.SECTION_ITEMS = {roots: rootItems, vocab: allVocabItems, grammar: grammarItems, reading: readingItems, writing: writingItems, speaking: speakItems, smalltalk: stItems, listening: () => dictItems().concat(clipItems())};
-
-boot();
+// boot() runs at the end of grammar2.js (the last app script), so every screen is ready first.

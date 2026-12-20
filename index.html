@@ -328,6 +328,30 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 .dad-hero{width:84px;flex:0 0 auto;margin-bottom:-4px}
 .dad-sm{width:64px}
 @media (prefers-reduced-motion:reduce){.dadpop .bubble{animation:none}}
+
+/* 1.16: grammar lessons in 5 parts */
+.gstep{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.gstep button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:58px;border-radius:14px;font-size:1.25rem;line-height:1.1}
+.gstep button small{font-size:.68rem;font-weight:700;color:var(--muted)}
+.gstep button.done{background:color-mix(in srgb,var(--good) 14%,var(--panel));border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.gstep button.on{background:var(--accent);border-color:var(--accent)}.gstep button.on small{color:var(--on-accent)}
+.gparts{display:grid;gap:8px}.gparts .listbtn{display:flex;align-items:center;gap:10px}
+.gpnum{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--soft);font-size:.95rem}
+.gparts .listbtn.done .gpnum{background:var(--good);color:#fff}
+.gtable{overflow-x:auto}.gtable table{width:100%;border-collapse:collapse;font-size:.95rem}
+.gtable th,.gtable td{text-align:left;padding:8px 5px;overflow-wrap:anywhere;hyphens:auto;border-bottom:1px solid var(--line);vertical-align:top}
+.gtable th{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.gdialog{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.gline{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:var(--soft);max-width:92%}
+.gline.b{align-self:flex-end;background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.gline .who{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;flex:0 0 auto;max-width:5.5rem;overflow:hidden;text-overflow:ellipsis}
+.gmist{padding:10px 0;border-top:1px solid var(--line)}.gmist:first-of-type{border-top:0}
+.gmist .bad-line{color:var(--bad)}.gmist .good-line{color:var(--good);font-weight:700;display:flex;align-items:center;gap:8px}
+.ordline{min-height:58px;margin:12px 0;padding:8px;border:2px dashed var(--line);border-radius:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ordline.good{border-style:solid;border-color:var(--good)}.ordline.bad{border-style:solid;border-color:var(--bad)}
+.ordpool{display:flex;flex-wrap:wrap;gap:6px}
+.ordline .chip,.ordpool .chip{min-height:44px;padding:6px 14px;border-radius:12px;font-size:1.05rem;font-weight:600}
+.ordline .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -360,6 +384,9 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 <script src="content/smalltalk-tricky.js"></script>
 <script src="content/expert.js"></script>
 <script src="content/placement-reading.js"></script>
+<script src="content/grammar-plus-b.js"></script>
+<script src="content/grammar-plus-i.js"></script>
+<script src="content/grammar-plus-f.js"></script>
 <script src="content/es-vocab.js"></script>
 <script src="content/es-grammar.js"></script>
 <script src="content/es-more.js"></script>
@@ -379,5 +406,6 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 <script src="reminder.js"></script>
 <script src="placement.js"></script>
 <script src="modules.js"></script>
+<script src="grammar2.js"></script>
 </body>
 </html>

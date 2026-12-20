@@ -1,5 +1,16 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.16.0
+- Grammar lessons are now much longer and split into 5 short parts, so you can do one part a day:
+  1. Learn - why it matters, a table, step-by-step explanations with examples
+  2. Tips - a short dialog you can listen to, more examples, common mistakes, tips
+  3. Practice - about 12 questions (choose, fill in, build the sentence)
+  4. Use it - real-life situations and a short writing task with sample answers
+  5. Quiz - 8 questions; 70% or more finishes the lesson
+- All 24 lessons (Beginner, Intermediate, Fluent) follow VOA Learning English "Everyday Grammar"
+  (public domain, U.S. government). Each lesson links to the original VOA article.
+- Daily plans now count grammar in lesson parts (2 parts a day on Balanced/Full plans).
+
 NEW IN 1.15.1
 - Tips now open at the top (they used to open scrolled down to the "Got it" button).
 
