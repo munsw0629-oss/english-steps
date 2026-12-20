@@ -109,14 +109,14 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
     return {title: 'Vocabulary', back: '#/m/vocab/list', html: w ? flashCard(w, true) + `<div class="panel">${markBar('vocab', id)}</div>` : '<div class="panel">Word not found.</div>'};
   }
   if (sub === 'lib') {
-    return {title: 'Vocabulary', back: '#/practice', html: `${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', allVocabItems())], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">7,100+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
+    return {title: 'Vocabulary', back: '#/practice', html: `${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', allVocabItems())], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">8,800+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
   }
   if (sub === 'cards') {
     const V = S.vocab_s;
     if (!V) {
       const due = dueIds(), fresh = newIds(lv, deck), myNew = myItems().filter(it => itemStatus('vocab', it.id) === 'new').map(it => it.id);
       const W = wlState();
-      body = `<button class="listbtn ${lv === 'F' ? 'primary' : ''}" data-go="#/m/vocab/lib" style="margin-bottom:12px"><span style="font-size:1.6rem">📚</span><span class="grow">Word Library · Level ${W.lv}<small>${lv === 'F' ? 'Harder words for you: ' : ''}7,100+ words from everyday to rare, plus Law, Medical, Business and Tech</small></span>›</button>
+      body = `<button class="listbtn ${lv === 'F' ? 'primary' : ''}" data-go="#/m/vocab/lib" style="margin-bottom:12px"><span style="font-size:1.6rem">📚</span><span class="grow">Word Library · Level ${W.lv}<small>${lv === 'F' ? 'Harder words for you: ' : ''}8,800+ words from everyday to rare, plus Law, Medical, Business and Tech</small></span>›</button>
         <div class="panel"><h2>Flashcards</h2>
         <div class="howto"><div><span>👀</span>See the word. Try to remember the meaning.</div><div><span>👆</span>Tap <b>Show meaning</b>.</div><div><span>🏷️</span>Mark it: <b>🔁 Again</b> (tomorrow) · <b>📌 Need practice</b> (in 2 days) · <b>💪 Confident</b> (goes to the quiz) · <b>✅ Completed</b> (done).</div></div>
         <button class="${due.length ? 'primary ' : ''}listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">Review words that are due<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>

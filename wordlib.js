@@ -1,7 +1,7 @@
 /* Dad English — Word Library.
-   7,100+ words in 10 levels (lib/L1.json … L10.json), graded by how often each word appears in real
+   8,800+ words in 10 levels (lib/L1.json … L10.json), graded by how often each word appears in real
    English (word-frequency data from the "wordfreq" project), with meanings and examples from WordNet.
-   Meanings that repeat the word itself ("in a unilateral manner") are left out.
+   Meanings are written so they never repeat the word itself (no "unilaterally: in a unilateral manner").
    Plus hand-written Expert topics (content/expert.js): Law, Medical, Business & Finance, Computers & Tech.
    The level adapts: know 8+ of 10 words and you move up; know 2 or fewer and you move down.
    "New to me" words are added to My words, so they come back in flashcards and quizzes. */
