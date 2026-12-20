@@ -66,6 +66,7 @@ function wlHtml() {
 ACT.wlLevel = b => { wlState().lv = +b.dataset.n; save(); render(); };
 ACT.wlStart = async b => {
   const src = b.dataset.src;
+  delete S.wlt; delete S.wls;   // leave the word-level result or a finished session
   S.wlLoading = true; render();
   let all = wlWords(src); if (!all) all = src[0] === 'L' ? await wlGet(+src.slice(1)) : [];
   S.wlLoading = false;

@@ -2,7 +2,7 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.13.2';
+const APP_VERSION = '1.13.3';
 const WHATS_NEW = 'New: a smarter level check that adapts to you, a Word Library with 10 levels and expert words, a daily streak reminder, and a new Today path.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
