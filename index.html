@@ -294,6 +294,21 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 .pnode.goal:not(.done) .pbtn.trophy{filter:grayscale(.8);opacity:.6}
 .pnode.goal.done .pbtn.trophy{background:#f59e0b}
 @media (prefers-reduced-motion:reduce){.pbub,.fb.duo{animation:none}}
+
+/* 1.13.4: Word Library flip card with swipe */
+.wlcard{position:relative;perspective:1200px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;outline:none;transition:transform .2s}
+.wlcard:focus-visible .wlface{box-shadow:0 0 0 3px var(--accent)}
+.wlinner{display:grid;transition:transform .45s ease;transform-style:preserve-3d}
+.wlcard.flipped .wlinner{transform:rotateY(180deg)}
+.wlface .word{font-size:2.4rem;font-weight:800;line-height:1.15;margin:6px 0;word-break:break-word}
+.wlface{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px 18px;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.wlface.back{transform:rotateY(180deg)}
+.wlhint{margin-top:18px;color:var(--muted);font-weight:700}
+.wlswipe{position:absolute;left:50%;transform:translateX(-50%);z-index:2;padding:6px 16px;border-radius:99px;font-weight:800;opacity:0;transition:opacity .15s;pointer-events:none;color:#fff}
+.wlswipe.up{top:-16px;background:var(--good)}.wlswipe.down{bottom:-16px;background:#d97706}
+.wlcard.to-up .wlswipe.up,.wlcard.to-down .wlswipe.down{opacity:1}
+.wlcard.to-up .wlface{border-color:var(--good)}.wlcard.to-down .wlface{border-color:#d97706}
+@media (prefers-reduced-motion:reduce){.wlinner{transition:none}}
 </style>
 </head>
 <body>

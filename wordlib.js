@@ -86,18 +86,35 @@ function wlCardHtml() {
       <div class="grid2" style="margin-top:14px"><button class="primary" data-act="wlStart" data-src="${V.src[0] === 'L' ? 'L' + wlState().lv : V.src}">▶ 10 more words</button><button data-act="wlEnd">Done</button></div>
       ${V.res.length ? `<div class="stack" style="margin-top:14px;text-align:left">${V.res.map(r => `<div class="example"><div class="grow">${r.k ? '✅' : '🆕'} <b>${esc(r.w[0])}</b> — ${esc(r.w[2])}</div>${sayBtn(r.w[0])}</div>`).join('')}</div>` : ''}</div>`;
   }
-  const w = V.items[V.i];
+  const w = V.items[V.i], f = V.flip;
   return `<div class="row between"><span class="muted">Word ${V.i + 1} of ${V.items.length} · ${esc(wlName(V.src))}</span><button class="small ghost" data-act="wlEnd">End</button></div>
     <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.items.length)}%"></span></div>
-    <div class="panel flash"><span class="badge">${esc(wlName(V.src))}</span>
-      <div class="word">${esc(w[0])}</div><div class="row">${sayBtn(w[0])}<span class="muted">${esc(w[1])}</span></div>
-      ${V.flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w[2])}</p>${w[3] ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w[3])}</i></div>${sayBtn(w[3])}</div>` : ''}` : `<p class="muted" style="margin-top:10px">Do you know this word?</p>`}</div>
-    ${V.flip ? `<div class="grid2"><button class="primary big-btn" data-act="wlAns" data-k="1">✅ I knew it</button><button class="big-btn" data-act="wlAns" data-k="0">🆕 New to me</button></div>`
-      : `<button class="primary" style="width:100%" data-act="wlFlip">Show meaning</button>`}`;
+    <div class="wlcard ${f ? 'flipped' : ''}" id="wlcard" role="button" tabindex="0" aria-label="${f ? `${esc(w[0])}: ${esc(w[2])}. Swipe up if you knew it, down if it is new to you.` : `${esc(w[0])}. Tap to see the meaning.`}">
+      <div class="wlswipe up" aria-hidden="true">✅ I knew it</div><div class="wlswipe down" aria-hidden="true">🆕 New to me</div>
+      <div class="wlinner">
+        <div class="wlface front"><span class="badge">${esc(wlName(V.src))}</span>
+          <div class="word">${esc(w[0])}</div><div class="row" style="justify-content:center">${sayBtn(w[0])}<span class="muted">${esc(w[1])}</span></div>
+          <div class="wlhint">👆 Tap the card to see the meaning</div></div>
+        <div class="wlface back"><div class="row" style="justify-content:center"><b style="font-size:1.5rem">${esc(w[0])}</b>${sayBtn(w[0])}</div><span class="muted small">${esc(w[1])}</span>
+          <p class="big" style="font-size:1.2rem;margin-top:10px">${esc(w[2])}</p>${w[3] ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w[3])}</i></div>${sayBtn(w[3])}</div>` : ''}</div>
+      </div></div>
+    <div id="wlctl">${f ? WL_CTL : ''}</div>`;
 }
-ACT.wlFlip = () => { S.wls.flip = true; render(); };
-ACT.wlAns = b => {
-  const V = S.wls, w = V.items[V.i], k = b.dataset.k === '1', W = wlState();
+const WL_CTL = `<p class="center small muted" style="margin:10px 0 8px">Swipe the card <b>⬆️ up</b> if you knew it, <b>⬇️ down</b> if it's new to you, or tap a button.</p>
+  <div class="grid2"><button class="primary big-btn" data-act="wlAns" data-k="1">⬆️ I knew it</button><button class="big-btn" data-act="wlAns" data-k="0">⬇️ New to me</button></div>`;
+// Flip in place (no full redraw) so the card visibly turns over.
+ACT.wlFlip = () => {
+  const V = S.wls; if (!V) return;
+  V.flip = !V.flip;
+  const c = $('wlcard'), ctl = $('wlctl'), w = V.items[V.i];
+  if (!c || !ctl) { render(); return; }
+  c.classList.toggle('flipped', V.flip); ctl.innerHTML = V.flip ? WL_CTL : '';
+  c.setAttribute('aria-label', V.flip ? `${w[0]}: ${w[2]}. Swipe up if you knew it, down if it is new to you.` : `${w[0]}. Tap to see the meaning.`);
+};
+ACT.wlAns = b => wlAnswer(b.dataset.k === '1');
+function wlAnswer(k) {
+  const V = S.wls; if (!V || V.i >= V.items.length) return;
+  const w = V.items[V.i], W = wlState();
   (W.seen[V.src] || (W.seen[V.src] = [])).push(w[0]);
   if (!k && !myHas(w[0])) state.myWords.push({id: uid(), w: w[0], pos: w[1], def: w[2], ex: w[3] || '', from: wlName(V.src)});
   V.res.push({w, k}); V.i++; V.flip = false; addUnits('vocab');
@@ -107,7 +124,46 @@ ACT.wlAns = b => {
     else if (known <= 2 && W.lv > 1) { W.lv--; V.moved = -1; V.msg = `⬇️ Many new words. Next time we'll use Level ${W.lv}.`; }
   }
   save(); render(); scrollTo(0, 0);
-};
+}
+// Card gestures: tap = flip; after flipping, swipe up = "I knew it", swipe down = "New to me".
+// Arrow keys do the same on a keyboard (Enter/Space flips).
+(function wlGestures() {
+  const SWIPE = 70;
+  let st = null;
+  const card = t => t && t.closest && t.closest('#wlcard');
+  document.addEventListener('pointerdown', e => {
+    const c = card(e.target); if (!c || e.target.closest('button')) return;
+    st = {y: e.clientY, x: e.clientX, c, dy: 0, id: e.pointerId};
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  document.addEventListener('pointermove', e => {
+    if (!st || e.pointerId !== st.id) return;
+    st.dy = e.clientY - st.y;
+    if (!S.wls || !S.wls.flip) return;
+    st.c.style.transition = 'none'; st.c.style.transform = `translateY(${st.dy}px) rotate(${st.dy / 40}deg)`;
+    st.c.classList.toggle('to-up', st.dy < -SWIPE / 2); st.c.classList.toggle('to-down', st.dy > SWIPE / 2);
+  });
+  const end = e => {
+    if (!st || e.pointerId !== st.id) return;
+    const {c, dy, x, y} = st; st = null;
+    const moved = Math.abs(dy) > 12 || Math.abs(e.clientX - x) > 12;
+    if (!S.wls) return;
+    if (S.wls.flip && Math.abs(dy) >= SWIPE) {
+      const up = dy < 0;
+      c.style.transition = 'transform .22s ease-in, opacity .22s'; c.style.transform = `translateY(${up ? -600 : 600}px)`; c.style.opacity = '0';
+      setTimeout(() => wlAnswer(up), 200); return;
+    }
+    c.style.transition = ''; c.style.transform = ''; c.classList.remove('to-up', 'to-down');
+    if (!moved && e.type === 'pointerup') ACT.wlFlip();
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('keydown', e => {
+    if (!card(document.activeElement) || !S.wls) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ACT.wlFlip(); setTimeout(() => { const c = $('wlcard'); if (c) c.focus(); }, 0); }
+    else if (S.wls.flip && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); wlAnswer(e.key === 'ArrowUp'); }
+  });
+})();
 ACT.wlEnd = () => { delete S.wls; render(); };
 
 // ---------- Find my word level (adaptive) ----------
