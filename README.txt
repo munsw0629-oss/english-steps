@@ -1,5 +1,9 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.16.1
+- Grammar tables with 3 or more columns now show as stacked cards (one card per row, each line labeled),
+  so words no longer get cut in the middle on phones or with large text.
+
 NEW IN 1.16.0
 - Grammar lessons are now much longer and split into 5 short parts, so you can do one part a day:
   1. Learn - why it matters, a table, step-by-step explanations with examples

@@ -17,6 +17,20 @@ const G_PARTS = [
   ['quiz', '🏁', 'Quiz', '8 questions to finish the lesson']];
 const GQ_N = 8, GQ_PASS = 70;
 const GP = id => (C.grammarPlus || {})[id] || null;
+/* Tables: 2 columns stay a table; 3+ columns become stacked cards (easy to read on phones / large text). */
+function gpTable(T) {
+  const H = T.head;
+  if (H.length < 3) return `<div class="gtable"><table><thead><tr>${H.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${T.rows.map(r => `<tr>${r.map(c => `<td>${gpTxt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const cards = [];
+  T.rows.forEach(r => {
+    if (!r[0] && cards.length) { cards[cards.length - 1].push(`<div class="gex">${r.slice(1).filter(Boolean).map(gpTxt).join(' ')}</div>`); return; }
+    const c = [`<div class="gch">${H[0] ? `<span class="gk">${esc(H[0])}</span>` : ''}${gpTxt(r[0])}</div>`];
+    for (let i = 1; i < r.length; i++) if (r[i]) c.push(`<div class="grw"><span class="gk">${esc(H[i] || '')}</span><span class="gv">${gpTxt(r[i])}</span></div>`);
+    cards.push(c);
+  });
+  return `<div class="gcards">${cards.map(c => `<div class="gcard">${c.join('')}</div>`).join('')}</div>`;
+}
+
 function gpState(id) { const a = state.gparts || (state.gparts = {}); return a[id] || (a[id] = {}); }
 const gpDoneN = id => G_PARTS.filter(p => gpState(id)[p[0]]).length;
 function gpFinish(id, part, score) {
@@ -83,7 +97,7 @@ function gpPartView(g, part) {
   if (part === 'learn') {
     const es = ES() && CES().grammar && CES().grammar[id] ? (() => { const e = CES().grammar[id]; return `<div class="panel es-panel" lang="es"><h2>🇪🇸 En español</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>Consejo para hispanohablantes:</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : '';
     body = `<div class="panel"><h2>Why learn this?</h2><p>${gpTxt(P.why)}</p></div>${es}
-      ${P.table ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2><div class="gtable"><table><thead><tr>${P.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${P.table.rows.map(r => `<tr>${r.map(c => `<td>${gpTxt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}
+      ${P.table ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2>${gpTable(P.table)}</div>` : ''}
       ${P.learn.map((s, k) => `<div class="panel"><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${(s.ex || []).map(gpEx).join('')}</div>`).join('')}
       <div class="panel"><h2>Remember</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${gpFoot(id, part)}`;
   } else if (part === 'tips') {
