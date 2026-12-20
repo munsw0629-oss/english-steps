@@ -1,7 +1,7 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
-NEW IN 1.13.5
-- Word Library: only swiping now (up = I knew it, down = New to me); the two buttons were removed.
-- Vocabulary flashcards flip over when tapped, like the Word Library (no swiping). The marks
-  (Again / Need more practice / Confident / Completed) appear after the card is turned over.
-- The store-copy step now publishes to wiseman-sw/dad_english.
+NEW IN 1.14.0
+- New app icon: a friendly dad with round glasses, winking and giving a thumbs up (icon.svg is the
+  original drawing; icon-192.png, icon-512.png, apple-touch-icon.png and favicon.png are made from it).
+  Phones that already installed the app may keep the old icon until it is reinstalled (iPhone) or
+  Android refreshes it (can take a day or two).

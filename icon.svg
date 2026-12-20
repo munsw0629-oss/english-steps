@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Dad English icon: a friendly dad with glasses, winking and giving a thumbs up.
+       Full-bleed background; the character stays inside the central safe circle so
+       Android can crop it to any shape (maskable). -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#3a8a7c"/>
+      <stop offset="1" stop-color="#1f5a51"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="#ffffff" opacity=".07"/>
+
+  <!-- shoulders / shirt -->
+  <path d="M112 520 L112 470 C112 392 176 352 248 352 C320 352 384 392 384 470 L384 520 Z" fill="#f2b84b"/>
+  <path d="M212 356 L248 400 L284 356 Z" fill="#ffffff"/>
+  <path d="M212 356 L248 400 L236 414 L200 372 Z" fill="#e9e3d6"/>
+  <path d="M284 356 L248 400 L260 414 L296 372 Z" fill="#e9e3d6"/>
+  <!-- neck -->
+  <path d="M224 318 L272 318 L272 360 L248 380 L224 360 Z" fill="#e7ad80"/>
+
+  <!-- ears -->
+  <circle cx="142" cy="226" r="24" fill="#f3c196"/>
+  <circle cx="354" cy="226" r="24" fill="#f3c196"/>
+  <circle cx="144" cy="228" r="11" fill="#e7ad80"/>
+  <circle cx="352" cy="228" r="11" fill="#e7ad80"/>
+
+  <!-- round face -->
+  <circle cx="248" cy="222" r="108" fill="#f8cfa5"/>
+
+  <!-- hair: short, salt-and-pepper -->
+  <path d="M142 206 C138 136 188 100 248 100 C312 100 358 138 354 206 C344 176 330 160 312 152 C292 170 252 172 214 160 C186 164 160 178 142 206 Z" fill="#4a4a52"/>
+  <path d="M206 128 C226 122 254 122 276 128" stroke="#8b8b96" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <path d="M300 136 C316 144 330 156 338 172" stroke="#8b8b96" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+  <!-- eyebrows -->
+  <path d="M178 186 C192 176 212 176 224 184" stroke="#4a4a52" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <path d="M272 180 C286 170 306 170 320 178" stroke="#4a4a52" stroke-width="9" stroke-linecap="round" fill="none"/>
+
+  <!-- eyes: left open, right winking -->
+  <circle cx="202" cy="220" r="11" fill="#2b2b30"/>
+  <circle cx="206" cy="216" r="4" fill="#ffffff"/>
+  <path d="M278 222 C288 210 306 210 316 222" stroke="#2b2b30" stroke-width="8" stroke-linecap="round" fill="none"/>
+
+  <!-- round glasses -->
+  <g fill="none" stroke="#24343a" stroke-width="9">
+    <circle cx="202" cy="220" r="34"/>
+    <circle cx="296" cy="220" r="34"/>
+    <path d="M236 216 C244 208 254 208 262 216" stroke-linecap="round"/>
+    <path d="M168 214 L150 206" stroke-linecap="round"/>
+    <path d="M330 214 L348 206" stroke-linecap="round"/>
+  </g>
+  <path d="M182 204 C188 196 196 192 204 192" stroke="#ffffff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
+  <path d="M276 204 C282 196 290 192 298 192" stroke="#ffffff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
+
+  <!-- cheeks -->
+  <circle cx="180" cy="268" r="15" fill="#f29f8a" opacity=".55"/>
+  <circle cx="318" cy="268" r="15" fill="#f29f8a" opacity=".55"/>
+
+  <!-- nose -->
+  <path d="M248 236 C242 252 240 262 250 266" stroke="#d99572" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+  <!-- mustache + big smile -->
+  <path d="M212 280 C228 268 244 272 249 280 C254 272 270 268 286 280 C278 292 260 292 249 286 C238 292 220 292 212 280 Z" fill="#4a4a52"/>
+  <path d="M214 292 C226 322 272 322 284 292 Z" fill="#8c3b33"/>
+  <path d="M222 294 C236 300 262 300 276 294 L274 300 C260 306 238 306 224 300 Z" fill="#ffffff"/>
+
+  <!-- thumbs-up hand (lower right) -->
+  <g transform="translate(320 300) rotate(-8)">
+    <!-- sleeve -->
+    <rect x="-6" y="96" width="92" height="40" rx="14" fill="#f2b84b"/>
+    <!-- thumb -->
+    <rect x="22" y="-6" width="34" height="78" rx="17" fill="#f8cfa5" stroke="#d99572" stroke-width="5"/>
+    <!-- fist -->
+    <rect x="0" y="48" width="86" height="58" rx="22" fill="#f8cfa5" stroke="#d99572" stroke-width="5"/>
+    <!-- finger lines -->
+    <path d="M14 64 L58 64 M14 80 L58 80 M16 95 L56 95" stroke="#d99572" stroke-width="5" stroke-linecap="round"/>
+    <!-- thumbnail -->
+    <path d="M30 6 C34 0 44 0 48 6" stroke="#e9a988" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

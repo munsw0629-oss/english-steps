@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.13.5';
-const WHATS_NEW = 'New: a smarter level check that adapts to you, a Word Library with 10 levels and expert words, a daily streak reminder, and a new Today path.';
+const APP_VERSION = '1.14.0';
+const WHATS_NEW = 'New: a new app icon (Dad with a wink and a thumbs up), flip cards in Vocabulary, and the Word Library with 10 levels.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -444,7 +444,7 @@ function render() {
   try {
     v = r[0] === 'm' && VIEWS[r[1]] ? VIEWS[r[1]](r.slice(2)) : (SHELL[r[0]] || SHELL.today)(r.slice(1));
   } catch (e) { console.error(e); v = {title: 'Something went wrong', html: `<div class="panel"><p>${esc(e.message)}</p><button class="primary" data-go="#/today">Go to Today</button></div>`}; }
-  $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><i>E</i></div>`) +
+  $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><img src="icon-192.png" alt="Dad English" width="34" height="34"></div>`) +
     `<div class="title">${esc(v.title || 'Dad English')}</div><button class="helpbtn" data-act="tipHere" aria-label="Help for this screen" title="Help">?</button><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
   $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
   document.documentElement.lang = ES() ? 'es' : 'en';
