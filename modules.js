@@ -24,7 +24,7 @@ const rootItems = () => C.roots.map(r => ({id: r[1], lv: r[4], type: r[0], title
 function rootCard(r) {
   return `<div class="panel">
     <div class="row between"><div><span class="part">${esc(r.part)}</span> <span class="badge">${typeName[r.type]}</span></div>${statusBadge('roots', r.part)}</div>
-    <p class="big" style="font-size:1.15rem;margin-top:6px">means “${esc(r.mean)}”</p>${esHtml(CES().roots && CES().roots[r.part] ? 'significa: ' + CES().roots[r.part] : '')}<p class="small muted">From ${esc(r.origin)}</p>
+    <p class="big" style="font-size:1.15rem;margin-top:6px">means “${esc(r.mean)}”</p>${esHtml(CES().roots && CES().roots[r.part] ? (KO() ? '뜻: ' : 'significa: ') + CES().roots[r.part] : '')}<p class="small muted">From ${esc(r.origin)}</p>
     <div style="margin-top:8px">${r.ex.map(([w, g]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(g)}<div>${myAddBtn(w, g, '', '', srcOf('roots', r.part, r.lv))}</div></div>${sayBtn(w)}</div>`).join('')}</div></div>`;
 }
 const ROOT_METHOD = `<details class="panel soft"><summary><b>How the root word method works</b></summary>
@@ -84,7 +84,7 @@ function word(id) {
   return x && {id, w: x[0], pos: x[1], def: x[2], ex: x[3], lv, deck};
 }
 // Word decks: "general" = everyday words in vocab.js; others come from topics.js (business, church, ...)
-const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {}, ES() ? (CES().decks || {}) : {});
+const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {}, HELP() ? (CES().decks || {}) : {});
 const deckWords = (deck, lv) => (deck === 'general' ? C.vocab[lv] : (Object.assign({}, C.topics || {}, CES().decks || {})[deck] || {})[lv]) || [];
 const wid = (deck, lv, w) => deck === 'general' ? `${lv}:${w}` : `${deck}/${lv}:${w}`;
 ACT.phrasalGo = () => { S.vdeck = 'phrasal'; S.vocab_s = null; go('#/m/vocab/cards'); };
@@ -242,7 +242,7 @@ VIEWS.grammar = ([id]) => {
   const right = G.checked ? g.ex.filter((e, i) => isRight(e, G.ans[i])).length : 0;
   return {title: g.title, back: '#/m/grammar', html: `
     <div class="hero"><span class="badge">${lvName(g.lv)}</span> ${statusBadge('grammar', id)}<h1 style="margin-top:6px">${esc(g.title)}</h1><p class="muted">${esc(g.summary)}</p></div>
-    ${ES() && CES().grammar && CES().grammar[g.id] ? (() => { const e = CES().grammar[g.id]; return `<div class="panel es-panel" lang="es"><h2>🇪🇸 En español</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>Consejo para hispanohablantes:</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : ''}
+    ${HELP() && CES().grammar && CES().grammar[g.id] ? (() => { const e = CES().grammar[g.id]; return `<div class="panel es-panel" lang="${HL()}"><h2>${HTITLE()}</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>${HTIP()}</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : ''}
     <div class="panel"><h2>Key points</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
     <div class="panel"><h2>Examples</h2>${g.examples.map(x => `<div class="example"><div class="grow">${esc(x)}</div>${sayBtn(x)}</div>`).join('')}</div>
     <div class="panel"><h2>Practice</h2>
@@ -339,7 +339,7 @@ ACT.rRetry = b => { const r = C.reading.find(x => x.id === b.dataset.id); S['rea
 //   WRITING (automatic checks, sample answers, journal)
 // ============================================================
 const FREE = {id: 'free', lv: '', prompt: 'Free writing: write about anything you like today.', tip: 'Try to use a new word you learned this week.', words: [], min: 5, max: 400, model: ''};
-const writingItems = () => C.writing.map(w => ({id: w.id, lv: w.lv, title: w.prompt, sub: `${w.min}–${w.max} words`, go: '#/m/writing/' + w.id, es: ES() && CES().writing && CES().writing[w.id] ? CES().writing[w.id][0] : ''}));
+const writingItems = () => C.writing.map(w => ({id: w.id, lv: w.lv, title: w.prompt, sub: `${w.min}–${w.max} words`, go: '#/m/writing/' + w.id, es: HELP() && CES().writing && CES().writing[w.id] ? CES().writing[w.id][0] : ''}));
 VIEWS.writing = ([id]) => {
   const lv = modLv('writing'), items = writingItems();
   if (!id || id === 'list' || id === 'quiz') {
@@ -361,7 +361,7 @@ VIEWS.writing = ([id]) => {
   const W = S['writing_' + id] || (S['writing_' + id] = {res: null, model: false});
   const draft = state.drafts[id] || '';
   return {title: 'Writing', back: '#/m/writing', html: `
-    <div class="panel soft">${w.lv ? `<span class="badge">${lvName(w.lv)}</span> ${statusBadge('writing', id)}` : ''}<p class="big" style="font-size:1.2rem;margin-top:6px">${esc(w.prompt)}</p><div class="row" style="margin-top:4px">${sayBtn(w.prompt)}<span class="small muted grow">💡 ${esc(w.tip)}</span></div>${ES() && CES().writing && CES().writing[id] ? esHtml(CES().writing[id][0] + ' — 💡 ' + CES().writing[id][1]) : ''}
+    <div class="panel soft">${w.lv ? `<span class="badge">${lvName(w.lv)}</span> ${statusBadge('writing', id)}` : ''}<p class="big" style="font-size:1.2rem;margin-top:6px">${esc(w.prompt)}</p><div class="row" style="margin-top:4px">${sayBtn(w.prompt)}<span class="small muted grow">💡 ${esc(w.tip)}</span></div>${HELP() && CES().writing && CES().writing[id] ? esHtml(CES().writing[id][0] + ' — 💡 ' + CES().writing[id][1]) : ''}
       ${w.words.length ? `<div style="margin-top:10px"><span class="small muted">Try to use: </span><span id="targets">${targetChips(w, draft)}</span></div>` : ''}</div>
     ${W.saved ? `<div class="fb good">✓ Saved to your journal.</div>` : ''}
     <div class="panel"><label for="wtext" class="eyebrow">Your writing</label>
@@ -653,13 +653,13 @@ ACT.tkPlay = () => { const T = S.speaking_t; if (T && T.url) playUrl(T.url); };
 // ============================================================
 //   SMALL TALK (phrases, choose the best reply, role-play)
 // ============================================================
-const stItems = () => C.smalltalk.map(x => ({id: x.id, lv: x.lv, title: `${x.icon} ${x.title}`, sub: x.tip, go: '#/m/smalltalk/' + x.id, es: ES() && CES().smalltalk && CES().smalltalk[x.id] ? CES().smalltalk[x.id][0] : ''}));
+const stItems = () => C.smalltalk.map(x => ({id: x.id, lv: x.lv, title: `${x.icon} ${x.title}`, sub: x.tip, go: '#/m/smalltalk/' + x.id, es: HELP() && CES().smalltalk && CES().smalltalk[x.id] ? CES().smalltalk[x.id][0] : ''}));
 VIEWS.smalltalk = ([id, sub = 'choose']) => {
   const lv = modLv('smalltalk'), items = stItems();
   if (!id || id === 'list' || id === 'quiz') {
     const isQ = id === 'quiz';
     return {title: 'Small talk', back: '#/practice', html: `${levelTabs('smalltalk')}${tabs([['list', '💬 Conversations'], ['quiz', qTab('smalltalk', items)]], isQ ? 'quiz' : 'list', '#/m/smalltalk')}<div class="row between" style="margin-bottom:6px"><span class="muted small">${items.filter(i => i.lv === lv).length} conversations at this level</span>${todayBadge('smalltalk')}</div>
-      ${isQ ? quizHtml('smalltalk', items, stQuizQ, {back: '#/m/smalltalk'}) : `<details class="panel soft"><summary><b>💡 Small talk tips</b></summary><ul style="margin-top:8px">${(ES() && CES().smalltalkTips ? CES().smalltalkTips : C.smalltalkTips).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
+      ${isQ ? quizHtml('smalltalk', items, stQuizQ, {back: '#/m/smalltalk'}) : `<details class="panel soft"><summary><b>💡 Small talk tips</b></summary><ul style="margin-top:8px">${(HELP() && CES().smalltalkTips ? CES().smalltalkTips : C.smalltalkTips).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
       ${continueHtml('smalltalk', items, lv, 'conversation', '#/m/smalltalk')}${listHtml('smalltalk', items, {lv})}`}`};
   }
   const x = C.smalltalk.find(z => z.id === id);
@@ -703,7 +703,7 @@ VIEWS.smalltalk = ([id, sub = 'choose']) => {
           <button class="primary" style="width:100%;margin-top:12px" data-act="stNextR" data-id="${id}">${P.i + 1 < x.turns.length ? 'Next ›' : 'Finish'}</button></div>`;
     }
   }
-  return {title: x.title, back: '#/m/smalltalk', html: `<div class="hero"><span class="badge">${lvName(x.lv)}</span><h1 style="margin-top:6px">${x.icon} ${esc(x.title)}</h1>${ES() && CES().smalltalk && CES().smalltalk[x.id] ? esHtml(CES().smalltalk[x.id][0] + ' — 💡 ' + CES().smalltalk[x.id][1]) : ''}</div>
+  return {title: x.title, back: '#/m/smalltalk', html: `<div class="hero"><span class="badge">${lvName(x.lv)}</span><h1 style="margin-top:6px">${x.icon} ${esc(x.title)}</h1>${HELP() && CES().smalltalk && CES().smalltalk[x.id] ? esHtml(CES().smalltalk[x.id][0] + ' — 💡 ' + CES().smalltalk[x.id][1]) : ''}</div>
     ${tabs([['choose', '✅ Choose the reply'], ['roleplay', '🎭 Role-play'], ['phrases', '📋 Phrases']], sub, '#/m/smalltalk/' + id)}${todayBadge('smalltalk') ? `<div class="row between" style="margin-bottom:10px"><span></span>${todayBadge('smalltalk')}</div>` : ''}${body}
     ${(S['smalltalk_c_' + id] || {}).i >= x.turns.length || (S['smalltalk_r_' + id] || {}).i >= x.turns.length || markOf('smalltalk', id) ? `<div class="panel">${markBar('smalltalk', id, {q: 'How did this conversation go?'})}</div>${nextBtnHtml('smalltalk', stItems(), x.lv, id, '#/m/smalltalk', 'conversation')}` : ''}`};
 };

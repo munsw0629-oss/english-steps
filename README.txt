@@ -1,5 +1,24 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.22.0
+- 🇰🇷 Korean help mode (Settings › Help language › 한국어, also on the welcome screen). Menus, buttons,
+  messages, tips and quiz instructions appear in Korean; the English you practice stays in English.
+  Turning it on also shows word meanings in Korean (My language) unless another language was chosen.
+  Files: ko-ui.js (interface text, KO_TIPS), content/ko-grammar.js (a Korean explanation and a tip for
+  Korean speakers in every grammar lesson), content/ko-more.js (root meanings, titles, writing
+  prompts, phrases, small talk, reading glossary, basic words) and content/ko-konglish.js.
+- 🇰🇷 Konglish deck (Korean help only): 30 words Korean speakers often say differently
+  (핸드폰 → cell phone, 노트북 → laptop, 파이팅 → You can do it!, 원피스 → dress…).
+- Grammar terms follow 국립국어원 / school-grammar usage (명사, 동사, 현재완료, 수동태, 관계대명사…).
+- Spanish: every screen added since 1.6 is now translated (My language, quiz picker, exams, Word Library,
+  level check, phrasal verbs, reminders, install, today's path banners, lesson parts…), about 290 new
+  texts and 60 new patterns. Fixes: "Listening" is "Escuchar" everywhere; generic patterns no longer
+  win over exact ones ("Remove download…"); titles of the public-domain readings; tips for Grammar
+  and Speaking updated to how they work now.
+- Quiz questions show a translated instruction line under the question in help mode.
+- es-mode.js now handles both help languages (HL(), KO(), HELP()); T() also translates text made of
+  several known sentences.
+
 NEW IN 1.21.1
 - My words are kept separately for each study (deck): Everyday, Business, Church, Phrasal verbs.
   A word belongs to the deck it was added from (＋ My words on a card, or the Add form in that deck).

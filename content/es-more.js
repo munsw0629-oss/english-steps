@@ -121,3 +121,5 @@ basics: {
   please: 'por favor', okay: 'bien, de acuerdo'
 }
 });
+// 1.22: titles of the public-domain readings
+Object.assign(CONTENT.es.titles, {'r-b5': 'La gallinita roja', 'r-b6': 'El león y el ratón', 'r-b7': 'La liebre y la tortuga', 'r-b8': 'La cigarra y la hormiga', 'r-b9': 'Pedro y el lobo', 'r-i5': 'El sol y el viento', 'r-i6': 'El rey rana', 'r-i7': 'La tortuga habladora', 'r-i8': 'El oso Buster se despierta', 'r-i9': 'El oro del huerto', 'r-f5': 'No preguntes (1961)', 'r-f6': 'Una nueva brisa (1989)', 'r-f7': 'Emma (1815)', 'r-f8': 'Los huérfanos (1796)', 'r-f9': 'Lorenzo el perezoso (1796)'});

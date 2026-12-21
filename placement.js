@@ -102,7 +102,7 @@ SHELL.placement = () => {
     <div class="lvmeter" aria-label="Level of this question">${meter}</div>
     <div class="panel"><div class="eyebrow">${PL_SKILL[q.sec]}</div>
       ${q.play ? `<div class="grid2" style="margin:8px 0"><button class="primary" data-act="plPlay">▶ Play</button><button data-act="plPlay" data-slow="1">🐢 Slowly</button></div>` : ''}
-      <div class="big" style="font-size:1.15rem;margin-top:6px">${q.q}</div>
+      <div class="big" style="font-size:1.15rem;margin-top:6px">${q.q}</div>${qHelp(q.q)}
       ${q.o.map(o => `<button class="opt ${answered ? (o === q.a ? 'right' : o === a ? 'wrong' : '') : ''}" data-act="plPick" data-o="${esc(o)}" ${answered ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
       <button class="opt idk ${a === PL_IDK ? 'wrong' : ''}" data-act="plPick" data-o="${PL_IDK}" ${answered ? 'disabled' : ''}>🤷 I don't know</button>
       ${answered ? fbBox(ok, ok ? '' : `${a === PL_IDK ? 'No problem. ' : ''}The answer is: <b class="notr">${esc(q.a)}</b>`, q.why, P.i + 1 < PL_N ? nextHint(was, now, n => lvName(LVS[n])) : '') +

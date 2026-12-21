@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.21.1';
-const WHATS_NEW = 'My words are now kept separately for each study: Everyday, Business, Church and Phrasal verbs.';
+const APP_VERSION = '1.22.0';
+const WHATS_NEW = 'Menus and explanations now come in Korean too (Settings › Help language), with a new Konglish word deck. Spanish help now covers every screen.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -471,7 +471,7 @@ function render() {
   // Focus mode: during a card session or a quiz, hide the section tabs and choices so the card fits on the screen.
   $('app').classList.toggle('focus', !!$('app').querySelector('.insession'));
   fitWords();
-  document.documentElement.lang = ES() ? 'es' : 'en';
+  document.documentElement.lang = HL();
   document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
   translateDom($('app')); translateDom($('top'));
   const tab = r[0] === 'm' ? 'practice' : r[0];
@@ -499,6 +499,8 @@ ACT.saySel = () => { if (selText) say(selText); };
 ACT.stopAudio = () => TTS.stop();
 
 let toastT;
+// The three help-language buttons (Settings and the welcome screen)
+const helpLangBtns = () => [['en', 'English'], ['es', '🇪🇸 Español'], ['ko', '🇰🇷 한국어']].map(([k, t]) => `<button class="${HL() === k ? 'on' : ''}" data-act="setHelp" data-k="${k}" style="white-space:nowrap;padding-left:6px;padding-right:6px"><span class="notr">${t}</span></button>`).join('');
 function toast(msg, ms = 3200) { const t = $('toast'); t.textContent = T(msg); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
 // ---------- Shared UI pieces ----------
@@ -537,7 +539,7 @@ SHELL.today = () => {
   const stk = streak(), streakWarn = !activeDay(today()) && (stk > 0 || h >= 17) ? `<div class="panel streakwarn"><div style="font-size:2rem" aria-hidden="true">🔥</div><div class="grow"><b>${stk > 0 ? `Keep your ${stk}-day streak!` : 'Start a streak today!'}</b><div class="small">${stk > 0 ? 'You haven\'t practiced yet today. A few minutes is enough.' : 'Practice a little every day.'}</div>${remState().push || state.remind && state.remind.cal ? '' : '<a href="#/settings" class="small" data-act="goRemind">⏰ Set a daily reminder</a>'}</div></div>` : '';
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
-  <div class="hero hero-dad"><div class="grow"><div class="eyebrow">${d.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>${dadImg('dad-hero')}</div>${typeof installBanner === 'function' ? installBanner() + installSheet() : ''}
+  <div class="hero hero-dad"><div class="grow"><div class="eyebrow">${d.toLocaleDateString(HLOC(), {weekday: 'long', month: 'long', day: 'numeric'})}</div><h1>${greet}${name}!</h1></div>${dadImg('dad-hero')}</div>${typeof installBanner === 'function' ? installBanner() + installSheet() : ''}
   <div class="panel"><div class="row">
     <div class="ring" style="--p:${pct(mins, goal)}"><div><span><b>${mins}</b><br><small class="muted">of ${goal} min</small></span></div></div>
     <div class="grow stack">
@@ -654,14 +656,14 @@ function calendarPanel() {
     cells.push(`<button class="cal-d l${lvl} ${k === t ? 'today' : ''} ${k === sel ? 'sel' : ''}" data-act="calDay" data-k="${k}" ${future ? 'disabled' : ''} aria-label="${k}${done ? ', complete' : ''}"><span>${d}</span><i>${(L || {}).exam ? '🎓' : done ? '✅' : ''}</i></button>`);
   }
   const prev = new Date(y, m - 2, 1), next = new Date(y, m, 1), ymOf = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`, canNext = ymOf(next) <= `${ty}-${String(tm).padStart(2, '0')}`;
-  return `<div class="panel"><div class="row between"><h2>Calendar</h2><div class="row" style="gap:6px"><button class="small" data-act="calM" data-ym="${ymOf(prev)}" aria-label="Previous month">‹</button><b style="min-width:120px;text-align:center">${first.toLocaleDateString(ES() ? 'es' : 'en-US', {month: 'long', year: 'numeric'})}</b><button class="small" data-act="calM" data-ym="${ymOf(next)}" ${canNext ? '' : 'disabled'} aria-label="Next month">›</button></div></div>
+  return `<div class="panel"><div class="row between"><h2>Calendar</h2><div class="row" style="gap:6px"><button class="small" data-act="calM" data-ym="${ymOf(prev)}" aria-label="Previous month">‹</button><b style="min-width:120px;text-align:center">${first.toLocaleDateString(HLOC(), {month: 'long', year: 'numeric'})}</b><button class="small" data-act="calM" data-ym="${ymOf(next)}" ${canNext ? '' : 'disabled'} aria-label="Next month">›</button></div></div>
     <div class="cal">${DOW.map(d => `<b>${d.slice(0, 2)}</b>`).join('')}${cells.join('')}</div>
     <p class="small muted" style="margin-top:6px">Darker = more practice · ✅ day complete (plan finished) · 🎓 exam taken. Tap a day to see its summary.</p>
     ${daySummary(sel)}</div>`;
 }
 function daySummary(k) {
   const L = state.log[k], [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), items = planItems(dt), ex = state.exams.filter(x => x.date === k);
-  const title = dt.toLocaleDateString(ES() ? 'es' : 'en-US', {weekday: 'long', month: 'long', day: 'numeric'});
+  const title = dt.toLocaleDateString(HLOC(), {weekday: 'long', month: 'long', day: 'numeric'});
   if (!L || (!activeDay(k) && !ex.length)) return `<div class="daysum"><b>${title}</b><p class="small muted" style="margin-top:4px">${k === today() ? 'No practice yet today.' : 'No practice on this day.'}${isStudyDay(dt) ? '' : ' (Rest day in your plan.)'}</p></div>`;
   const min = Math.round((L.sec || 0) / 60), study = isStudyDay(dt), doneN = items.filter(x => ((L.u || {})[x.m] || 0) >= x.n).length;
   return `<div class="daysum"><div class="row between"><b>${title}</b>${dayComplete(k) ? '<span class="badge good">✅ Complete</span>' : ''}</div>
@@ -699,9 +701,9 @@ SHELL.settings = () => {
   return {title: 'Settings', after: () => { checkOffline(); refreshDictStat(); if (route()[1] === 'speech' && !S.srScrolled) { S.srScrolled = true; const el = $('speech'); if (el) el.scrollIntoView({block: 'start'}); } }, html: `
   <div class="hero"><h1>Settings</h1></div>
   ${typeof installPanel === 'function' ? installPanel() + installSheet() : ''}
-  <div class="panel"><h2>Help language · Idioma de ayuda</h2>
-    <p class="small muted notr">Menus and explanations in your language. The English you practice stays in English. · Menús y explicaciones en tu idioma. El inglés que practicas sigue en inglés.</p>
-    <div class="grid2" style="margin-top:10px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en"><span class="notr">English only</span></button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es"><span class="notr">🇪🇸 Español</span></button></div></div>
+  <div class="panel"><h2 class="notr">Help language · Idioma de ayuda · 도움말 언어</h2>
+    <p class="small muted notr">${({en: 'Menus and explanations in your language. The English you practice stays in English.', es: 'Menús y explicaciones en tu idioma. El inglés que practicas sigue en inglés.', ko: '메뉴와 설명이 내 언어로 나와요. 연습하는 영어는 영어 그대로예요.'})[HL()]}</p>
+    <div class="grid3" style="margin-top:10px">${helpLangBtns()}</div></div>
   ${typeof trPanel === 'function' ? trPanel() : ''}
   ${tipsPanelHtml()}
   <div class="panel"><h2>About you</h2>
@@ -841,7 +843,7 @@ SHELL.welcome = () => {
   const st = S.wz || 1, p = state.profile, s = state.settings;
   const dots = `<p class="center muted small">Step ${st} of 4</p>`;
   let h = '';
-  if (st === 1) h = `<div class="grid2 notr" style="margin-bottom:12px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en">English</button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es">🇪🇸 Español</button></div>
+  if (st === 1) h = `<div class="grid3 notr" style="margin-bottom:12px">${helpLangBtns()}</div>
     <div class="panel center" style="padding:28px 18px">${dadPop('👋')}<h1>Welcome to Dad English</h1><p class="muted" style="margin-top:8px">A free, private place to practice English a little every day: root words, vocabulary, grammar, reading, writing, speaking and listening.</p>
     <label class="eyebrow" for="wn" style="display:block;margin-top:18px;text-align:left">What should we call you? (optional)</label><input id="wn" type="text" value="${esc(p.name)}" data-inp="name" placeholder="Your name" autocomplete="off">
     <button class="primary" style="width:100%;margin-top:16px" data-act="wz" data-s="2">Next ›</button></div>`;

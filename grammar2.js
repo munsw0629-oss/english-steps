@@ -152,7 +152,7 @@ function gpPartView(g, part) {
   const head = `${gpStepper(id, part)}<div class="eyebrow" style="margin-top:12px">Part ${i + 1} of 5 · ${esc(g.title)}</div><h1 style="margin:4px 0 12px">${ic} ${name}</h1>`;
   let body = '';
   if (part === 'learn') {
-    const es = ES() && CES().grammar && CES().grammar[id] ? (() => { const e = CES().grammar[id]; return `<div class="panel es-panel" lang="es"><h2>🇪🇸 En español</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>Consejo para hispanohablantes:</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : '';
+    const es = HELP() && CES().grammar && CES().grammar[id] ? (() => { const e = CES().grammar[id]; return `<div class="panel es-panel" lang="${HL()}"><h2>${HTITLE()}</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>${HTIP()}</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : '';
     body = `<div class="panel"><h2>Why learn this?</h2><p>${gpTxt(P.why)}</p></div>${es}
       ${P.table && !G_TMAP[id] ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2>${gpTable(P.table)}</div>` : ''}
       ${P.learn.map((s, k) => `<div class="panel"><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${gpForms(P.table, G_TMAP[id], k)}${(s.ex || []).map(gpEx).join('')}</div>`).join('')}
@@ -160,7 +160,7 @@ function gpPartView(g, part) {
   } else if (part === 'tips') {
     body = `<div class="panel"><div class="row between"><h2>💬 Listen to a conversation</h2><button class="small" data-act="gpDialog" data-id="${id}">▶ Play all</button></div>
         <div class="gdialog">${P.dialog.map(([who, line]) => `<div class="gline ${who === P.dialog[0][0] ? 'a' : 'b'}"><span class="who">${esc(who)}</span><div class="grow">${gpTxt(line)}</div>${sayBtn(line.replace(/\*\*/g, ''))}</div>`).join('')}</div>
-        <p class="small muted" style="margin-top:8px">The <b>bold</b> words use today's grammar.</p></div>
+        <p class="small muted" style="margin-top:8px">Words in bold use today's grammar.</p></div>
       <div class="panel"><h2>More examples</h2>${P.more.map(gpEx).join('')}</div>
       <div class="panel"><h2>⚠️ Common mistakes</h2>${P.mistakes.map(([w, r, why]) => `<div class="gmist"><div class="bad-line">✗ ${esc(w)}</div><div class="good-line">✓ ${esc(r)} ${sayBtn(r)}</div><div class="small muted">${gpTxt(why)}</div></div>`).join('')}</div>
       <div class="panel"><h2>💡 Tips</h2><ul>${P.tips.map(t => `<li>${gpTxt(t)}</li>`).join('')}</ul></div>${gpQuizNudge(id, true)}${gpFoot(id, part)}`;

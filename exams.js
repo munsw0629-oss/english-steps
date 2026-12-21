@@ -80,7 +80,7 @@ SHELL.exams = ([sub, arg]) => {
       : '<p class="muted">Your scores will appear here after your first exam.</p>'}</div>
     <p class="note">Tip: take Exam 1 after working through the first part of your level, and come back to retake an exam later to see how much you have improved. The timer pauses when you leave the exam.</p>`};
 };
-function fmtDate(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(ES() ? 'es' : 'en-US', {month: 'short', day: 'numeric', year: 'numeric'}); }
+function fmtDate(k) { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(HLOC(), {month: 'short', day: 'numeric', year: 'numeric'}); }
 // Line chart of every attempt at this level (oldest → newest), with the pass line.
 function examChart(lv) {
   const h = examHist(lv); if (!h.length) return '';
@@ -118,7 +118,7 @@ function examTake() {
     <div class="row between exhead insession"><span class="muted">Question ${L.i + 1} of ${L.qs.length}</span><span class="extime" aria-label="Time left">⏱ <b id="exTime" class="${examLeft(L) <= 300 ? 'low' : ''}">${fmtMin(examLeft(L))}</b></span></div>
     <div class="bar" style="margin:8px 0 12px"><span style="width:${pct(answered, L.qs.length)}%"></span></div>
     <div class="panel"><div class="eyebrow">${MODS[q.sec].icon} ${MODS[q.sec].name} · ${L.i - secStart + 1} of ${secN}</div>${play}
-      <div class="big" style="font-size:1.15rem;margin-top:6px">${q.q}</div>
+      <div class="big" style="font-size:1.15rem;margin-top:6px">${q.q}</div>${qHelp(q.q)}
       ${q.fill ? `<input type="text" id="exIn" data-inp="exFill" style="margin-top:10px" value="${esc(a || '')}" placeholder="Type your answer" autocapitalize="off" autocomplete="off" spellcheck="false">`
         : q.o.map(o => `<button class="opt ${a === o ? 'on' : ''}" data-act="exPick" data-o="${esc(o)}" aria-pressed="${a === o}">${esc(o)}</button>`).join('')}
     </div>

@@ -165,7 +165,7 @@ function quizHtml(sec, items, makeQ, opts = {}) {
   const play = q.play ? `<div class="grid2" style="margin:8px 0"><button class="primary" data-act="qzPlay" data-sec="${sec}">▶ Play</button><button data-act="qzPlay" data-sec="${sec}" data-slow="1">🐢 Slowly</button></div>` : '';
   return `<div class="row between insession"><span class="muted">Question ${Q.i + 1} of ${Q.qs.length}</span><span class="badge">Score ${Q.score}</span></div>
     <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(Q.i, Q.qs.length)}%"></span></div>
-    <div class="panel">${play}<div class="big" style="font-size:1.15rem">${q.q}</div>
+    <div class="panel">${play}<div class="big" style="font-size:1.15rem">${q.q}</div>${qHelp(q.q)}
     ${q.fill ? `<input type="text" id="qzIn" style="margin-top:10px" value="${esc(a || '')}" placeholder="Type your answer" autocapitalize="off" autocomplete="off" spellcheck="false" ${a != null ? 'disabled' : ''}>${a == null ? `<button class="primary" style="width:100%;margin-top:10px" data-act="qzFill" data-sec="${sec}">Check</button>` : ''}`
       : q.o.map(o => `<button class="opt ${a != null ? (o === q.a ? 'right' : o === a ? 'wrong' : '') : ''}" data-act="qzAns" data-sec="${sec}" data-o="${esc(o)}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
     ${a != null ? `<div class="fb duo ${ok ? 'good' : 'bad'}">${ok ? '<div class="duo-h">✓ Correct!</div>Marked ✅ Completed.' : `<div class="duo-h">✗ Not quite</div>The answer is: <b class="notr">${esc(q.a)}</b><br>🔁 It comes back tomorrow.`}${q.why ? `<div class="notr" style="margin-top:6px">${q.why}</div>` : ''}</div>

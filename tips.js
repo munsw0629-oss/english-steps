@@ -1,7 +1,7 @@
 /* TIPS & TUTORIALS — friendly pop-ups that explain each screen.
    A tip shows the first time a screen is opened in a session, until the user
    ticks "Don't show again". All tips can be reopened from Settings › Help &
-   tutorials or the ? button at the top. Each tip has English and Spanish text.
+   tutorials or the ? button at the top. Each tip has English and Spanish text; Korean is in ko-ui.js (KO_TIPS).
    To add a tip: add an entry below; the key is the screen ("today", "plan", …)
    or "m/<module>" for a practice area. */
 const TIPS = {
@@ -83,20 +83,20 @@ const TIPS = {
       'Look at the word, try to remember it, then tap the card to turn it over.',
       'Then mark it: <b>🔁 Again</b> if you forgot (tomorrow), <b>📌 Need more practice</b> (in 2 days), <b>💪 Confident</b> (goes to the quiz) or <b>✅ Completed</b>.',
       '<b>🏁 Quiz</b> checks your Confident words. A right answer marks the word ✅ Completed.',
-      'Choose a deck (General, Business, Church…) at the top. Add your own words in <b>📝 My words</b>.']},
+      'Choose a deck (Everyday, Business, Church, Phrasal verbs…) at the top. Add your own words in <b>📝 My words</b>.']},
     es: {t: 'Tarjetas de vocabulario', s: [
       'Mira la palabra, intenta recordarla y toca <b>Ver significado</b>.',
       'Luego márcala: <b>🔁 Otra vez</b> si la olvidaste (mañana), <b>📌 Necesito más práctica</b> (en 2 días), <b>💪 Seguro</b> (va a la prueba) o <b>✅ Terminado</b>.',
       '<b>🏁 Prueba</b> revisa tus palabras marcadas Seguro. Una respuesta correcta la marca ✅ Terminado.',
-      'Elige un grupo (General, Negocios, Iglesia…) arriba. Agrega tus propias palabras en <b>📝 Mis palabras</b>.']}},
+      'Elige un grupo (Cotidiano, Negocios, Iglesia, Verbos frasales…) arriba. Agrega tus propias palabras en <b>📝 Mis palabras</b>.']}},
   'm/grammar': {icon: '🧩', en: {t: 'Grammar lessons', s: [
-      'Each lesson is short: read the rule and the examples, then do the practice.',
+      'Each lesson has 5 short parts: Learn, Examples & tips, Practice, Use it and a Quiz. Do one or two parts a day.',
       'Tap <b>🔊</b> to hear the examples.',
-      'Tap <b>Check my answers</b>, then mark the lesson. <b>▶ Next lesson</b> takes you to the next new or due one.']},
+      'Score high on the final <b>Quiz</b> and the lesson is marked ✅ Completed.']},
     es: {t: 'Lecciones de gramática', s: [
-      'Cada lección es corta: lee la regla y los ejemplos y luego practica.',
+      'Cada lección tiene 5 partes cortas: Aprender, Ejemplos y consejos, Práctica, Úsalo y una Prueba. Haz una o dos partes al día.',
       'Toca <b>🔊</b> para escuchar los ejemplos.',
-      'Toca <b>Revisar mis respuestas</b> y luego marca la lección. <b>▶ Siguiente lección</b> te lleva a la próxima nueva o pendiente.']}},
+      'Si sacas un buen puntaje en la <b>Prueba</b> final, la lección se marca como ✅ Terminada.']}},
   'm/reading': {icon: '📖', en: {t: 'Reading', s: [
       'Read the story, or tap <b>▶ Read aloud</b> to listen while you follow the highlighted words.',
       'Turn on <b>👆 Tap a word</b>, then tap any word to see its meaning.',
@@ -114,12 +114,12 @@ const TIPS = {
       'Toca <b>✔ Revisar gramática</b> para ver sugerencias (con internet, también revisa LanguageTool). Toca una para corregirla, o <b>✨ Corregir todo</b>. Las correcciones que aceptas van a la 🏁 Prueba.',
       'Toca <b>🔊</b> para escuchar lo que escribiste y luego <b>💾 Guardar en el diario</b>.']}},
   'm/speaking': {icon: '🗣️', en: {t: 'Speaking', s: [
-      'In <b>🔁 Repeat</b>, hear a phrase, tap the mic and say it, then mark it. The next phrase comes up.',
+      'In <b>🔁 Repeat</b>, hear a phrase, tap the mic and say it. A score of 85% or more passes and counts toward today.',
       'The app shows which words it heard. Green words were clear.',
       'The first time, your phone will ask to use the microphone. Tap <b>Allow</b>.',
       'If the app does not hear you, try a quiet place or turn on the on-phone checker in Settings.']},
     es: {t: 'Hablar', s: [
-      'En <b>🔁 Repetir</b>, escucha una frase, toca el micrófono, dila y márcala. Aparece la siguiente frase.',
+      'En <b>🔁 Repetir</b>, escucha una frase, toca el micrófono y dila. Con 85% o más apruebas y cuenta para hoy.',
       'La app muestra las palabras que escuchó. Las verdes se entendieron bien.',
       'La primera vez, el teléfono pedirá usar el micrófono. Toca <b>Permitir</b>.',
       'Si la app no te escucha, busca un lugar tranquilo o activa el revisor en el teléfono en Ajustes.']}},
@@ -145,7 +145,9 @@ const TIPS = {
 const TIP_ORDER = ['start', 'today', 'practice', 'plan', 'progress', 'settings', 'm/roots', 'm/vocab', 'm/grammar', 'm/reading', 'm/writing', 'm/speaking', 'm/smalltalk', 'm/listening'];
 const tipsShown = {}; // tips already shown in this session
 
-function tipText(id) { const t = TIPS[id]; return t && (ES() ? t.es : t.en); }
+function tipText(id) { const t = TIPS[id]; return t && ((KO() && window.KO_TIPS && KO_TIPS[id]) || (ES() && t.es) || t.en); }
+const TIPW = {es: {close: 'Cerrar', hide: 'No volver a mostrar', prev: 'Anterior', ok: 'Entendido', next: 'Siguiente', off: 'Desactivar todos los consejos'}, ko: {close: '닫기', hide: '다시 보지 않기', prev: '이전', ok: '알겠어요', next: '다음', off: '도움말 모두 끄기'}, en: {close: 'Close', hide: 'Don’t show again', prev: 'Previous', ok: 'Got it', next: 'Next', off: 'Turn off all tips'}};
+const tw = k => (TIPW[HL()] || TIPW.en)[k];
 function tipKeyFor(r) {
   if (r[0] === 'welcome' || r[0] === 'placement') return '';
   if (r[0] === 'm') return TIPS['m/' + r[1]] ? 'm/' + r[1] : '';
@@ -178,15 +180,15 @@ function showTip(id, fromHelp) {
   const el = document.createElement('div'); el.id = 'tip'; el.className = 'tip-overlay'; el.dataset.id = id;
   el.innerHTML = `<div class="tip-sheet" role="dialog" aria-modal="true" aria-labelledby="tipT">
     <div class="tip-head"><span class="tip-ic" aria-hidden="true">${TIPS[id].icon}</span><h2 id="tipT">${tx.t}</h2>
-      <button class="small icon notr" data-act="tipClose" aria-label="${ES() ? 'Cerrar' : 'Close'}">✕</button></div>
+      <button class="small icon notr" data-act="tipClose" aria-label="${tw('close')}">✕</button></div>
     <ol class="tip-steps">${tx.s.map(s => `<li>${s}</li>`).join('')}</ol>
-    <label class="tip-check notr"><input type="checkbox" id="tipHide" ${ts.hide[id] || fromHelp ? 'checked' : ''}> ${ES() ? 'No volver a mostrar' : 'Don’t show again'}</label>
+    <label class="tip-check notr"><input type="checkbox" id="tipHide" ${ts.hide[id] || fromHelp ? 'checked' : ''}> ${tw('hide')}</label>
     <div class="row tip-btns notr">
-      ${fromHelp && i > 0 ? `<button data-act="tipGo" data-id="${TIP_ORDER[i - 1]}">‹ ${ES() ? 'Anterior' : 'Previous'}</button>` : ''}
-      <button class="primary grow" data-act="tipClose">${ES() ? 'Entendido' : 'Got it'}</button>
-      ${fromHelp && i < TIP_ORDER.length - 1 ? `<button data-act="tipGo" data-id="${TIP_ORDER[i + 1]}">${ES() ? 'Siguiente' : 'Next'} ›</button>` : ''}
+      ${fromHelp && i > 0 ? `<button data-act="tipGo" data-id="${TIP_ORDER[i - 1]}">‹ ${tw('prev')}</button>` : ''}
+      <button class="primary grow" data-act="tipClose">${tw('ok')}</button>
+      ${fromHelp && i < TIP_ORDER.length - 1 ? `<button data-act="tipGo" data-id="${TIP_ORDER[i + 1]}">${tw('next')} ›</button>` : ''}
     </div>
-    ${fromHelp ? '' : `<button class="linkbtn notr" data-act="tipsOff">${ES() ? 'Desactivar todos los consejos' : 'Turn off all tips'}</button>`}
+    ${fromHelp ? '' : `<button class="linkbtn notr" data-act="tipsOff">${tw('off')}</button>`}
   </div>`;
   el.addEventListener('click', e => { if (e.target === el) ACT.tipClose(); });
   document.body.appendChild(el);
