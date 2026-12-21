@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.21.0';
-const WHATS_NEW = 'New: 🧗 Phrasal verbs, 1,080 verbs like give up and look after, with flashcards, quizzes and meanings in your language.';
+const APP_VERSION = '1.21.1';
+const WHATS_NEW = 'My words are now kept separately for each study: Everyday, Business, Church and Phrasal verbs.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 

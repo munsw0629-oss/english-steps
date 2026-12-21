@@ -1,5 +1,12 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.21.1
+- My words are kept separately for each study (deck): Everyday, Business, Church, Phrasal verbs.
+  A word belongs to the deck it was added from (＋ My words on a card, or the Add form in that deck).
+  Older words: phrasal verbs go to Phrasal verbs; the rest to Everyday. "Learn my own…", "Review words
+  that are due", the My words tab, the Word list and the quiz picker show only the current deck.
+  (Exams still use all of them in their part.)
+
 NEW IN 1.21.0
 - 🧗 Phrasal verbs: a new word deck (Vocabulary › Phrasal verbs, and a tile on the Practice page) with
   1,080 phrasal verbs: Beginner 180 (the most common, e.g. find out, give up), Intermediate 400,

@@ -18,7 +18,7 @@ function curPart(lv) { for (let n = 1; n <= 5; n++) if (!examHist(lv, n).some(x 
 function myRange(w) { return w.src && w.src.lv && LVS.includes(w.src.lv) ? w.src : {lv: state.profile.level, part: curPart(state.profile.level), auto: true}; }
 // My words that belong to a level and part (n 1–5), or to the whole level (n 6)
 function myInRange(lv, n) {
-  return state.myWords.filter(w => { const r = myRange(w); return r.lv === lv && (+n === 6 || r.part === +n); }).map(w => ({id: 'my:' + w.id, lv: 'my', title: w.w, sub: w.def}));
+  return state.myWords.filter(w => { const r = myRange(w); return r.lv === lv && (+n === 6 || r.part === +n); }).map(w => ({id: 'my:' + w.id, lv: 'my', deck: myDeck(w), title: w.w, sub: w.def}));
 }
 
 // ---------- "＋ My words" buttons ----------
@@ -35,23 +35,23 @@ ACT.myAddW = (b, e) => {
   save(); toast(`Added “${d.w}” to My words`);
   b.outerHTML = `<span class="myin small">✓ In My words</span>`;
 };
-const srcOf = (sec, id, lv) => ({sec, lv, part: partOfItem(sec, id, lv), from: id});
+const srcOf = (sec, id, lv) => { const m = sec === 'vocab' && /^([a-z]+)\//.exec(id); return {sec, lv, part: partOfItem(sec, id, lv), from: id, deck: m ? m[1] : 'general'}; };
 
 // ---------- the quiz picker ----------
 function qpState(sec) { const P = S['qp_' + sec] || (S['qp_' + sec] = {r: 'p' + curPart(modLv(sec)), sel: {}, find: '', n: 10}); const k = sec === 'vocab' ? curDeck() + modLv(sec) : modLv(sec); if (P.k !== k) { P.k = k; P.sel = {}; } return P; }
 function qpItems(sec, r) {
   const lv = modLv(sec);
-  if (r === 'my') return myItems();
+  if (r === 'my') return sec === 'vocab' ? myItems(curDeck()) : [];
   // Vocabulary: only the deck you chose (Everyday, Business, Church, Phrasal verbs…), plus your My words in that range
   const inDeck = it => sec !== 'vocab' || !it.deck || it.deck === curDeck();
-  if (r === 'lv') return examPool(sec, lv, 6).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, 6) : []);
-  const n = +r.slice(1); return examPool(sec, lv, n).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, n) : []);
+  if (r === 'lv') return examPool(sec, lv, 6).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, 6).filter(inDeck) : []);
+  const n = +r.slice(1); return examPool(sec, lv, n).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, n).filter(inDeck) : []);
 }
 function quizPicker(sec, makeQ, opts) {
   const P = qpState(sec), lv = modLv(sec), items = qpItems(sec, P.r), f = P.find.toLowerCase().trim();
   const shown = items.filter(it => !f || it.title.toLowerCase().includes(f) || (it.sub || '').toLowerCase().includes(f));
   const nSel = items.filter(it => P.sel[it.id]).length;
-  const ranges = [1, 2, 3, 4, 5].map(n => ['p' + n, `Part ${n}`]).concat([['lv', `All ${lvName(lv)}`]], sec === 'vocab' ? [['my', `📝 My words (${state.myWords.length})`]] : []);
+  const ranges = [1, 2, 3, 4, 5].map(n => ['p' + n, `Part ${n}`]).concat([['lv', `All ${lvName(lv)}`]], sec === 'vocab' ? [['my', `📝 My words (${myItems(curDeck()).length})`]] : []);
   const dk = sec === 'vocab' ? DECKS()[curDeck()] : null;
   return `<div class="panel"><h2>🏁 Choose what to quiz${dk ? ` <span class="badge">${dk.icon} ${esc(dk.name)}</span>` : ''}</h2>
       <p class="small muted">Pick a range, then choose words: tick them, select all, or pick some at random. Parts 1–5 are the same ranges as Exams 1–5${sec === 'vocab' ? '; your My words from that part are included' : ''}.</p>
