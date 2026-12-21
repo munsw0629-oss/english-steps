@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.19.5';
-const WHATS_NEW = 'Long words on cards now shrink to fit, so they are never split in the middle.';
+const APP_VERSION = '1.19.6';
+const WHATS_NEW = 'Updates now arrive by themselves: the app checks whenever you open it again.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -891,8 +891,17 @@ function boot() {
   // Show what's new once after an update. Saved progress is never touched by updates.
   if (state.profile.setup && state.seen !== APP_VERSION) { if (state.seen || Object.keys(state.log).length) setTimeout(() => toast('✨ ' + WHATS_NEW, 7000), 800); state.seen = APP_VERSION; save(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // Check for an update whenever the app comes back to the screen (and every 30 minutes), not only on a full restart.
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {});
     let had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('updbar').hidden = false; had = true; });
+    // A new version is ready: on the Today page (nothing in progress) just reload; elsewhere show the update bar.
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (had) { const a = document.activeElement; if (route()[0] === 'today' && !(a && /^(TEXTAREA|INPUT)$/.test(a.tagName))) location.reload(); else $('updbar').hidden = false; }
+      had = true;
+    });
   }
 }

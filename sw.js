@@ -2,7 +2,7 @@
    On first visit it downloads every file. After that the app always opens from the phone's
    saved copy (instant, no internet needed) and quietly checks for newer files when online.
    When you change any file, raise the version number below so phones download the new files. */
-const CACHE = 'english-steps-v1.19.5';
+const CACHE = 'english-steps-v1.19.6';
 const LIBC = 'english-steps-lib-3';   // Word Library files: change this name when lib/*.json change
 const ASSETS = ['./', './index.html', './es-ui.js', './core.js', './tips.js', './marks.js', './es-mode.js', './dictionary.js', './translate.js', './speech-device.js', './asr-worker.js', './vendor/transformers.min.js', './grammar-check.js', './quizgen.js', './install.js', './exams.js', './wordlib.js', './reminder.js', './placement.js', './modules.js', './grammar2.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './dad.png', './icon-maskable-192.png', './icon-maskable-512.png',
   './content/roots.js', './content/vocab.js', './content/grammar.js', './content/reading.js', './content/reading-pd.js', './content/writing.js', './content/speaking.js', './content/listening.js', './content/topics.js', './content/smalltalk.js', './content/smalltalk-tricky.js', './content/expert.js', './content/placement-reading.js', './content/grammar-plus-b.js', './content/grammar-plus-i.js', './content/grammar-plus-f.js', './content/es-vocab.js', './content/es-grammar.js', './content/es-more.js', './content/es-falsefriends.js'];

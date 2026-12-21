@@ -1,5 +1,10 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.6
+- Updates arrive sooner: the app checks for a new version whenever it comes back to the screen (and
+  every 30 minutes), not only after a full restart. On the Today page it reloads by itself; on other
+  pages the "new version" bar appears so nothing in progress is lost.
+
 NEW IN 1.19.5
 - Flashcards and Word Library cards: a long word (like "aforementioned") now shrinks to fit the
   card instead of being split in the middle, at any text size. Phrases still wrap between words.
