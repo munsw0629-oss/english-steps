@@ -155,7 +155,7 @@ function gpPartView(g, part) {
         <div class="gdialog">${P.dialog.map(([who, line]) => `<div class="gline ${who === P.dialog[0][0] ? 'a' : 'b'}"><span class="who">${esc(who)}</span><div class="grow">${gpTxt(line)}</div>${sayBtn(line.replace(/\*\*/g, ''))}</div>`).join('')}</div>
         <p class="small muted" style="margin-top:8px">The <b>bold</b> words use today's grammar.</p></div>
       <div class="panel"><h2>More examples</h2>${P.more.map(gpEx).join('')}</div>
-      <div class="panel"><h2>⚠️ Common mistakes</h2>${P.mistakes.map(([w, r, why]) => `<div class="gmist"><div class="bad-line">✗ <s>${esc(w)}</s></div><div class="good-line">✓ ${esc(r)} ${sayBtn(r)}</div><div class="small muted">${gpTxt(why)}</div></div>`).join('')}</div>
+      <div class="panel"><h2>⚠️ Common mistakes</h2>${P.mistakes.map(([w, r, why]) => `<div class="gmist"><div class="bad-line">✗ ${esc(w)}</div><div class="good-line">✓ ${esc(r)} ${sayBtn(r)}</div><div class="small muted">${gpTxt(why)}</div></div>`).join('')}</div>
       <div class="panel"><h2>💡 Tips</h2><ul>${P.tips.map(t => `<li>${gpTxt(t)}</li>`).join('')}</ul></div>${gpFoot(id, part)}`;
   } else if (part === 'practice' || part === 'use' || part === 'quiz') {
     body = gpRunHtml(g, part);

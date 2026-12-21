@@ -1,5 +1,9 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.17.2
+- Grammar "Common mistakes": the wrong sentence is no longer crossed out, so it is easy to read.
+  It keeps its red color and the ✗ mark.
+
 NEW IN 1.17.1
 - The whole grammar Learn page counts as 1 part (tap Done at the bottom). The per-section "Got it"
   buttons from 1.17.0 were removed. The daily grammar goal is 2 parts again; plans raised to 4 by

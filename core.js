@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.17.1';
-const WHATS_NEW = 'Grammar: the whole Learn page counts as 1 part, and the daily grammar goal is 2 parts.';
+const APP_VERSION = '1.17.2';
+const WHATS_NEW = 'Common mistakes are easier to read: the wrong sentence is no longer crossed out.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
