@@ -97,7 +97,7 @@ SHELL.placement = () => {
   const meter = LVS.map(l => `<span class="${l === q.lv ? 'on' : ''}">${lvName(l)}</span>`).join('');
   const nextLv = plLv(P.th), was = LVS.indexOf(q.lv), now = LVS.indexOf(nextLv);
   return {title: 'Level check', back, html: `
-    <div class="row between"><span class="muted">Question ${P.i + 1} of ${PL_N}</span><button class="small ghost" data-act="plQuit">Quit</button></div>
+    <div class="row between insession"><span class="muted">Question ${P.i + 1} of ${PL_N}</span><button class="small ghost" data-act="plQuit">Quit</button></div>
     <div class="bar" style="margin:8px 0 10px"><span style="width:${pct(P.i + (answered ? 1 : 0), PL_N)}%"></span></div>
     <div class="lvmeter" aria-label="Level of this question">${meter}</div>
     <div class="panel"><div class="eyebrow">${PL_SKILL[q.sec]}</div>

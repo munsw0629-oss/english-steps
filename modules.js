@@ -120,7 +120,7 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
     return {title: 'Vocabulary', back: '#/m/vocab/list', html: w ? flashCard(w, true) + `<div class="panel">${markBar('vocab', id)}</div>` : '<div class="panel">Word not found.</div>'};
   }
   if (sub === 'lib') {
-    return {title: 'Vocabulary', back: '#/practice', html: `${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', allVocabItems())], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">8,800+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
+    return {title: 'Vocabulary', back: '#/practice', html: `${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', allVocabItems())], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small modinfo">8,800+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
   }
   if (sub === 'cards') {
     const V = S.vocab_s;
@@ -139,7 +139,7 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
     } else {
       const w = word(V.q[V.i]);
       if (!w) { V.i++; return VIEWS.vocab([sub]); }
-      body = `<div class="row between"><span class="muted">Card ${V.i + 1} of ${V.q.length}</span><button class="small ghost" data-act="vEnd">End session</button></div>
+      body = `<div class="row between insession"><span class="muted">Card ${V.i + 1} of ${V.q.length}</span><button class="small ghost" data-act="vEnd">End session</button></div>
         <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.q.length)}%"></span></div>
         ${flipCard(w, V.flip)}
         <div class="flip-after" style="margin-top:12px">${markBar('vocab', w.id, {compact: true, q: 'How well did you know it?', noClear: true})}</div>

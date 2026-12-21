@@ -162,7 +162,7 @@ function quizHtml(sec, items, makeQ, opts = {}) {
   }
   const q = Q.qs[Q.i], a = Q.pick, ok = a != null && (q.fill ? q.accept.some(x => normAns(x) === normAns(a)) : a === q.a);
   const play = q.play ? `<div class="grid2" style="margin:8px 0"><button class="primary" data-act="qzPlay" data-sec="${sec}">▶ Play</button><button data-act="qzPlay" data-sec="${sec}" data-slow="1">🐢 Slowly</button></div>` : '';
-  return `<div class="row between"><span class="muted">Question ${Q.i + 1} of ${Q.qs.length}</span><span class="badge">Score ${Q.score}</span></div>
+  return `<div class="row between insession"><span class="muted">Question ${Q.i + 1} of ${Q.qs.length}</span><span class="badge">Score ${Q.score}</span></div>
     <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(Q.i, Q.qs.length)}%"></span></div>
     <div class="panel">${play}<div class="big" style="font-size:1.15rem">${q.q}</div>
     ${q.fill ? `<input type="text" id="qzIn" style="margin-top:10px" value="${esc(a || '')}" placeholder="Type your answer" autocapitalize="off" autocomplete="off" spellcheck="false" ${a != null ? 'disabled' : ''}>${a == null ? `<button class="primary" style="width:100%;margin-top:10px" data-act="qzFill" data-sec="${sec}">Check</button>` : ''}`

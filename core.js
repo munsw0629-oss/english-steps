@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.19.1';
-const WHATS_NEW = 'More Korean word meanings: the national Korean-English learners dictionary now fills the gaps.';
+const APP_VERSION = '1.19.2';
+const WHATS_NEW = 'Focus mode: during card sessions and quizzes, the tabs hide so the card and its buttons fit on the screen.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -457,6 +457,8 @@ function render() {
   $('top').innerHTML = (v.back ? `<button class="back" data-go="${v.back}" aria-label="Back">‹ Back</button>` : `<div class="brand"><img src="icon-192.png" alt="Dad English" width="34" height="34"></div>`) +
     `<div class="title">${esc(v.title || 'Dad English')}</div><button class="helpbtn" data-act="tipHere" aria-label="Help for this screen" title="Help">?</button><span class="lvchip" title="Your level">${lvName(state.profile.level)}</span>`;
   $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
+  // Focus mode: during a card session or a quiz, hide the section tabs and choices so the card fits on the screen.
+  $('app').classList.toggle('focus', !!$('app').querySelector('.insession'));
   document.documentElement.lang = ES() ? 'es' : 'en';
   document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
   translateDom($('app')); translateDom($('top'));

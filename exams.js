@@ -113,7 +113,7 @@ function examTake() {
   const play = q.play ? `<div class="grid2" style="margin:8px 0"><button class="primary" data-act="exPlay">▶ Play</button><button data-act="exPlay" data-slow="1">🐢 Slowly</button></div>` : '';
   const secStart = L.qs.findIndex(x => x.sec === q.sec), secN = L.qs.filter(x => x.sec === q.sec).length;
   return {title: `${examName(L.n)} · ${lvName(L.lv)}`, back: '#/exams', after: examTick, html: `
-    <div class="row between exhead"><span class="muted">Question ${L.i + 1} of ${L.qs.length}</span><span class="extime" aria-label="Time left">⏱ <b id="exTime" class="${examLeft(L) <= 300 ? 'low' : ''}">${fmtMin(examLeft(L))}</b></span></div>
+    <div class="row between exhead insession"><span class="muted">Question ${L.i + 1} of ${L.qs.length}</span><span class="extime" aria-label="Time left">⏱ <b id="exTime" class="${examLeft(L) <= 300 ? 'low' : ''}">${fmtMin(examLeft(L))}</b></span></div>
     <div class="bar" style="margin:8px 0 12px"><span style="width:${pct(answered, L.qs.length)}%"></span></div>
     <div class="panel"><div class="eyebrow">${MODS[q.sec].icon} ${MODS[q.sec].name} · ${L.i - secStart + 1} of ${secN}</div>${play}
       <div class="big" style="font-size:1.15rem;margin-top:6px">${q.q}</div>

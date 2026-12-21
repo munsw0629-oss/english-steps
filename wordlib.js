@@ -87,7 +87,7 @@ function wlCardHtml() {
       ${V.res.length ? `<div class="stack" style="margin-top:14px;text-align:left">${V.res.map(r => `<div class="example"><div class="grow">${r.k ? '✅' : '🆕'} <b>${esc(r.w[0])}</b> — ${esc(r.w[2])}</div>${sayBtn(r.w[0])}</div>`).join('')}</div>` : ''}</div>`;
   }
   const w = V.items[V.i], f = V.flip;
-  return `<div class="row between"><span class="muted">Word ${V.i + 1} of ${V.items.length} · ${esc(wlName(V.src))}</span><button class="small ghost" data-act="wlEnd">End</button></div>
+  return `<div class="row between insession"><span class="muted">Word ${V.i + 1} of ${V.items.length} · ${esc(wlName(V.src))}</span><button class="small ghost" data-act="wlEnd">End</button></div>
     <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.items.length)}%"></span></div>
     <div class="wlcard ${f ? 'flipped' : ''}" id="wlcard" role="button" tabindex="0" aria-label="${f ? `${esc(w[0])}: ${esc(w[2])}. Swipe up if you knew it, down if it is new to you.` : `${esc(w[0])}. Tap to see the meaning.`}">
       <div class="wlswipe up" aria-hidden="true">✅ I knew it</div><div class="wlswipe down" aria-hidden="true">🆕 New to me</div>
@@ -196,7 +196,7 @@ function wlTestHtml() {
       <div class="panel"><h2>Your path</h2>${pathSvg(T.hist.map(h => h.lv), 1, WL_MAX, n => 'L' + n)}</div>`;
   }
   const c = T.cur, a = T.pick, ok = a === c.w[2];
-  return `<div class="row between"><span class="muted">Question ${T.i + 1} of ${WLT_N}</span><span class="badge">Level ${c.lv}</span></div>
+  return `<div class="row between insession"><span class="muted">Question ${T.i + 1} of ${WLT_N}</span><span class="badge">Level ${c.lv}</span></div>
     <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(T.i, WLT_N)}%"></span></div>
     <div class="panel"><div class="eyebrow">What does this word mean?</div><div class="row" style="margin-top:6px"><div class="word" style="margin:0">${esc(c.w[0])}</div>${sayBtn(c.w[0])}<span class="muted">${esc(c.w[1])}</span></div>
       ${c.o.map(o => `<button class="opt ${a != null ? (o === c.w[2] ? 'right' : o === a ? 'wrong' : '') : ''}" data-act="wltPick" data-o="${esc(o)}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}

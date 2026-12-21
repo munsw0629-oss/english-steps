@@ -1,5 +1,11 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.2
+- Focus mode: while a session is running (Word Library cards and level test, Flashcards, any quiz,
+  the level check), the section tabs, level/deck chips and the info line are hidden, so the card
+  and its swipe/answer buttons fit on the screen. ‹ Back stays at the top; tabs return when the
+  session ends.
+
 NEW IN 1.19.1
 - Korean translations: added the Korean-English Learners' Dictionary (한국어기초사전) of the National
   Institute of Korean Language (CC BY-SA 2.0 KR) to fill words Wiktionary doesn't translate.
