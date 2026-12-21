@@ -1,5 +1,11 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.18.1
+- Speaking: a phrase counts toward today's plan only when you pass it: 85% or more on the speech
+  check ("Excellent"). Tries that don't pass, recordings, and Again / Need more practice marks no
+  longer count. Each phrase counts once a day. The result box says "Passed" or how to pass.
+  (On a device with no speech checker, marking a phrase Confident or Completed counts.)
+
 NEW IN 1.18.0
 - Marking an item now counts toward today's plan, whatever the mark: Again, Need more practice,
   Confident or Completed. Each item counts once a day, and items already counted by doing the

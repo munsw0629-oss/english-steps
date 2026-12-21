@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.18.0';
-const WHATS_NEW = 'Marking anything (Again, Need more practice, Confident or Completed) now counts toward today. Grammar lessons suggest the Quiz to mark them Completed.';
+const APP_VERSION = '1.18.1';
+const WHATS_NEW = 'Speaking: a phrase now counts toward today only when you pass it (85% or more on the speech check).';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 

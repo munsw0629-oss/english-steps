@@ -126,7 +126,10 @@ ACT.mark = b => {
   const {sec, id, m} = b.dataset, first = !markOf(sec, id) || markOf(sec, id).d !== today();
   setMark(sec, id, m); // no pop-up: the "✓ Saved" line under the marks shows it
   if (inSession(sec) && sec !== 'vocab') S['hold_' + sec] = id;   // stay on this item until Next is tapped
-  if (sec !== 'roots' && sec !== 'vocab' && MODS[sec]) countItem(sec, id);   // any mark counts once a day (roots/vocab count in MARK_AFTER)
+  // Any mark counts once a day (roots/vocab count in MARK_AFTER). Speaking is different: a phrase counts only when it is
+  // passed with the speech checker; on devices without a checker, marking it Confident or Completed counts.
+  if (sec === 'speaking') { if (!canCheckSpeech() && (m === 'conf' || m === 'done')) countItem(sec, id); }
+  else if (sec !== 'roots' && sec !== 'vocab' && MODS[sec]) countItem(sec, id);
   if (MARK_AFTER[sec]) MARK_AFTER[sec](id, m, first); else render();
 };
 ACT.markClear = b => { setMark(b.dataset.sec, b.dataset.id, null); render(); };

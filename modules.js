@@ -503,6 +503,7 @@ function stopMic() { if (recog) { recog.stop(); recog = null; } if (Rec.on) Rec.
 addEventListener('hashchange', stopMic);
 const speakItems = () => LVS.flatMap(lv => C.speaking.phrases[lv].map(p => ({id: p, lv, title: p, go: '#/m/speaking/i/' + encodeURIComponent(p), es: CES().phrases && CES().phrases[p]})));
 const curPhrase = () => S.speaking_cur;
+const SP_PASS = 85;   // a phrase counts toward today only when the speech check scores this or more
 VIEWS.speaking = ([sub = 'repeat', id]) => {
   const lv = modLv('speaking'), items = speakItems();
   const support = (IOS && !usingDevice() && canRecognize && (STANDALONE || srBlocked || srFailStreak >= 2)) ? `<div class="warnbox">📱 On iPhone, the built-in speech checker sometimes misses. For a more reliable checker that also works offline, turn on <a href="#/settings/speech">Settings › Speech checker › On-phone</a>.</div>` : !canCheckSpeech() && !canRecord ? `<div class="warnbox">This browser can't use the microphone here. You can still listen and repeat out loud. For speech checking, open the app in Chrome (Android) or Safari (iPhone).</div>` : !canCheckSpeech() ? `<div class="warnbox">Speech checking isn't available in this browser, but you can record yourself and compare.${DeviceASR.supported() ? ' Or turn on <a href="#/settings/speech">Settings › Speech checker › On-phone</a>.' : ''}</div>` : '';
@@ -519,7 +520,7 @@ VIEWS.speaking = ([sub = 'repeat', id]) => {
       ${canCheckSpeech() ? `<button class="${SP.listening ? 'on' : ''}" data-act="spSay" style="grid-column:span 2">${micLabel(SP, '🎤 Say it — check my speech')}</button>` : ''}
       ${canRecord ? `<button data-act="spRec">${SP.rec ? '<span class="rec">Recording… tap to stop</span>' : '⏺ Record myself'}</button><button data-act="spPlay" ${SP.url ? '' : 'disabled'}>▶ My recording</button>` : ''}</div>
       ${SP.heard != null ? `<div class="panel" style="margin-top:14px"><div class="row between"><h2>${SP.score >= 85 ? '🌟 Excellent' : SP.score >= 60 ? '👍 Good try' : '🔁 Try again'}</h2><span class="badge ${SP.score >= 85 ? 'good' : 'warn'}">${SP.score}%</span></div>
-        <p class="small muted" style="margin-top:6px">We heard: “${esc(SP.heard || '(nothing)')}”</p><p style="margin-top:8px">${SP.tokens}</p>
+        <p class="${SP.score >= SP_PASS ? 'goodline' : 'small muted'}" style="margin-top:6px">${SP.score >= SP_PASS ? '✓ Passed · this phrase counts toward today' : `Not passed yet · score ${SP_PASS}% or more to pass and count it for today`}</p><p class="small muted" style="margin-top:6px">We heard: “${esc(SP.heard || '(nothing)')}”</p><p style="margin-top:8px">${SP.tokens}</p>
         <p class="note">Green = matched · <u>underlined red</u> = missed · crossed out = extra word. Speech recognition isn't perfect; if it keeps missing a word, listen again and try slowly.</p></div>` : ''}
       <div class="panel" style="margin-top:14px">${markBar('speaking', ph, {q: 'How did you do with this phrase?', noClear: !single})}</div>
 `;
@@ -587,13 +588,13 @@ ACT.spSay = () => {
   SP.listening = true; SP.phase = usingDevice() ? 'starting' : ''; render();
   recog = listen({
     onPhase: ph2 => { SP.phase = ph2; if (route()[1] === 'speaking') render(); },
-    onEnd: (txt, info) => { SP.phase = ''; recog = null; SP.listening = false; if (txt) { const r = compareWords(ph, txt); SP.heard = txt; SP.score = r.score; SP.tokens = showTokens(r); addUnits('speaking'); noteItem('speaking', ph); } else toast(noSpeechMsg(info), 7000); if (route()[1] === 'speaking') render(); },
+    onEnd: (txt, info) => { SP.phase = ''; recog = null; SP.listening = false; if (txt) { const r = compareWords(ph, txt); SP.heard = txt; SP.score = r.score; SP.tokens = showTokens(r); if (r.score >= SP_PASS) countItem('speaking', ph); } else toast(noSpeechMsg(info), 7000); if (route()[1] === 'speaking') render(); },
     onError: err => { SP.listening = false; SP.phase = ''; recog = null; micError(err); render(); }
   });
 };
 ACT.spRec = async () => {
   const SP = S.speaking_r || (S.speaking_r = {});
-  if (SP.rec) { SP.url = await Rec.stop(); SP.rec = false; addUnits('speaking'); noteItem('speaking', curPhrase()); render(); return; }
+  if (SP.rec) { SP.url = await Rec.stop(); SP.rec = false; render(); return; }
   try { TTS.stop(true); await Rec.start(); SP.rec = true; render(); } catch (e) { micError(e); }
 };
 ACT.spPlay = () => { const SP = S.speaking_r; if (SP && SP.url) playUrl(SP.url); };
