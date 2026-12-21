@@ -85,7 +85,6 @@ function gpState(id) { const a = state.gparts || (state.gparts = {}); return a[i
 const gpDoneN = id => G_PARTS.filter(p => gpState(id)[p[0]]).length;
 function gpFinish(id, part, score) {
   const s = gpState(id), first = !s[part];
-  if (part === 'learn') { (GP(id).learn || []).forEach((_, k) => gpSecDone(id, k, true)); s.learn = 1; if (!markOf('grammar', id)) setMark('grammar', id, 'again'); save(); return; }
   s[part] = Math.max(s[part] || 0, score || 1);
   if (first) addUnits('grammar');
   if (part === 'quiz') {
@@ -94,23 +93,6 @@ function gpFinish(id, part, score) {
   } else if (!markOf('grammar', id)) setMark('grammar', id, 'again');
   save();
 }
-// Each numbered Learn section counts as one unit for today's grammar goal (first time only).
-function gpSecDone(id, k, quiet) {
-  const s = gpState(id), ls = s.ls || (s.ls = {});
-  if (ls[k]) return false;
-  ls[k] = 1; addUnits('grammar');
-  const n = (GP(id).learn || []).length;
-  if (Object.keys(ls).length >= n) s.learn = 1;
-  if (!quiet && !markOf('grammar', id)) setMark('grammar', id, 'again');
-  save(); return true;
-}
-const gpSecN = id => Object.keys(gpState(id).ls || {}).length;
-ACT.gpSec = b => {
-  const id = b.dataset.id, k = +b.dataset.k;
-  gpSecDone(id, k); render();
-  const nx = document.getElementById('gsec-' + (k + 1));
-  if (nx) setTimeout(() => nx.scrollIntoView({behavior: 'smooth', block: 'start'}), 60);
-};
 // **bold** and line breaks in lesson text
 const gpTxt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 const gpEx = x => `<div class="example"><div class="grow">${gpTxt(x)}</div>${sayBtn(x.replace(/\*\*/g, ''))}</div>`;
@@ -136,8 +118,8 @@ function gpOverview(g) {
     <div class="panel"><div class="row between"><b>${n} of 5 parts done</b>${st.quiz ? `<span class="badge">Quiz best: ${st.quiz}%</span>` : ''}</div>
       <div class="bar" style="margin:8px 0 12px"><span style="width:${pct(n, 5)}%"></span></div>
       <div class="gparts">${G_PARTS.map(([k, ic, name, sub], i) => `<button class="listbtn ${st[k] ? 'done' : ''} ${k === next[0] && n < 5 ? 'primary' : ''}" data-go="#/m/grammar/${id}/${k}">
-        <span class="gpnum">${st[k] ? '✓' : i + 1}</span><span style="font-size:1.4rem">${ic}</span><span class="grow"><b>${name}</b><small>${sub}${k === 'learn' && P.learn ? ` · ${gpSecN(id)} of ${P.learn.length} sections` : ''}${k === 'quiz' && st.quiz ? ` · best ${st.quiz}%` : k === 'practice' && st.practice > 1 ? ` · best ${st.practice}%` : ''}</small></span>›</button>`).join('')}</div>
-      <p class="small muted" style="margin-top:10px">💡 Each Learn section and each other part counts as 1 toward today's grammar goal.</p></div>
+        <span class="gpnum">${st[k] ? '✓' : i + 1}</span><span style="font-size:1.4rem">${ic}</span><span class="grow"><b>${name}</b><small>${sub}${k === 'quiz' && st.quiz ? ` · best ${st.quiz}%` : k === 'practice' && st.practice > 1 ? ` · best ${st.practice}%` : ''}</small></span>›</button>`).join('')}</div>
+      <p class="small muted" style="margin-top:10px">💡 Tip: do one or two parts a day. Each part counts toward today's plan.</p></div>
     ${markOf('grammar', id) ? `<div class="panel">${markBar('grammar', id, {q: 'How well do you know this lesson?'})}</div>` : ''}
     ${P.src ? `<div class="panel soft small"><b>Learn more (free):</b> ${P.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br><span class="muted">VOA Learning English, Voice of America (public domain).</span></div>` : ''}
     ${nextBtnHtml('grammar', items, g.lv, id, '#/m/grammar', 'lesson')}`};
@@ -166,8 +148,7 @@ function gpPartView(g, part) {
     const es = ES() && CES().grammar && CES().grammar[id] ? (() => { const e = CES().grammar[id]; return `<div class="panel es-panel" lang="es"><h2>🇪🇸 En español</h2><p style="margin-top:6px">${esc(e.s)}</p><ul>${e.p.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${e.tip ? `<div class="es"><b>Consejo para hispanohablantes:</b> ${esc(e.tip)}</div>` : ''}</div>`; })() : '';
     body = `<div class="panel"><h2>Why learn this?</h2><p>${gpTxt(P.why)}</p></div>${es}
       ${P.table && !G_TMAP[id] ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2>${gpTable(P.table)}</div>` : ''}
-      ${P.learn.map((s, k) => { const dn = (gpState(id).ls || {})[k]; return `<div class="panel gsec ${dn ? 'sdone' : ''}" id="gsec-${k}"><div class="eyebrow">Section ${k + 1} of ${P.learn.length}${dn ? ' · ✓ done' : ''}</div><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${gpForms(P.table, G_TMAP[id], k)}${(s.ex || []).map(gpEx).join('')}
-        ${dn ? `<div class="gsecok">✓ Section done</div>` : `<button class="primary gsecbtn" data-act="gpSec" data-id="${id}" data-k="${k}">✓ Got it · section ${k + 1} done</button>`}</div>`; }).join('')}
+      ${P.learn.map((s, k) => `<div class="panel"><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${gpForms(P.table, G_TMAP[id], k)}${(s.ex || []).map(gpEx).join('')}</div>`).join('')}
       <div class="panel"><h2>Remember</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${gpFoot(id, part)}`;
   } else if (part === 'tips') {
     body = `<div class="panel"><div class="row between"><h2>💬 Listen to a conversation</h2><button class="small" data-act="gpDialog" data-id="${id}">▶ Play all</button></div>
