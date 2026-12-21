@@ -87,11 +87,17 @@ function gpFinish(id, part, score) {
   const s = gpState(id), first = !s[part];
   s[part] = Math.max(s[part] || 0, score || 1);
   if (first) addUnits('grammar');
+  noteItem('grammar', id);
   if (part === 'quiz') {
     state.scores['g:' + id] = Math.max(state.scores['g:' + id] || 0, score);
     if (score >= GQ_PASS && markOf('grammar', id) !== 'done') setMark('grammar', id, 'done');
   } else if (!markOf('grammar', id)) setMark('grammar', id, 'again');
   save();
+}
+// Suggest the quiz: passing it (70%+) is how a lesson gets marked ✅ Completed.
+function gpQuizNudge(id, compact) {
+  if (markOf('grammar', id) && markOf('grammar', id).m === 'done') return '';
+  return `<div class="panel soft gnudge"><div class="row" style="gap:12px;align-items:center"><span style="font-size:1.8rem" aria-hidden="true">🏁</span><div class="grow"><b>Want to mark this lesson ✅ Completed?</b><div class="small">Take the Quiz: ${GQ_N} questions. Score ${GQ_PASS}% or more and the lesson is marked Completed.</div></div></div>${compact ? '' : `<button class="primary" style="width:100%;margin-top:10px" data-go="#/m/grammar/${id}/quiz">🏁 Take the Quiz</button>`}</div>`;
 }
 // **bold** and line breaks in lesson text
 const gpTxt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -120,6 +126,7 @@ function gpOverview(g) {
       <div class="gparts">${G_PARTS.map(([k, ic, name, sub], i) => `<button class="listbtn ${st[k] ? 'done' : ''} ${k === next[0] && n < 5 ? 'primary' : ''}" data-go="#/m/grammar/${id}/${k}">
         <span class="gpnum">${st[k] ? '✓' : i + 1}</span><span style="font-size:1.4rem">${ic}</span><span class="grow"><b>${name}</b><small>${sub}${k === 'quiz' && st.quiz ? ` · best ${st.quiz}%` : k === 'practice' && st.practice > 1 ? ` · best ${st.practice}%` : ''}</small></span>›</button>`).join('')}</div>
       <p class="small muted" style="margin-top:10px">💡 Tip: do one or two parts a day. Each part counts toward today's plan.</p></div>
+    ${st.learn || n ? gpQuizNudge(id) : ''}
     ${markOf('grammar', id) ? `<div class="panel">${markBar('grammar', id, {q: 'How well do you know this lesson?'})}</div>` : ''}
     ${P.src ? `<div class="panel soft small"><b>Learn more (free):</b> ${P.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br><span class="muted">VOA Learning English, Voice of America (public domain).</span></div>` : ''}
     ${nextBtnHtml('grammar', items, g.lv, id, '#/m/grammar', 'lesson')}`};
@@ -149,14 +156,14 @@ function gpPartView(g, part) {
     body = `<div class="panel"><h2>Why learn this?</h2><p>${gpTxt(P.why)}</p></div>${es}
       ${P.table && !G_TMAP[id] ? `<div class="panel"><h2>${esc(P.table.title || 'The forms')}</h2>${gpTable(P.table)}</div>` : ''}
       ${P.learn.map((s, k) => `<div class="panel"><h2>${k + 1}. ${esc(s.h)}</h2><p>${gpTxt(s.t)}</p>${gpForms(P.table, G_TMAP[id], k)}${(s.ex || []).map(gpEx).join('')}</div>`).join('')}
-      <div class="panel"><h2>Remember</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${gpFoot(id, part)}`;
+      <div class="panel"><h2>Remember</h2><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${gpQuizNudge(id, true)}${gpFoot(id, part)}`;
   } else if (part === 'tips') {
     body = `<div class="panel"><div class="row between"><h2>💬 Listen to a conversation</h2><button class="small" data-act="gpDialog" data-id="${id}">▶ Play all</button></div>
         <div class="gdialog">${P.dialog.map(([who, line]) => `<div class="gline ${who === P.dialog[0][0] ? 'a' : 'b'}"><span class="who">${esc(who)}</span><div class="grow">${gpTxt(line)}</div>${sayBtn(line.replace(/\*\*/g, ''))}</div>`).join('')}</div>
         <p class="small muted" style="margin-top:8px">The <b>bold</b> words use today's grammar.</p></div>
       <div class="panel"><h2>More examples</h2>${P.more.map(gpEx).join('')}</div>
       <div class="panel"><h2>⚠️ Common mistakes</h2>${P.mistakes.map(([w, r, why]) => `<div class="gmist"><div class="bad-line">✗ ${esc(w)}</div><div class="good-line">✓ ${esc(r)} ${sayBtn(r)}</div><div class="small muted">${gpTxt(why)}</div></div>`).join('')}</div>
-      <div class="panel"><h2>💡 Tips</h2><ul>${P.tips.map(t => `<li>${gpTxt(t)}</li>`).join('')}</ul></div>${gpFoot(id, part)}`;
+      <div class="panel"><h2>💡 Tips</h2><ul>${P.tips.map(t => `<li>${gpTxt(t)}</li>`).join('')}</ul></div>${gpQuizNudge(id, true)}${gpFoot(id, part)}`;
   } else if (part === 'practice' || part === 'use' || part === 'quiz') {
     body = gpRunHtml(g, part);
   }
@@ -201,7 +208,7 @@ function gpRunHtml(g, part) {
         <p class="muted">${part === 'quiz' ? (pass ? 'You passed! This lesson is now marked ✅ Completed.' : `You need ${GQ_PASS}% to finish the lesson. Look at the lesson parts again, then try once more.`) : sc >= 80 ? 'Great work!' : 'Good practice. Mistakes help you learn.'}</p>
         <button style="width:100%;margin-top:12px" data-act="gpAgain">↻ Try again</button></div>
       ${R.res.some(x => !x) ? `<div class="panel"><h2>Review your mistakes</h2>${R.items.map((e, i) => R.res[i] ? '' : `<div class="rvq"><b>${esc(e[0] === 'order' ? (e.q || 'Put the words in order') : e[1])}</b><div class="fb good" style="margin-top:6px">✓ ${esc(gpAnswer(e))}</div><div class="small muted">${gpTxt(gpWhy(e) || '')}</div></div>`).join('')}</div>` : ''}
-      ${task}${part === 'quiz' ? `<div class="panel">${markBar('grammar', id, {q: 'How well do you know this lesson?'})}</div><button class="ghost" style="width:100%" data-go="#/m/grammar/${id}">Back to the lesson</button>` : gpFoot(id, part, '✓ Finish this part')}`;
+      ${task}${part !== 'quiz' ? gpQuizNudge(id) : ''}${part === 'quiz' ? `<div class="panel">${markBar('grammar', id, {q: 'How well do you know this lesson?'})}</div><button class="ghost" style="width:100%" data-go="#/m/grammar/${id}">Back to the lesson</button>` : gpFoot(id, part, '✓ Finish this part')}`;
   }
   const e = R.items[R.i], a = R.ans, answered = a != null, ok = answered && gpOk(e, a);
   let qh = '';

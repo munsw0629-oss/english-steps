@@ -254,7 +254,7 @@ ACT.gCheck = b => {
   const id = b.dataset.id, G = S['grammar_' + id], g = C.grammar.find(x => x.id === id);
   G.checked = true; const sc = pct(g.ex.filter((e, i) => isRight(e, G.ans[i])).length, g.ex.length);
   state.scores['g:' + id] = Math.max(state.scores['g:' + id] || 0, sc);
-  if (!G.logged) { G.logged = true; addUnits('grammar'); } save(); render();
+  if (!G.logged) { G.logged = true; addUnits('grammar'); noteItem('grammar', id); } save(); render();
 };
 ACT.gRetry = b => { S['grammar_' + b.dataset.id] = {ans: {}, checked: false, logged: true}; render(); };
 
@@ -317,7 +317,7 @@ ACT.rCheck = b => {
   const id = b.dataset.id, R = S['reading_' + id], r = C.reading.find(x => x.id === id);
   R.checked = true; const sc = pct(r.qs.filter((q, i) => R.ans[i] === q[1]).length, r.qs.length);
   state.scores['r:' + id] = Math.max(state.scores['r:' + id] || 0, sc);
-  if (!R.logged) { R.logged = true; addUnits('reading'); } save(); render();
+  if (!R.logged) { R.logged = true; addUnits('reading'); noteItem('reading', id); } save(); render();
 };
 ACT.rRetry = b => { const r = C.reading.find(x => x.id === b.dataset.id); S['reading_' + b.dataset.id] = {ans: {}, checked: false, logged: true, order: r.qs.map(q => shuffle(q.slice(1)))}; render(); };
 
@@ -491,7 +491,7 @@ ACT.wSave = b => {
   const id = b.dataset.id, w = id === 'free' ? FREE : C.writing.find(x => x.id === id), t = $('wtext').value.trim();
   if (wordsOf(t).length < 3) { toast('Write a little more before saving.'); return; }
   state.journal.push({id: uid(), pid: id, date: today(), prompt: w.prompt, text: t, words: wordsOf(t).length});
-  delete state.drafts[id]; S['writing_' + id] = {res: null, model: false, saved: true}; addUnits('writing'); save(); toast('Saved to your journal'); render();
+  delete state.drafts[id]; S['writing_' + id] = {res: null, model: false, saved: true}; addUnits('writing'); noteItem('writing', id); save(); toast('Saved to your journal'); render();
 };
 ACT.jDel = b => { if (!confirm('Delete this journal entry?')) return; state.journal = state.journal.filter(j => j.id !== b.dataset.id); save(); render(); };
 
@@ -587,13 +587,13 @@ ACT.spSay = () => {
   SP.listening = true; SP.phase = usingDevice() ? 'starting' : ''; render();
   recog = listen({
     onPhase: ph2 => { SP.phase = ph2; if (route()[1] === 'speaking') render(); },
-    onEnd: (txt, info) => { SP.phase = ''; recog = null; SP.listening = false; if (txt) { const r = compareWords(ph, txt); SP.heard = txt; SP.score = r.score; SP.tokens = showTokens(r); addUnits('speaking'); } else toast(noSpeechMsg(info), 7000); if (route()[1] === 'speaking') render(); },
+    onEnd: (txt, info) => { SP.phase = ''; recog = null; SP.listening = false; if (txt) { const r = compareWords(ph, txt); SP.heard = txt; SP.score = r.score; SP.tokens = showTokens(r); addUnits('speaking'); noteItem('speaking', ph); } else toast(noSpeechMsg(info), 7000); if (route()[1] === 'speaking') render(); },
     onError: err => { SP.listening = false; SP.phase = ''; recog = null; micError(err); render(); }
   });
 };
 ACT.spRec = async () => {
   const SP = S.speaking_r || (S.speaking_r = {});
-  if (SP.rec) { SP.url = await Rec.stop(); SP.rec = false; addUnits('speaking'); render(); return; }
+  if (SP.rec) { SP.url = await Rec.stop(); SP.rec = false; addUnits('speaking'); noteItem('speaking', curPhrase()); render(); return; }
   try { TTS.stop(true); await Rec.start(); SP.rec = true; render(); } catch (e) { micError(e); }
 };
 ACT.spPlay = () => { const SP = S.speaking_r; if (SP && SP.url) playUrl(SP.url); };
@@ -698,14 +698,14 @@ function stQuizQ(it) {
   return {q: `<span class="eyebrow">${x.icon} ${esc(x.title)}</span><div class="small muted" style="margin-top:4px">They say:</div><div class="notr">“${esc(t[0])}”</div><div class="small muted" style="margin-top:4px">Which reply fits what they said?</div>`, a: t[1], o: shuffle(tricky ? [t[1], ...tricky] : t.slice(1, 4)), why: tricky ? `Read each reply carefully: the others sound polite but don't match what was said (the time, the person, or the facts). ${esc(x.tip)}` : esc(t[4]), play: t[0]};
 }
 ACT.stHear = b => say(b.dataset.t, {speaker: 'B'});
-ACT.stPick = b => { const Q = S['smalltalk_c_' + b.dataset.id]; if (Q.pick != null) return; Q.pick = b.dataset.o; const t = C.smalltalk.find(z => z.id === b.dataset.id).turns[Q.i]; if (Q.pick === t[1]) Q.score++; addUnits('smalltalk'); render(); };
+ACT.stPick = b => { const Q = S['smalltalk_c_' + b.dataset.id]; if (Q.pick != null) return; Q.pick = b.dataset.o; const t = C.smalltalk.find(z => z.id === b.dataset.id).turns[Q.i]; if (Q.pick === t[1]) Q.score++; addUnits('smalltalk'); noteItem('smalltalk', b.dataset.id); render(); };
 ACT.stNextC = b => { const Q = S['smalltalk_c_' + b.dataset.id]; Q.i++; Q.pick = null; render(); const x = C.smalltalk.find(z => z.id === b.dataset.id); if (Q.i < x.turns.length) say(x.turns[Q.i][0], {speaker: 'B'}); };
 ACT.stAgain = b => { delete S['smalltalk_c_' + b.dataset.id]; render(); };
 ACT.stHide = () => { S.smalltalk_hide = !S.smalltalk_hide; render(); };
 ACT.stHint = b => { const P = S['smalltalk_r_' + b.dataset.id]; P.hint = !P.hint; render(); };
 ACT.stNextR = b => {
   stopMic(); const id = b.dataset.id, P = S['smalltalk_r_' + id], x = C.smalltalk.find(z => z.id === id);
-  addUnits('smalltalk'); S['smalltalk_r_' + id] = {i: P.i + 1}; render();
+  addUnits('smalltalk'); noteItem('smalltalk', id); S['smalltalk_r_' + id] = {i: P.i + 1}; render();
   if (P.i + 1 < x.turns.length) say(x.turns[P.i + 1][0], {speaker: 'B'});
 };
 ACT.stRpAgain = b => { S['smalltalk_r_' + b.dataset.id] = {i: 0}; render(); const x = C.smalltalk.find(z => z.id === b.dataset.id); say(x.turns[0][0], {speaker: 'B'}); };
@@ -792,7 +792,7 @@ function listenQuizQ(it) {
   const q = pick(c.qs, 1)[0];
   return {q: `<span class="eyebrow">💬 ${esc(c.title)}</span><div style="margin-top:4px">${esc(q[0])}</div>`, a: q[1], o: shuffle(q.slice(1)), play: c.lines.map(([sp, t]) => ({t, sp})), why: ''};
 }
-ACT.dCheck = () => { const t = $('dict').value; if (!t.trim()) { toast('Type what you heard first.'); return; } const s = (S.listening_cur || '').slice(2); if (!s) return; S.listening_d = {typed: t, res: compareWords(s, t)}; addUnits('listening'); render(); };
+ACT.dCheck = () => { const t = $('dict').value; if (!t.trim()) { toast('Type what you heard first.'); return; } const s = (S.listening_cur || '').slice(2); if (!s) return; S.listening_d = {typed: t, res: compareWords(s, t)}; addUnits('listening'); noteItem('listening', S.listening_cur); render(); };
 ACT.dRetry = () => { S.listening_d = {}; render(); };
 ACT.clipPlay = b => { const c = C.listening.clips.find(x => x.id === b.dataset.id); say(c.lines.map(([sp, t]) => ({t, sp})), {slow: b.dataset.slow === '1'}); };
 ACT.clipShow = b => { const L = S['listening_' + b.dataset.id]; L.show = !L.show; render(); };
@@ -801,7 +801,7 @@ ACT.clipCheck = b => {
   const id = b.dataset.id, L = S['listening_' + id], c = C.listening.clips.find(x => x.id === id);
   L.checked = true; L.show = true; const sc = pct(c.qs.filter((q, i) => L.ans[i] === q[1]).length, c.qs.length);
   state.scores['l:' + id] = Math.max(state.scores['l:' + id] || 0, sc);
-  if (!L.logged) { L.logged = true; addUnits('listening'); } save(); render();
+  if (!L.logged) { L.logged = true; addUnits('listening'); noteItem('listening', 'c:' + id); } save(); render();
 };
 ACT.clipRetry = b => { const c = C.listening.clips.find(x => x.id === b.dataset.id); S['listening_' + b.dataset.id] = {ans: {}, checked: false, show: false, logged: true, order: c.qs.map(q => shuffle(q.slice(1)))}; render(); };
 ACT.openLink = b => window.open(b.dataset.u, '_blank', 'noopener');

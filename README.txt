@@ -1,5 +1,12 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.18.0
+- Marking an item now counts toward today's plan, whatever the mark: Again, Need more practice,
+  Confident or Completed. Each item counts once a day, and items already counted by doing the
+  activity (recording, typing, answering) are not counted twice.
+- Grammar: lessons now suggest taking the Quiz to mark the lesson Completed (8 questions, 70% to
+  pass). The suggestion shows on the lesson page and at the end of each part, until it is Completed.
+
 NEW IN 1.17.2
 - Grammar "Common mistakes": the wrong sentence is no longer crossed out, so it is easy to read.
   It keeps its red color and the ✗ mark.

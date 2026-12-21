@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.17.2';
-const WHATS_NEW = 'Common mistakes are easier to read: the wrong sentence is no longer crossed out.';
+const APP_VERSION = '1.18.0';
+const WHATS_NEW = 'Marking anything (Again, Need more practice, Confident or Completed) now counts toward today. Grammar lessons suggest the Quiz to mark them Completed.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -118,6 +118,10 @@ function addUnits(m, n = 1) {
     toast(all ? '🎉 You finished today\'s whole plan!' : `${MODS[m].icon} ${MODS[m].name} goal done for today!`);
   }
 }
+// One item counts at most once a day from marking it (Again, Need more practice, Confident or Completed).
+// noteItem() records that an activity already counted this item today, so marking it afterwards doesn't count twice.
+function noteItem(sec, id) { if (id == null) return; const L = dayLog(); (L.it || (L.it = {}))[sec + '|' + id] = 1; }
+function countItem(sec, id, n = 1) { const L = dayLog(), it = L.it || (L.it = {}), k = sec + '|' + id; if (it[k]) return false; it[k] = 1; addUnits(sec, n); return true; }
 function activeDay(k) { const L = state.log[k]; return !!L && (!!L.exam || Object.values(L.u || {}).some(v => v > 0) || L.sec >= 120); }
 // A day is complete when you took an exam, or finished the day's plan (or both).
 // The plan itself always shows what you really did.
