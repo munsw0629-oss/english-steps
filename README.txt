@@ -1,5 +1,10 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.1
+- Korean translations: added the Korean-English Learners' Dictionary (한국어기초사전) of the National
+  Institute of Korean Language (CC BY-SA 2.0 KR) to fill words Wiktionary doesn't translate.
+  Korean now covers 17,030 words (was 10,812): Level 1 93%, Level 4 79%, Level 10 34%.
+
 NEW IN 1.19.0
 - Word meanings in your own language. The app reads the phone's language on first start and shows
   translations in the dictionary pop-up (📖 Look up) and on the back of word cards (Flashcards and

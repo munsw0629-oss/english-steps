@@ -176,7 +176,7 @@ function dictHtml() {
     <div class="row between"><div class="row" style="gap:8px;min-width:0"><span style="font-size:1.4rem">📖</span><h2 style="overflow-wrap:anywhere">${esc(word || 'Dictionary')}</h2>${word ? sayBtn(word) : ''}</div><button class="icon ghost" data-act="dictClose" aria-label="Close">✕</button></div>
     <form id="dictForm" class="row" style="margin:10px 0 4px;flex-wrap:nowrap"><input type="search" id="dictQ" placeholder="Look up another word…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Look up a word"><button class="small" type="submit">Go</button></form>
     <div class="dict-body">${body}</div>
-    <p class="note" style="margin-top:12px">Definitions: the app's lessons and WordNet 3.1 © Princeton University.${myLang() ? ' Translations: Wiktionary contributors (CC BY-SA 4.0).' : ''}</p></div>`;
+    <p class="note" style="margin-top:12px">Definitions: the app's lessons and WordNet 3.1 © Princeton University.${myLang() ? ' Translations: Wiktionary contributors (CC BY-SA 4.0)' + (myLang() === 'ko' ? ' and the National Institute of Korean Language\'s 한국어기초사전 (CC BY-SA 2.0 KR)' : '') + '.' : ''}</p></div>`;
 }
 function renderDict() {
   let el = $('dict');

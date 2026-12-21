@@ -89,7 +89,7 @@ function trPanel() {
       ${Object.entries(TRL).sort((a, b) => a[1][1].localeCompare(b[1][1])).map(([k, v]) => `<option value="${k}" ${L === k ? 'selected' : ''}>${esc(v[0])}${v[0] !== v[1] ? ` · ${v[1]}` : ''}</option>`).join('')}
     </select>
     ${det && det !== L ? `<p class="small" style="margin-top:6px">Your phone's language is ${esc(TRL[det][0])}. <a href="#" data-act="useDetected">Use it</a></p>` : ''}
-    <p class="note" style="margin-top:8px">Translations come from Wiktionary (CC BY-SA 4.0), made by volunteers; some words have no translation yet. Common words are covered best.</p></div>`;
+    <p class="note" style="margin-top:8px">Translations come from Wiktionary (CC BY-SA 4.0), made by volunteers${L === 'ko' ? ', and the National Institute of Korean Language\'s Korean-English Learners\' Dictionary (한국어기초사전, CC BY-SA 2.0 KR)' : ''}. Some words have no translation yet; common words are covered best.</p></div>`;
 }
 INP.native = el => { state.settings.native = el.value; save(); render(); toast(el.value ? `Word meanings will also show in ${TRL[el.value][0]}.` : 'Translations are off.'); };
 ACT.useDetected = (b, e) => { e && e.preventDefault(); state.settings.native = detectLang(); save(); render(); };

@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.19.0';
-const WHATS_NEW = 'Word meanings now also show in your own language (chosen from your phone; change it in Settings › My language).';
+const APP_VERSION = '1.19.1';
+const WHATS_NEW = 'More Korean word meanings: the national Korean-English learners dictionary now fills the gaps.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
