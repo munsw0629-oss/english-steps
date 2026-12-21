@@ -96,7 +96,7 @@ function wlCardHtml() {
           <div class="word">${esc(w[0])}</div><div class="row" style="justify-content:center">${sayBtn(w[0])}<span class="muted">${esc(w[1])}</span></div>
           <div class="wlhint">👆 Tap the card to see the meaning</div></div>
         <div class="wlface back"><div class="row" style="justify-content:center"><b style="font-size:1.5rem">${esc(w[0])}</b>${sayBtn(w[0])}</div><span class="muted small">${esc(w[1])}</span>
-          <p class="big" style="font-size:1.2rem;margin-top:10px">${esc(w[2])}</p>${w[3] ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w[3])}</i></div>${sayBtn(w[3])}</div>` : ''}</div>
+          <p class="big" style="font-size:1.2rem;margin-top:10px">${esc(w[2])}</p>${trHtml(w[0], w[1])}${w[3] ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w[3])}</i></div>${sayBtn(w[3])}</div>` : ''}</div>
       </div></div>
     <div id="wlctl">${f ? WL_CTL : ''}</div>`;
 }

@@ -1,5 +1,17 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.0
+- Word meanings in your own language. The app reads the phone's language on first start and shows
+  translations in the dictionary pop-up (📖 Look up) and on the back of word cards (Flashcards and
+  Word Library). Change it in Settings › My language; "English only" turns it off.
+- 23 languages: Korean, Spanish, Chinese (simplified), Japanese, Vietnamese, Tagalog/Filipino,
+  Portuguese, French, German, Italian, Russian, Ukrainian, Arabic, Persian, Hindi, Bengali, Urdu,
+  Thai, Indonesian, Turkish, Polish, Swahili, Burmese.
+- Data: English Wiktionary translations (CC BY-SA 4.0) via Wiktextract (kaikki.org), for the
+  ~33,000 dictionary words, in tr/<language>/<letter>.json. Only the chosen language is downloaded,
+  and Settings › Dictionary › Save for offline also saves it. Common words are covered best
+  (for Korean about 85% of Level 1 words, fewer for rare words); credits are in the privacy page.
+
 NEW IN 1.18.1
 - Speaking: a phrase counts toward today's plan only when you pass it: 85% or more on the speech
   check ("Excellent"). Tries that don't pass, recordings, and Again / Need more practice marks no

@@ -99,7 +99,7 @@ const newIds = (lv, deck = 'general') => deckWords(deck, lv).map(v => wid(deck, 
 function flashCard(w, flip) {
   return `<div class="panel flash"><span class="badge">${w.lv === 'my' ? 'My word' : (w.deck !== 'general' ? DECKS()[w.deck].icon + ' ' + esc(DECKS()[w.deck].name) + ' · ' : '') + lvName(w.lv)}</span> ${statusBadge('vocab', w.id)}
     <div class="word">${esc(w.w)}</div><div class="row">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
-    ${flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>`;
+    ${flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>`;
 }
 // Flashcard that turns over when tapped (front: the word; back: meaning, help and example).
 function flipCard(w, flip) {
@@ -109,7 +109,7 @@ function flipCard(w, flip) {
       <div class="wlface front"><div>${badge}</div><div class="word">${esc(w.w)}</div><div class="row" style="justify-content:center">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
         <div class="wlhint">👆 Tap the card to see the meaning</div></div>
       <div class="wlface back"><div class="row" style="justify-content:center"><b style="font-size:1.5rem">${esc(w.w)}</b>${sayBtn(w.w)}</div><span class="muted small">${esc(w.pos)}</span>
-        <p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${w.ex ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}</div>
+        <p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.ex ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}</div>
     </div></div>`;
 }
 VIEWS.vocab = ([sub = 'cards', id]) => {

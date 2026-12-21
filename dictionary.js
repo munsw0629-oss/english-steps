@@ -162,7 +162,7 @@ function dictHtml() {
     for (const s of (R.wn || [])) (groups[s[0]] = groups[s[0]] || []).push(s);
     const posOrder = Object.keys(groups), shown = DICT_UI.more ? posOrder : posOrder.slice(0, 2);
     const inMine = state.myWords.some(x => x.w.toLowerCase() === head);
-    body = `${esHtml(esFor(head) ? 'Español: ' + esFor(head) : '')}${R.w !== head ? `<p class="small muted">“${esc(R.w)}” is a form of <b>${esc(head)}</b>.</p>` : ''}
+    body = `${esHtml(esFor(head) ? 'Español: ' + esFor(head) : '')}${trPopHtml(head)}${R.w !== head ? `<p class="small muted">“${esc(R.w)}” is a form of <b>${esc(head)}</b>.</p>` : ''}
       ${R.alt ? `<div class="fb" style="margin-top:8px"><span class="small muted">Also a word of its own:</span> <b>${esc(R.alt.w)}</b> <span class="badge">${POSNAME[R.alt.wn[0][0]]}</span> — ${esc(R.alt.wn[0][1])} <a href="#" data-act="dictExact" data-w="${esc(R.alt.w)}">More</a></div>` : ''}
       ${R.app ? `<div class="fb good" style="margin-top:8px"><div class="eyebrow">Simple meaning · ${esc(R.app[0].src)}</div><p style="margin-top:4px">${R.app[0].pos ? `<span class="small muted">${esc(R.app[0].pos)}</span> — ` : ''}<b>${esc(R.app[0].def)}</b></p>
         ${R.app[0].ex ? `<div class="example"><div class="grow"><i>${esc(R.app[0].ex)}</i></div>${sayBtn(R.app[0].ex)}</div>` : ''}</div>` : ''}
@@ -176,7 +176,7 @@ function dictHtml() {
     <div class="row between"><div class="row" style="gap:8px;min-width:0"><span style="font-size:1.4rem">📖</span><h2 style="overflow-wrap:anywhere">${esc(word || 'Dictionary')}</h2>${word ? sayBtn(word) : ''}</div><button class="icon ghost" data-act="dictClose" aria-label="Close">✕</button></div>
     <form id="dictForm" class="row" style="margin:10px 0 4px;flex-wrap:nowrap"><input type="search" id="dictQ" placeholder="Look up another word…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Look up a word"><button class="small" type="submit">Go</button></form>
     <div class="dict-body">${body}</div>
-    <p class="note" style="margin-top:12px">Definitions: the app's lessons and WordNet 3.1 © Princeton University.</p></div>`;
+    <p class="note" style="margin-top:12px">Definitions: the app's lessons and WordNet 3.1 © Princeton University.${myLang() ? ' Translations: Wiktionary contributors (CC BY-SA 4.0).' : ''}</p></div>`;
 }
 function renderDict() {
   let el = $('dict');
@@ -228,6 +228,7 @@ async function refreshDictStat() {
 ACT.dictSaveAll = async b => {
   b.disabled = true; let n = 0;
   for (const L of 'abcdefghijklmnopqrstuvwxyz') { try { await fetch(shardUrl(L)); n++; b.textContent = `Saving… ${Math.round(n / 26 * 100)}%`; } catch (e) {} }
+  if (typeof trSaveAll === 'function') { b.textContent = 'Saving translations…'; await trSaveAll(); }
   await refreshDictStat(); b.disabled = false; b.textContent = '⬇ Save for offline (2.2 MB)';
   toast(n === 26 ? '✅ Dictionary saved for offline use.' : 'Some parts could not be saved. Check the internet and try again.');
 };

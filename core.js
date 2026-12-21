@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.18.1';
-const WHATS_NEW = 'Speaking: a phrase now counts toward today only when you pass it (85% or more on the speech check).';
+const APP_VERSION = '1.19.0';
+const WHATS_NEW = 'Word meanings now also show in your own language (chosen from your phone; change it in Settings › My language).';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -678,6 +678,7 @@ SHELL.settings = () => {
   <div class="panel"><h2>Help language · Idioma de ayuda</h2>
     <p class="small muted notr">Menus and explanations in your language. The English you practice stays in English. · Menús y explicaciones en tu idioma. El inglés que practicas sigue en inglés.</p>
     <div class="grid2" style="margin-top:10px"><button class="${!ES() ? 'on' : ''}" data-act="setHelp" data-k="en"><span class="notr">English only</span></button><button class="${ES() ? 'on' : ''}" data-act="setHelp" data-k="es"><span class="notr">🇪🇸 Español</span></button></div></div>
+  ${typeof trPanel === 'function' ? trPanel() : ''}
   ${tipsPanelHtml()}
   <div class="panel"><h2>About you</h2>
     <label class="eyebrow" for="nm" style="display:block;margin-top:10px">Your name (optional)</label><input id="nm" type="text" value="${esc(p.name)}" data-inp="name" placeholder="e.g. Dad" autocomplete="off">
