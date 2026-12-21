@@ -1,5 +1,10 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.17.1
+- The whole grammar Learn page counts as 1 part (tap Done at the bottom). The per-section "Got it"
+  buttons from 1.17.0 were removed. The daily grammar goal is 2 parts again; plans raised to 4 by
+  1.17.0 were set back to 2.
+
 NEW IN 1.16.2
 - Grammar Learn pages no longer start with a big table. Each section (one type/rule) now has its own
   "Form" box with just the forms for that rule, right above its examples. Easier to read on phones.

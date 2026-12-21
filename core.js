@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.16.2';
-const WHATS_NEW = 'Grammar: each rule now shows its own form box right inside its section, with no big tables to read.';
+const APP_VERSION = '1.17.1';
+const WHATS_NEW = 'Grammar: the whole Learn page counts as 1 part, and the daily grammar goal is 2 parts.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -94,6 +94,9 @@ function mergeState(s) {
   if (!Array.isArray(out.plan.items)) out.plan.items = d.plan.items;
   if (!out.plan.custom || typeof out.plan.custom !== 'object') out.plan.custom = {};
   if (!LV[out.profile.level]) out.profile.level = 'B';
+  // 1.17.1: undo 1.17.0's grammar goal bump (4 → 2); the whole Learn part counts as 1 again
+  if (out.gStepsV === 1) [out.plan.items, ...Object.values(out.plan.custom)].forEach(a => Array.isArray(a) && a.forEach(x => { if (x.m === 'grammar' && x.n === 4) x.n = 2; }));
+  out.gStepsV = 2;
   return out;
 }
 function save() {
