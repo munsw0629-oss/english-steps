@@ -38,19 +38,22 @@ ACT.myAddW = (b, e) => {
 const srcOf = (sec, id, lv) => ({sec, lv, part: partOfItem(sec, id, lv), from: id});
 
 // ---------- the quiz picker ----------
-function qpState(sec) { return S['qp_' + sec] || (S['qp_' + sec] = {r: 'p' + curPart(modLv(sec)), sel: {}, find: '', n: 10}); }
+function qpState(sec) { const P = S['qp_' + sec] || (S['qp_' + sec] = {r: 'p' + curPart(modLv(sec)), sel: {}, find: '', n: 10}); const k = sec === 'vocab' ? curDeck() + modLv(sec) : modLv(sec); if (P.k !== k) { P.k = k; P.sel = {}; } return P; }
 function qpItems(sec, r) {
   const lv = modLv(sec);
   if (r === 'my') return myItems();
-  if (r === 'lv') return examPool(sec, lv, 6).concat(sec === 'vocab' ? myInRange(lv, 6) : []);
-  const n = +r.slice(1); return examPool(sec, lv, n).concat(sec === 'vocab' ? myInRange(lv, n) : []);
+  // Vocabulary: only the deck you chose (Everyday, Business, Church, Phrasal verbs…), plus your My words in that range
+  const inDeck = it => sec !== 'vocab' || !it.deck || it.deck === curDeck();
+  if (r === 'lv') return examPool(sec, lv, 6).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, 6) : []);
+  const n = +r.slice(1); return examPool(sec, lv, n).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, n) : []);
 }
 function quizPicker(sec, makeQ, opts) {
   const P = qpState(sec), lv = modLv(sec), items = qpItems(sec, P.r), f = P.find.toLowerCase().trim();
   const shown = items.filter(it => !f || it.title.toLowerCase().includes(f) || (it.sub || '').toLowerCase().includes(f));
   const nSel = items.filter(it => P.sel[it.id]).length;
   const ranges = [1, 2, 3, 4, 5].map(n => ['p' + n, `Part ${n}`]).concat([['lv', `All ${lvName(lv)}`]], sec === 'vocab' ? [['my', `📝 My words (${state.myWords.length})`]] : []);
-  return `<div class="panel"><h2>🏁 Choose what to quiz</h2>
+  const dk = sec === 'vocab' ? DECKS()[curDeck()] : null;
+  return `<div class="panel"><h2>🏁 Choose what to quiz${dk ? ` <span class="badge">${dk.icon} ${esc(dk.name)}</span>` : ''}</h2>
       <p class="small muted">Pick a range, then choose words: tick them, select all, or pick some at random. Parts 1–5 are the same ranges as Exams 1–5${sec === 'vocab' ? '; your My words from that part are included' : ''}.</p>
       <div class="chips" style="margin-top:10px">${ranges.map(([k, l]) => `<button class="${P.r === k ? 'on' : ''}" data-act="qpRange" data-sec="${sec}" data-k="${k}">${l}</button>`).join('')}</div>
       <div class="qpbar"><button data-act="qpAll" data-sec="${sec}">☑ Select all</button><button data-act="qpNone" data-sec="${sec}">☐ Clear</button>

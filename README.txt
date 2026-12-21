@@ -1,5 +1,16 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.21.0
+- 🧗 Phrasal verbs: a new word deck (Vocabulary › Phrasal verbs, and a tile on the Practice page) with
+  1,080 phrasal verbs: Beginner 180 (the most common, e.g. find out, give up), Intermediate 400,
+  Fluent 500. Flashcards, the quiz picker (only phrasal verbs when this deck is chosen), word list,
+  ＋ My words, exams and translations in your language all work with it.
+- Which verbs and how common: the lists of WithEnglishWeCan/generated-english-phrasal-verbs (MIT) and
+  danilobatistaqueiroz/common-english-phrasal-verbs (no license, so only its list of verbs was used to
+  choose and rank). Meanings, examples and most translations: English Wiktionary (CC BY-SA 4.0);
+  Korean also from 한국어기초사전 (NIKL, CC BY-SA 2.0 KR) where its main English meaning is the verb.
+  Data file: content/phrasal.js.
+
 NEW IN 1.20.0
 - Root words and Vocabulary quizzes: choose what to quiz. Pick a range (Part 1–5 = the same ranges
   as Exam 1–5, the whole level, or My words), then tick words, ☑ Select all, or 🎲 Random with your

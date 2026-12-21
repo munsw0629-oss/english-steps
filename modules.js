@@ -87,8 +87,9 @@ function word(id) {
 const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {}, ES() ? (CES().decks || {}) : {});
 const deckWords = (deck, lv) => (deck === 'general' ? C.vocab[lv] : (Object.assign({}, C.topics || {}, CES().decks || {})[deck] || {})[lv]) || [];
 const wid = (deck, lv, w) => deck === 'general' ? `${lv}:${w}` : `${deck}/${lv}:${w}`;
+ACT.phrasalGo = () => { S.vdeck = 'phrasal'; S.vocab_s = null; go('#/m/vocab/cards'); };
 const curDeck = () => DECKS()[S.vdeck] ? S.vdeck : 'general';
-const vItem = (deck, lv, v) => { const id = wid(deck, lv, v[0]); return {id, lv, title: v[0], sub: v[2], go: '#/m/vocab/i/' + encodeURIComponent(id), es: esFor(v[0], deck)}; };
+const vItem = (deck, lv, v) => { const id = wid(deck, lv, v[0]); return {id, lv, deck, title: v[0], sub: v[2], go: '#/m/vocab/i/' + encodeURIComponent(id), es: esFor(v[0], deck)}; };
 const vocabItems = deck => LVS.flatMap(lv => deckWords(deck, lv).map(v => vItem(deck, lv, v)));
 const myItems = () => state.myWords.map(w => ({id: 'my:' + w.id, lv: 'my', title: w.w, sub: w.def, go: '#/m/vocab/i/' + encodeURIComponent('my:' + w.id)}));
 const allVocabItems = () => Object.keys(DECKS()).flatMap(vocabItems).concat(myItems());
