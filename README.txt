@@ -1,5 +1,13 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.17.0
+- Each numbered section on a grammar Learn page has a "Got it" button and counts as 1 grammar step
+  for today (first time only). Examples & tips, Practice, Use it and Quiz still count as 1 step each.
+  A full lesson is now about 8 steps (4 sections + 4 parts).
+- Daily grammar goal is now 4 steps (Balanced and Intensive plans). Saved plans with a lower grammar
+  goal were raised to 4 automatically. You can change it any time in My plan.
+- The "Done" button at the bottom of Learn finishes any sections not yet marked.
+
 NEW IN 1.16.2
 - Grammar Learn pages no longer start with a big table. Each section (one type/rule) now has its own
   "Form" box with just the forms for that rule, right above its examples. Easier to read on phones.

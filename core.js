@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.16.2';
-const WHATS_NEW = 'Grammar: each rule now shows its own form box right inside its section, with no big tables to read.';
+const APP_VERSION = '1.17.0';
+const WHATS_NEW = 'Grammar: each Learn section now has a Got it button and counts as 1 step for today. The daily grammar goal is now 4 steps.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -17,7 +17,7 @@ const LVS = ['B', 'I', 'F'];
 const MODS = {
   roots:     {name: 'Root words', icon: '🌱', unit: 'questions', desc: 'Decode new words from their parts.'},
   vocab:     {name: 'Vocabulary', icon: '🗂️', unit: 'cards', desc: 'Flashcards that come back when you need them.'},
-  grammar:   {name: 'Grammar', icon: '🧩', unit: 'lesson parts', desc: 'Lessons in 5 short parts: learn, tips, practice, use it, quiz.'},
+  grammar:   {name: 'Grammar', icon: '🧩', unit: 'lesson steps', desc: 'Each Learn section and each part (tips, practice, use it, quiz) counts as 1 step.'},
   reading:   {name: 'Reading', icon: '📖', unit: 'passages', desc: 'Read, listen and answer questions.'},
   writing:   {name: 'Writing', icon: '✍️', unit: 'pieces', desc: 'From one sentence to full paragraphs.'},
   speaking:  {name: 'Speaking', icon: '🗣️', unit: 'phrases', desc: 'Listen, repeat and check your speech.'},
@@ -27,8 +27,8 @@ const MODS = {
 const MODLIST = Object.keys(MODS);
 const PRESETS = {
   light:    {name: 'Light', min: 15, items: {vocab: 8, speaking: 3, listening: 3}},
-  balanced: {name: 'Balanced', min: 30, items: {vocab: 10, roots: 6, grammar: 2, reading: 1, speaking: 5, smalltalk: 4, listening: 5}},
-  full:     {name: 'Intensive', min: 45, items: {vocab: 15, roots: 8, grammar: 2, reading: 1, writing: 1, speaking: 8, smalltalk: 4, listening: 6}}
+  balanced: {name: 'Balanced', min: 30, items: {vocab: 10, roots: 6, grammar: 4, reading: 1, speaking: 5, smalltalk: 4, listening: 5}},
+  full:     {name: 'Intensive', min: 45, items: {vocab: 15, roots: 8, grammar: 4, reading: 1, writing: 1, speaking: 8, smalltalk: 4, listening: 6}}
 };
 const THEMES = {
   sage: {name: 'Sage', l: '#27665c', d: '#8fd1b8'}, ocean: {name: 'Ocean', l: '#1d5f9c', d: '#8cc2f5'},
@@ -94,6 +94,8 @@ function mergeState(s) {
   if (!Array.isArray(out.plan.items)) out.plan.items = d.plan.items;
   if (!out.plan.custom || typeof out.plan.custom !== 'object') out.plan.custom = {};
   if (!LV[out.profile.level]) out.profile.level = 'B';
+  // 1.17: grammar counts each Learn section, so a day's grammar goal of 1–3 becomes 4
+  if (!out.gStepsV) { [out.plan.items, ...Object.values(out.plan.custom)].forEach(a => Array.isArray(a) && a.forEach(x => { if (x.m === 'grammar' && x.n < 4) x.n = 4; })); out.gStepsV = 1; }
   return out;
 }
 function save() {
@@ -565,7 +567,7 @@ SHELL.plan = () => {
     ${MODLIST.filter(m => !used.has(m)).length ? `<div class="eyebrow" style="margin-top:14px">Add an activity</div><div class="chips">${MODLIST.filter(m => !used.has(m)).map(m => `<button data-act="itemAdd" data-m="${m}">＋ ${MODS[m].icon} ${MODS[m].name}</button>`).join('')}</div>` : ''}
     <p class="note">Estimated time for this list: about ${est} minutes.${est > p.goal + 5 ? ' That is more than your daily goal.' : ''}</p></div>`};
 };
-function estMinutes(items) { const per = {roots: .6, vocab: .5, grammar: 5, reading: 10, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
+function estMinutes(items) { const per = {roots: .6, vocab: .5, grammar: 3, reading: 10, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
 function editItems() { // returns the list being edited, creating a custom copy for a day if needed
   const d = S.planDay ?? 'all', p = state.plan;
   if (d === 'all') return p.items;
