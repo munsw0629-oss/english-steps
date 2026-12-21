@@ -359,6 +359,12 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 #app.focus>.tabs,#app.focus>.chips,#app.focus .modinfo,#app.focus>.listbtn{display:none!important}
 .wlcard .word,.wlcard .wlface.back p,.wlcard .wlface.back b,.wlcard .wlface.back i,.wlcard .trl{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .wlinner{grid-template-columns:minmax(0,1fr)}.wlface{min-width:0;max-width:100%;box-sizing:border-box}.wlface .word,.wlface.back>.row b,.fit{overflow-wrap:normal;word-break:normal;hyphens:none;max-width:100%}
+.qpbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.qprand{display:flex;gap:6px;align-items:center}.qprand input{width:76px;min-height:44px;text-align:center}
+.qplist{display:grid;gap:6px;margin-top:12px;max-height:55vh;overflow:auto;padding:2px}
+.qprow{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer}.qprow.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.qprow input{width:22px;height:22px;flex-shrink:0;accent-color:var(--accent)}.qprow small{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
+.qpstart{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:5;margin-top:10px}
+.myadd{margin-top:6px;min-height:34px;padding:4px 10px}.myin{display:inline-block;margin-top:6px;color:var(--good,#2f7d4f);font-weight:650}
 </style>
 </head>
 <body>
@@ -413,6 +419,6 @@ main{max-width:max(760px,41rem);margin:auto;padding:16px 16px calc(var(--nav-h) 
 <script src="reminder.js"></script>
 <script src="placement.js"></script>
 <script src="modules.js"></script>
-<script src="grammar2.js"></script>
+<script src="quizpick.js"></script><script src="grammar2.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ function caughtUpHtml(sec, items, lv) {
     <p class="muted" style="margin-top:6px">Nothing new or due right now. Items you marked will come back on their day.</p>
     <div class="grid2" style="margin-top:12px">${n ? `<button class="primary" data-go="#/m/${sec}/quiz">🏁 Take the quiz (${n})</button>` : ''}<button data-go="#/m/${sec}/list">📋 See the full list</button></div></div>`;
 }
-const qTab = (sec, items) => { const n = quizCount(sec, items); return n ? `🏁 Quiz (${n})` : '🏁 Quiz'; };
+const qTab = (sec, items) => { if (sec === 'vocab' || sec === 'roots') return '🏁 Quiz'; const n = quizCount(sec, items); return n ? `🏁 Quiz (${n})` : '🏁 Quiz'; };
 const counterLine = (c) => `${c.due ? c.due + ' ready again · ' : ''}${c.fresh} new`;
 
 // ============================================================
@@ -25,7 +25,7 @@ function rootCard(r) {
   return `<div class="panel">
     <div class="row between"><div><span class="part">${esc(r.part)}</span> <span class="badge">${typeName[r.type]}</span></div>${statusBadge('roots', r.part)}</div>
     <p class="big" style="font-size:1.15rem;margin-top:6px">means “${esc(r.mean)}”</p>${esHtml(CES().roots && CES().roots[r.part] ? 'significa: ' + CES().roots[r.part] : '')}<p class="small muted">From ${esc(r.origin)}</p>
-    <div style="margin-top:8px">${r.ex.map(([w, g]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(g)}</div>${sayBtn(w)}</div>`).join('')}</div></div>`;
+    <div style="margin-top:8px">${r.ex.map(([w, g]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(g)}<div>${myAddBtn(w, g, '', '', srcOf('roots', r.part, r.lv))}</div></div>${sayBtn(w)}</div>`).join('')}</div></div>`;
 }
 const ROOT_METHOD = `<details class="panel soft"><summary><b>How the root word method works</b></summary>
   <p style="margin-top:8px">Many English words are built from parts. Learn the parts, and you can figure out words you've never seen.</p>
@@ -45,7 +45,7 @@ VIEWS.roots = ([sub = 'learn', id]) => {
     body = `${ROOT_METHOD}<div class="chips">${[['all', 'All'], ['prefix', 'Prefixes'], ['root', 'Roots'], ['suffix', 'Suffixes']].map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-act="rootType" data-k="${k}">${l}</button>`).join('')}</div>
       ${cur ? `<div class="row between" style="margin-bottom:8px"><span class="muted small">${counterLine(c)}</span></div>
         ${rootCard(findRoot(cur.id))}<div class="panel">${markBar('roots', cur.id, {noClear: true})}</div>` : caughtUpHtml('roots', items, lv)}`;
-  } else if (sub === 'quiz' || sub === 'practice') body = quizHtml('roots', items, rootQuizQ, {back: '#/m/roots/learn'});
+  } else if (sub === 'quiz' || sub === 'practice') body = quizHtml('roots', items, rootQuizQ, {back: '#/m/roots/learn', pick: true});
   else body = listHtml('roots', items, {lv});
   const tabSub = sub === 'practice' ? 'quiz' : sub;
   return {title: 'Root words', back: '#/practice', html: `${levelTabs('roots')}${tabs([['learn', '📘 Learn'], ['quiz', qTab('roots', items)], ['list', '📋 List']], tabSub, '#/m/roots')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${items.filter(i => i.lv === lv).length} word parts at this level</span>${todayBadge('roots')}</div>${body}`};
@@ -99,7 +99,7 @@ const newIds = (lv, deck = 'general') => deckWords(deck, lv).map(v => wid(deck, 
 function flashCard(w, flip) {
   return `<div class="panel flash"><span class="badge">${w.lv === 'my' ? 'My word' : (w.deck !== 'general' ? DECKS()[w.deck].icon + ' ' + esc(DECKS()[w.deck].name) + ' · ' : '') + lvName(w.lv)}</span> ${statusBadge('vocab', w.id)}
     <div class="word">${esc(w.w)}</div><div class="row">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
-    ${flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>`;
+    ${flip ? `<p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.lv !== 'my' ? `<div>${myAddBtn(w.w, w.def, w.ex, w.pos, srcOf('vocab', w.id, w.lv))}</div>` : ''}${w.ex ? `<div class="example" style="width:100%"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}` : ''}</div>`;
 }
 // Flashcard that turns over when tapped (front: the word; back: meaning, help and example).
 function flipCard(w, flip) {
@@ -109,7 +109,7 @@ function flipCard(w, flip) {
       <div class="wlface front"><div>${badge}</div><div class="word">${esc(w.w)}</div><div class="row" style="justify-content:center">${sayBtn(w.w)}<span class="muted">${esc(w.pos)}</span></div>
         <div class="wlhint">👆 Tap the card to see the meaning</div></div>
       <div class="wlface back"><div class="row" style="justify-content:center"><b style="font-size:1.5rem">${esc(w.w)}</b>${sayBtn(w.w)}</div><span class="muted small">${esc(w.pos)}</span>
-        <p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.ex ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}</div>
+        <p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.lv !== 'my' ? `<div>${myAddBtn(w.w, w.def, w.ex, w.pos, srcOf('vocab', w.id, w.lv))}</div>` : ''}${w.ex ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}</div>
     </div></div>`;
 }
 VIEWS.vocab = ([sub = 'cards', id]) => {
@@ -146,10 +146,11 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
         <div class="flip-before">${V.i > 0 ? `<button class="ghost" style="width:100%;margin-top:12px" data-act="navPrev" data-sec="vocab" data-id="${esc(w.id)}">‹ Previous card</button>` : ''}</div>`;
     }
   } else if (sub === 'quiz') {
-    body = quizHtml('vocab', allVocabItems(), vocabQuizQ, {back: '#/m/vocab/cards'});
+    body = quizHtml('vocab', allVocabItems(), vocabQuizQ, {back: '#/m/vocab/cards', pick: true});
   } else if (sub === 'list') {
     body = `<input type="search" placeholder="Search words…" value="${esc(S.vocab_find || '')}" data-inp="vFind" aria-label="Search words" id="vfind">
-      <div style="margin-top:12px" id="vlist">${vocabListHtml()}</div>`;
+      <div style="margin-top:12px" id="vlist">${vocabListHtml()}</div>
+      ${state.myWords.length ? `<h2 style="margin:18px 0 8px">📝 My words (${state.myWords.length}) <span class="small muted">· all levels</span></h2>${listHtml('vocab', myItems(), {})}` : ''}`;
   } else if (sub === 'mine') {
     body = `<div class="panel"><h2>Add a word</h2><p class="small muted">Add words you meet in daily life. They join your flashcards.</p>
       <input type="text" id="mw" placeholder="Word or phrase" style="margin-top:10px" autocomplete="off"><input type="text" id="md" placeholder="Meaning (in simple English)" style="margin-top:8px" autocomplete="off"><input type="text" id="me" placeholder="Example sentence (optional)" style="margin-top:8px" autocomplete="off">

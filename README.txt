@@ -1,5 +1,16 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.20.0
+- Root words and Vocabulary quizzes: choose what to quiz. Pick a range (Part 1–5 = the same ranges
+  as Exam 1–5, the whole level, or My words), then tick words, ☑ Select all, or 🎲 Random with your
+  own number. Up to 50 questions per quiz. "Choose a new quiz" returns to the picker.
+- "＋ My words" under every example word in Root words and on the back of every vocabulary card.
+- My words remember where they came from (section, level and part). The question bank for an exam
+  part is that part's material plus the My words placed in it, so exams can ask about them.
+  Words added from the dictionary or the Word Library go into the part you are studying now (the
+  first exam at your level not passed yet).
+- My words show in the Word list at any level, and in the quiz picker under "My words".
+
 NEW IN 1.19.6
 - Updates arrive sooner: the app checks for a new version whenever it comes back to the screen (and
   every 30 minutes), not only after a full restart. On the Today page it reloads by itself; on other

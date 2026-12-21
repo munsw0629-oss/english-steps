@@ -146,6 +146,7 @@ function quizPool(sec, items) {
 }
 function quizHtml(sec, items, makeQ, opts = {}) {
   let Q = S['quiz_' + sec];
+  if (!Q && opts.pick && typeof quizPicker === 'function') return quizPicker(sec, makeQ, opts);
   if (!Q) {
     const pool = quizPool(sec, items), qs = [];
     for (const it of pool) { if (qs.length >= QUIZ_MAX) break; const q = makeQ(it); if (q) { q.key = it.id; qs.push(q); } }
@@ -158,7 +159,7 @@ function quizHtml(sec, items, makeQ, opts = {}) {
     const left = quizPool(sec, items).length;
     return `<div class="panel center">${dadPop(Q.score === Q.qs.length ? '🌟' : '🏁')}<h1>${Q.score} / ${Q.qs.length}</h1>
       <p style="margin-top:8px">✅ ${Q.done} moved to Completed</p>${Q.again ? `<p>🔁 ${Q.again} will come back tomorrow</p>` : ''}
-      <div class="grid2" style="margin-top:14px">${left ? `<button class="primary" data-act="qzNew" data-sec="${sec}">New quiz (${left})</button>` : ''}${opts.back ? `<button data-go="${opts.back}">Back to practice</button>` : ''}</div></div>`;
+      <div class="grid2" style="margin-top:14px">${Q.picked ? `<button class="primary" data-act="qzNew" data-sec="${sec}">Choose a new quiz</button>` : left ? `<button class="primary" data-act="qzNew" data-sec="${sec}">New quiz (${left})</button>` : ''}${opts.back ? `<button data-go="${opts.back}">Back to practice</button>` : ''}</div></div>`;
   }
   const q = Q.qs[Q.i], a = Q.pick, ok = a != null && (q.fill ? q.accept.some(x => normAns(x) === normAns(a)) : a === q.a);
   const play = q.play ? `<div class="grid2" style="margin:8px 0"><button class="primary" data-act="qzPlay" data-sec="${sec}">▶ Play</button><button data-act="qzPlay" data-sec="${sec}" data-slow="1">🐢 Slowly</button></div>` : '';

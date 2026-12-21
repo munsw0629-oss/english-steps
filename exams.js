@@ -19,11 +19,13 @@ function examPool(sec, lv, n) {
   const items = SECTION_ITEMS[sec]().filter(it => it.lv === lv);
   return +n === 6 ? items : items.filter((it, i) => Math.floor(i * 5 / items.length) === n - 1);
 }
+// The question bank for an exam part: the part's material, plus (vocabulary) the My words placed in that part.
+const examBank = (sec, lv, n) => examPool(sec, lv, n).concat(sec === 'vocab' && typeof myInRange === 'function' ? myInRange(lv, n) : []);
 // Up to `want` different questions from one area. If this part of the level is small, the exam also
 // uses material from the earlier parts (review), then from the rest of the level.
 function examQs(sec, lv, n, want, seen) {
   const gen = examGen(sec), out = [], all = SECTION_ITEMS[sec]().filter(it => it.lv === lv);
-  const part = shuffle(examPool(sec, lv, n)), before = shuffle(all.filter((it, i) => Math.floor(i * 5 / all.length) < n - 1)), after = shuffle(all.filter(it => !part.includes(it) && !before.includes(it)));
+  const part = shuffle(examBank(sec, lv, n)), before = shuffle(all.filter((it, i) => Math.floor(i * 5 / all.length) < n - 1)), after = shuffle(all.filter(it => !part.includes(it) && !before.includes(it)));
   for (const pool of [part, before, after]) {
     if (!pool.length) continue;
     for (let t = 0; out.length < want && t < want * 4; t++) {

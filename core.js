@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.19.6';
-const WHATS_NEW = 'Updates now arrive by themselves: the app checks whenever you open it again.';
+const APP_VERSION = '1.20.0';
+const WHATS_NEW = 'Quizzes: choose the words yourself (tick, select all or random). Add any word to My words with ＋ My words; it joins the exam for its part.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
