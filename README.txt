@@ -1,5 +1,11 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.4
+- Today's path: the bubble over the next activity now cheers you on by how much of today's path is
+  done, in any order: START → Good work! / Nice start! / Well done! → Keep it going! / Halfway
+  there! / You're doing great! → Almost there! / Just a little more! / Finish strong!
+  When everything is done, the trophy shows "You did it! 🎉".
+
 NEW IN 1.19.3
 - Flashcards and Word Library cards: a long press (about half a second) now selects the word or
   the meaning instead of flipping the card, so the 📖 Look up / 🔊 Listen bar appears. A short tap

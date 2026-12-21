@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.19.3';
-const WHATS_NEW = 'Cards: the tabs hide during a session so the card fits, and a long press on a word selects it (for Look up and Listen) instead of flipping.';
+const APP_VERSION = '1.19.4';
+const WHATS_NEW = 'Today\'s path cheers you on: Good work!, Keep it going!, Almost there! and You did it!, in any order you finish.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -513,6 +513,15 @@ SHELL.today = () => {
   const mins = Math.floor(L.sec / 60), goal = state.plan.goal;
   const ex = examDay(L), doneN = items.filter(x => (L.u[x.m] || 0) >= x.n).length, pd = study && items.length && doneN === items.length;
   const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
+  // The bubble over the next activity cheers on how far today's path is done (any order counts).
+  const pathFrac = items.length ? items.reduce((a, x) => a + Math.min(1, (L.u[x.m] || 0) / x.n), 0) / items.length : 0;
+  const cheer = (() => {
+    if (pathFrac <= 0) return 'START';
+    const pick = a => a[(new Date().getDate() + doneN) % a.length];
+    if (pathFrac < .34) return pick(['GOOD WORK!', 'NICE START!', 'WELL DONE!']);
+    if (pathFrac < .67) return pick(['KEEP IT GOING!', 'YOU\'RE DOING GREAT!', 'HALFWAY THERE!']);
+    return pick(['ALMOST THERE!', 'JUST A LITTLE MORE!', 'FINISH STRONG!']);
+  })();
   const stk = streak(), streakWarn = !activeDay(today()) && (stk > 0 || h >= 17) ? `<div class="panel streakwarn"><div style="font-size:2rem" aria-hidden="true">🔥</div><div class="grow"><b>${stk > 0 ? `Keep your ${stk}-day streak!` : 'Start a streak today!'}</b><div class="small">${stk > 0 ? 'You haven\'t practiced yet today. A few minutes is enough.' : 'Practice a little every day.'}</div>${remState().push || state.remind && state.remind.cal ? '' : '<a href="#/settings" class="small" data-act="goRemind">⏰ Set a daily reminder</a>'}</div></div>` : '';
   const wl = C.vocab[state.profile.level], dayNum = Math.floor(Date.now() / 864e5), wod = wl[dayNum % wl.length];
   const html = `
@@ -528,10 +537,10 @@ SHELL.today = () => {
   ${streakWarn}
   <div class="panel"><div class="row between"><h2>${study ? 'Today\'s path' : 'Your usual plan'}</h2><button class="small ghost" data-go="#/plan">Edit</button></div>
     ${items.length ? `<div class="path">${items.map((x, i) => { const n = L.u[x.m] || 0, done = n >= x.n, cur = study && x === nextItem; return `
-      <div class="pnode ${done ? 'done' : ''} ${cur ? 'cur' : ''}" style="--dx:${[0, 46, 0, -46][i % 4]}px">${cur ? `<div class="pbub">${doneN ? 'NEXT' : 'START'}</div>` : ''}
+      <div class="pnode ${done ? 'done' : ''} ${cur ? 'cur' : ''}" style="--dx:${[0, 46, 0, -46][i % 4]}px">${cur ? `<div class="pbub">${cheer}</div>` : ''}
         <button class="pbtn" data-go="#/m/${x.m}" style="--p:${pct(n, x.n)}" aria-label="${MODS[x.m].name}: ${Math.min(n, x.n)} of ${x.n} ${MODS[x.m].unit}${done ? ', done' : ''}"><span aria-hidden="true">${done ? '✓' : MODS[x.m].icon}</span></button>
         <div class="plab"><b>${MODS[x.m].name}</b><span class="small muted">${Math.min(n, x.n)} / ${x.n} ${MODS[x.m].unit}</span></div></div>`; }).join('')}
-      <div class="pnode goal ${ex || pd ? 'done' : ''}"><div class="pbtn trophy" aria-hidden="true"><span>🏆</span></div><div class="plab"><b>${ex || pd ? 'Day complete!' : 'Finish the path'}</b></div></div></div>`
+      <div class="pnode goal ${ex || pd ? 'done' : ''}">${pd ? '<div class="pbub">YOU DID IT! 🎉</div>' : ''}<div class="pbtn trophy" aria-hidden="true"><span>🏆</span></div><div class="plab"><b>${ex || pd ? 'Day complete!' : 'Finish the path'}</b></div></div></div>`
       : '<p class="muted">No activities in your plan yet. Tap Edit to add some.</p>'}
   </div>
   <div class="panel soft"><div class="eyebrow">Word of the day · ${lvName(state.profile.level)}</div>
