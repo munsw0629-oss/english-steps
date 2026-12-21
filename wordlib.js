@@ -126,34 +126,42 @@ function wlAnswer(k) {
 }
 // Card gestures: tap = flip; after flipping, swipe up = "I knew it", swipe down = "New to me".
 // Arrow keys do the same on a keyboard (Enter/Space flips).
+const LONGPRESS = 450;
+// Text selected inside a flashcard (by a long press)
+const cardSel = () => { try { const s = getSelection(); return !!(s && s.toString().trim() && s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest('#wlcard, #vcard')); } catch (e) { return false; } };
+// Vocabulary flashcards flip on click: remember how long the press was, so a long press doesn't flip.
+let vPressAt = 0, vLong = false;
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#vcard')) { vPressAt = Date.now(); vLong = false; } }, true);
+document.addEventListener('pointerup', e => { if (vPressAt && e.target.closest && e.target.closest('#vcard')) vLong = Date.now() - vPressAt > LONGPRESS; vPressAt = 0; }, true);
 (function wlGestures() {
   const SWIPE = 70;
   let st = null;
   const card = t => t && t.closest && t.closest('#wlcard');
   document.addEventListener('pointerdown', e => {
     const c = card(e.target); if (!c || e.target.closest('button')) return;
-    st = {y: e.clientY, x: e.clientX, c, dy: 0, id: e.pointerId};
-    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+    st = {y: e.clientY, x: e.clientX, c, dy: 0, id: e.pointerId, t: Date.now(), cap: false};
   });
   document.addEventListener('pointermove', e => {
     if (!st || e.pointerId !== st.id) return;
     st.dy = e.clientY - st.y;
-    if (!S.wls || !S.wls.flip) return;
+    if (!st.cap && (Math.abs(st.dy) > 8 || Math.abs(e.clientX - st.x) > 8)) { st.cap = true; try { st.c.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (!S.wls || !S.wls.flip || cardSel()) return;
     st.c.style.transition = 'none'; st.c.style.transform = `translateY(${st.dy}px) rotate(${st.dy / 40}deg)`;
     st.c.classList.toggle('to-up', st.dy < -SWIPE / 2); st.c.classList.toggle('to-down', st.dy > SWIPE / 2);
   });
   const end = e => {
     if (!st || e.pointerId !== st.id) return;
-    const {c, dy, x, y} = st; st = null;
+    const {c, dy, x, y, t} = st; st = null;
+    const held = Date.now() - t > LONGPRESS || cardSel();   // a long press selects a word (for Look up / Listen); it doesn't flip
     const moved = Math.abs(dy) > 12 || Math.abs(e.clientX - x) > 12;
     if (!S.wls) return;
-    if (S.wls.flip && Math.abs(dy) >= SWIPE) {
+    if (S.wls.flip && Math.abs(dy) >= SWIPE && !held) {
       const up = dy < 0;
       c.style.transition = 'transform .22s ease-in, opacity .22s'; c.style.transform = `translateY(${up ? -600 : 600}px)`; c.style.opacity = '0';
       setTimeout(() => wlAnswer(up), 200); return;
     }
     c.style.transition = ''; c.style.transform = ''; c.classList.remove('to-up', 'to-down');
-    if (!moved && e.type === 'pointerup') ACT.wlFlip();
+    if (!moved && !held && e.type === 'pointerup') ACT.wlFlip();
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);

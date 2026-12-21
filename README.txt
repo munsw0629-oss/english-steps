@@ -1,5 +1,10 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.3
+- Flashcards and Word Library cards: a long press (about half a second) now selects the word or
+  the meaning instead of flipping the card, so the 📖 Look up / 🔊 Listen bar appears. A short tap
+  still flips; swiping still answers.
+
 NEW IN 1.19.2
 - Focus mode: while a session is running (Word Library cards and level test, Flashcards, any quiz,
   the level check), the section tabs, level/deck chips and the info line are hidden, so the card

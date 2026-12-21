@@ -170,8 +170,9 @@ ACT.vStart = b => {
   const q = k === 'due' ? dueIds().slice(0, 25) : k === 'new' ? newIds(lv, curDeck()).slice(0, 10) : myItems().filter(it => itemStatus('vocab', it.id) === 'new').map(it => it.id).slice(0, 10);
   if (!q.length) return; S.vocab_s = {q, i: 0, flip: false, n: 0}; render();
 };
-ACT.vFlip = () => {
+ACT.vFlip = (b, e) => {
   const V = S.vocab_s; if (!V) return;
+  if (e && e.type === 'click' && (vLong || cardSel())) { vLong = false; return; }   // a long press selects a word instead of flipping
   V.flip = !V.flip;
   const c = $('vcard'); if (c) c.classList.toggle('flipped', V.flip); else render();
 };
