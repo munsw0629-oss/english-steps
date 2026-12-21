@@ -1,5 +1,9 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.19.5
+- Flashcards and Word Library cards: a long word (like "aforementioned") now shrinks to fit the
+  card instead of being split in the middle, at any text size. Phrases still wrap between words.
+
 NEW IN 1.19.4
 - Today's path: the bubble over the next activity now cheers you on by how much of today's path is
   done, in any order: START → Good work! / Nice start! / Well done! → Keep it going! / Halfway

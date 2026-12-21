@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.19.4';
-const WHATS_NEW = 'Today\'s path cheers you on: Good work!, Keep it going!, Almost there! and You did it!, in any order you finish.';
+const APP_VERSION = '1.19.5';
+const WHATS_NEW = 'Long words on cards now shrink to fit, so they are never split in the middle.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -258,6 +258,17 @@ document.addEventListener('selectionchange', () => {
     showAudioBar();
   }, 200);
 });
+// Shrink a big word (on cards) until it fits its box, so a long word is never split in the middle.
+function fitWords(root = document) {
+  root.querySelectorAll('.wlface .word, .wlface.back > .row b, .fit').forEach(el => {
+    el.style.fontSize = '';
+    const box = el.parentElement; if (!box || !box.clientWidth) return;
+    const over = () => (el.clientWidth && el.scrollWidth > el.clientWidth + 1) || box.scrollWidth > box.clientWidth + 1;
+    let fs = parseFloat(getComputedStyle(el).fontSize), n = 0;
+    while (over() && fs > 14 && n++ < 40) { fs *= .93; el.style.fontSize = fs + 'px'; }
+  });
+}
+addEventListener('resize', () => { clearTimeout(fitWords._t); fitWords._t = setTimeout(() => fitWords(), 150); });
 function showAudioBar() {
   const b = $('audiobar'); if (!b) return;
   let h = '';
@@ -459,6 +470,7 @@ function render() {
   $('app').innerHTML = (storageOK ? '' : '<div class="warnbox">This browser is blocking storage, so progress will not be saved. Export a backup before closing.</div>') + v.html;
   // Focus mode: during a card session or a quiz, hide the section tabs and choices so the card fits on the screen.
   $('app').classList.toggle('focus', !!$('app').querySelector('.insession'));
+  fitWords();
   document.documentElement.lang = ES() ? 'es' : 'en';
   document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
   translateDom($('app')); translateDom($('top'));
