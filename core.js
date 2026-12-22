@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.22.0';
-const WHATS_NEW = 'Menus and explanations now come in Korean too (Settings › Help language), with a new Konglish word deck. Spanish help now covers every screen.';
+const APP_VERSION = '1.22.1';
+const WHATS_NEW = 'Phrasal verbs are now their own study (Practice › Phrasal verbs), separate from Vocabulary, with their own daily goal, quiz, list and My phrasal verbs.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -17,6 +17,7 @@ const LVS = ['B', 'I', 'F'];
 const MODS = {
   roots:     {name: 'Root words', icon: '🌱', unit: 'questions', desc: 'Decode new words from their parts.'},
   vocab:     {name: 'Vocabulary', icon: '🗂️', unit: 'cards', desc: 'Flashcards that come back when you need them.'},
+  phrasal:   {name: 'Phrasal verbs', icon: '🧗', unit: 'cards', desc: 'Verbs like give up, look after, find out.'},
   grammar:   {name: 'Grammar', icon: '🧩', unit: 'lesson parts', desc: 'Lessons in 5 short parts: learn, tips, practice, use it, quiz.'},
   reading:   {name: 'Reading', icon: '📖', unit: 'passages', desc: 'Read, listen and answer questions.'},
   writing:   {name: 'Writing', icon: '✍️', unit: 'pieces', desc: 'From one sentence to full paragraphs.'},
@@ -25,6 +26,7 @@ const MODS = {
   listening: {name: 'Listening', icon: '🎧', unit: 'exercises', desc: 'Dictation and conversations.'}
 };
 const MODLIST = Object.keys(MODS);
+{ const n = ['B', 'I', 'F'].reduce((a, k) => a + ((C.topics.phrasal || {})[k] || []).length, 0); if (n) MODS.phrasal.desc = `${n.toLocaleString('en-US')} verbs like give up, look after, find out.`; }
 const PRESETS = {
   light:    {name: 'Light', min: 15, items: {vocab: 8, speaking: 3, listening: 3}},
   balanced: {name: 'Balanced', min: 30, items: {vocab: 10, roots: 6, grammar: 2, reading: 1, speaking: 5, smalltalk: 4, listening: 5}},
@@ -148,7 +150,7 @@ function streak() {
 // (not menus, lists, Today, Progress, My plan or Settings).
 function onActivity() {
   const r = route();
-  if (r[0] === 'm') return !['list', 'mine'].includes(r[2]) && !(r[1] === 'vocab' && (r[2] || 'cards') === 'cards' && !S.vocab_s) && !(['grammar', 'reading', 'writing', 'smalltalk'].includes(r[1]) && (!r[2] || r[2] === 'list'));
+  if (r[0] === 'm') return !['list', 'mine'].includes(r[2]) && !((r[1] === 'vocab' || r[1] === 'phrasal') && (r[2] || 'cards') === 'cards' && !S[r[1] + '_s']) && !(['grammar', 'reading', 'writing', 'smalltalk'].includes(r[1]) && (!r[2] || r[2] === 'list'));
   return (r[0] === 'exams' && r[1] === 'take') || r[0] === 'placement';
 }
 // Study time: counts 15-second ticks while the app is visible and you touched it in the last 2 minutes.
@@ -570,7 +572,6 @@ SHELL.practice = () => ({title: 'Practice', html: `
   <div class="hero"><h1>Practice</h1><p class="muted">Choose an area. Each one has Beginner, Intermediate and Fluent material.</p></div>
   <button class="listbtn primary" data-go="#/exams" style="margin-bottom:18px"><span style="font-size:1.6rem">📝</span><span class="grow">Exams <span class="extag">Test your knowledge!</span><small>${state.examLive ? '⏸ You have a paused exam' : 'Exam 1–5 and a Final for each level · all areas · up to 30 min'}</small></span>›</button>
   <div class="grid2 tilegrid">${MODLIST.map(m => `<button class="tile" data-go="#/m/${m}"><span class="ic" aria-hidden="true">${MODS[m].icon}</span><b>${MODS[m].name}</b><small>${MODS[m].desc}</small>${todayBadge(m)}</button>`).join('')}
-  <button class="tile" data-act="phrasalGo"><span class="ic" aria-hidden="true">🧗</span><b>Phrasal verbs</b><small>${(['B', 'I', 'F'].reduce((a, k) => a + ((C.topics.phrasal || {})[k] || []).length, 0)).toLocaleString()} verbs like give up, look after, find out.</small></button>
   <button class="tile" data-act="openDictSearch"><span class="ic" aria-hidden="true">📖</span><b>Dictionary</b><small>Look up any word. Works offline.</small></button>
   <button class="tile" data-go="#/placement"><span class="ic" aria-hidden="true">🎯</span><b>Level check</b><small>20 questions that suggest your level.</small></button></div>`});
 
@@ -598,7 +599,7 @@ SHELL.plan = () => {
     ${MODLIST.filter(m => !used.has(m)).length ? `<div class="eyebrow" style="margin-top:14px">Add an activity</div><div class="chips">${MODLIST.filter(m => !used.has(m)).map(m => `<button data-act="itemAdd" data-m="${m}">＋ ${MODS[m].icon} ${MODS[m].name}</button>`).join('')}</div>` : ''}
     <p class="note">Estimated time for this list: about ${est} minutes.${est > p.goal + 5 ? ' That is more than your daily goal.' : ''}</p></div>`};
 };
-function estMinutes(items) { const per = {roots: .6, vocab: .5, grammar: 5, reading: 10, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
+function estMinutes(items) { const per = {roots: .6, vocab: .5, phrasal: .5, grammar: 5, reading: 10, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
 function editItems() { // returns the list being edited, creating a custom copy for a day if needed
   const d = S.planDay ?? 'all', p = state.plan;
   if (d === 'all') return p.items;

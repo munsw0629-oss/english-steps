@@ -15,7 +15,9 @@ const MARK = {
 };
 const MARK_ORDER = ['again', 'more', 'conf', 'done'];
 const LV_ORDER = {B: 0, I: 1, F: 2, my: 3};
-const mkey = (sec, id) => sec + '|' + id;
+// Phrasal verbs are their own study but keep their marks with vocabulary (same word ids as before)
+const mkey = (sec, id) => (sec === 'phrasal' ? 'vocab' : sec) + '|' + id;
+const VOC = sec => sec === 'vocab' || sec === 'phrasal';
 function markOf(sec, id) { return state.marks[mkey(sec, id)] || null; }
 function setMark(sec, id, m) {
   const k = mkey(sec, id);
@@ -67,8 +69,8 @@ function markBar(sec, id, opts = {}) {
 //    Next takes the next item in the practice line, Previous goes back through the items seen in this session.
 //  • item pages (anything opened from a list, a grammar lesson, reading passage, writing prompt, conversation):
 //    Previous / Next go through that level's list in course order.
-const SESSION_SUB = {roots: ['', 'learn'], speaking: ['', 'repeat'], listening: ['', 'dictation'], vocab: ['', 'cards']};
-function inSession(sec) { const r = route(); return r[0] === 'm' && r[1] === sec && (SESSION_SUB[sec] || []).includes(r[2] || '') && !(sec === 'vocab' && !S.vocab_s); }
+const SESSION_SUB = {roots: ['', 'learn'], speaking: ['', 'repeat'], listening: ['', 'dictation'], vocab: ['', 'cards'], phrasal: ['', 'cards']};
+function inSession(sec) { const r = route(); return r[0] === 'm' && r[1] === sec && (SESSION_SUB[sec] || []).includes(r[2] || '') && !(VOC(sec) && !S[sec + '_s']); }
 const navOf = sec => S['nav_' + sec] || (S['nav_' + sec] = {back: [], fwd: []});
 // Used by the session screens to choose the item on screen: a held item (just marked, or reached with Previous) stays put.
 function sessCur(sec, q, pool, curId) {
@@ -87,7 +89,7 @@ function navRow(sec, id) {
   const marked = !!markOf(sec, id);
   if (inSession(sec)) {
     let hasPrev, hasNext = true;
-    if (sec === 'vocab') { hasPrev = S.vocab_s.i > 0; } else hasPrev = navOf(sec).back.length > 0;
+    if (VOC(sec)) { hasPrev = S[sec + '_s'].i > 0; } else hasPrev = navOf(sec).back.length > 0;
     return `<div class="navrow"><button data-act="navPrev" data-sec="${sec}" data-id="${esc(id)}" ${hasPrev ? '' : 'disabled'}>‹ Previous</button>
       ${marked ? `<button class="primary" data-act="navNext" data-sec="${sec}" data-id="${esc(id)}">Next ›</button>` : `<button data-act="navSkip" data-sec="${sec}" data-id="${esc(id)}">Skip ›</button>`}</div>
       ${marked ? `<p class="small muted center navnote">✓ Saved: ${MARK[markOf(sec, id).m].icon} ${MARK[markOf(sec, id).m].label}. Tap a different mark to change it.</p>` : `<p class="small muted center navnote">Mark it, then tap Next. Skip moves on without marking.</p>`}`;
@@ -100,24 +102,24 @@ function navRow(sec, id) {
 }
 // Section hooks: reset the screen when the item changes (stop the mic, clear typed answers…)
 const NAV_RESET = {
-  roots: () => {}, vocab: () => {},
+  roots: () => {}, vocab: () => {}, phrasal: () => {},
   speaking: () => { if (typeof stopMic === 'function') stopMic(); S.speaking_r = {}; },
   listening: () => { S.listening_d = {}; }
 };
 function showHeld(sec, id) { S['hold_' + sec] = id || null; S[sec + '_cur'] = id || null; (NAV_RESET[sec] || (() => {}))(); }
 ACT.navNext = b => {
   const {sec, id} = b.dataset;
-  if (sec === 'vocab') { const V = S.vocab_s; if (V) { V.i++; V.flip = V.i < V.q.length && !!markOf('vocab', V.q[V.i]); } render(); scrollTo(0, 0); return; }
+  if (VOC(sec)) { const V = S[sec + '_s']; if (V) { V.i++; V.flip = V.i < V.q.length && !!markOf(sec, V.q[V.i]); } render(); scrollTo(0, 0); return; }
   const N = navOf(sec); N.back.push(id); showHeld(sec, N.fwd.pop()); render(); scrollTo(0, 0);
 };
 ACT.navPrev = b => {
   const {sec, id} = b.dataset;
-  if (sec === 'vocab') { const V = S.vocab_s; if (V && V.i > 0) { V.i--; V.flip = true; } render(); scrollTo(0, 0); return; }
+  if (VOC(sec)) { const V = S[sec + '_s']; if (V && V.i > 0) { V.i--; V.flip = true; } render(); scrollTo(0, 0); return; }
   const N = navOf(sec); if (!N.back.length) return; N.fwd.push(id); showHeld(sec, N.back.pop()); render(); scrollTo(0, 0);
 };
 ACT.navSkip = b => {
   const {sec, id} = b.dataset;
-  if (sec === 'vocab') { const V = S.vocab_s; if (V) { V.i++; V.flip = false; } render(); return; }
+  if (VOC(sec)) { const V = S[sec + '_s']; if (V) { V.i++; V.flip = false; } render(); return; }
   skipItem(sec, id); const N = navOf(sec); N.back.push(id); N.fwd = []; showHeld(sec, null); render(); scrollTo(0, 0);
 };
 const MARK_AFTER = {}; // section → function(id, mark) called after the learner marks something (to move on)
@@ -125,11 +127,11 @@ const markToast = m => ({again: 'Saved: Again. It comes back tomorrow.', more: '
 ACT.mark = b => {
   const {sec, id, m} = b.dataset, first = !markOf(sec, id) || markOf(sec, id).d !== today();
   setMark(sec, id, m); // no pop-up: the "✓ Saved" line under the marks shows it
-  if (inSession(sec) && sec !== 'vocab') S['hold_' + sec] = id;   // stay on this item until Next is tapped
+  if (inSession(sec) && !VOC(sec)) S['hold_' + sec] = id;   // stay on this item until Next is tapped
   // Any mark counts once a day (roots/vocab count in MARK_AFTER). Speaking is different: a phrase counts only when it is
   // passed with the speech checker; on devices without a checker, marking it Confident or Completed counts.
   if (sec === 'speaking') { if (!canCheckSpeech() && (m === 'conf' || m === 'done')) countItem(sec, id); }
-  else if (sec !== 'roots' && sec !== 'vocab' && MODS[sec]) countItem(sec, id);
+  else if (sec !== 'roots' && !VOC(sec) && MODS[sec]) countItem(sec, id);
   if (MARK_AFTER[sec]) MARK_AFTER[sec](id, m, first); else render();
 };
 ACT.markClear = b => { setMark(b.dataset.sec, b.dataset.id, null); render(); };

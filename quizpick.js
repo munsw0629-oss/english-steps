@@ -35,26 +35,26 @@ ACT.myAddW = (b, e) => {
   save(); toast(`Added “${d.w}” to My words`);
   b.outerHTML = `<span class="myin small">✓ In My words</span>`;
 };
-const srcOf = (sec, id, lv) => { const m = sec === 'vocab' && /^([a-z]+)\//.exec(id); return {sec, lv, part: partOfItem(sec, id, lv), from: id, deck: m ? m[1] : 'general'}; };
+const srcOf = (sec, id, lv) => { const m = VOC(sec) && /^([a-z]+)\//.exec(id); return {sec, lv, part: partOfItem(sec, id, lv), from: id, deck: m ? m[1] : 'general'}; };
 
 // ---------- the quiz picker ----------
-function qpState(sec) { const P = S['qp_' + sec] || (S['qp_' + sec] = {r: 'p' + curPart(modLv(sec)), sel: {}, find: '', n: 10}); const k = sec === 'vocab' ? curDeck() + modLv(sec) : modLv(sec); if (P.k !== k) { P.k = k; P.sel = {}; } return P; }
+function qpState(sec) { const P = S['qp_' + sec] || (S['qp_' + sec] = {r: 'p' + curPart(modLv(sec)), sel: {}, find: '', n: 10}); const k = VOC(sec) ? curDeck() + modLv(sec) : modLv(sec); if (P.k !== k) { P.k = k; P.sel = {}; } return P; }
 function qpItems(sec, r) {
   const lv = modLv(sec);
-  if (r === 'my') return sec === 'vocab' ? myItems(curDeck()) : [];
+  if (r === 'my') return VOC(sec) ? myItems(curDeck()) : [];
   // Vocabulary: only the deck you chose (Everyday, Business, Church, Phrasal verbs…), plus your My words in that range
-  const inDeck = it => sec !== 'vocab' || !it.deck || it.deck === curDeck();
-  if (r === 'lv') return examPool(sec, lv, 6).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, 6).filter(inDeck) : []);
-  const n = +r.slice(1); return examPool(sec, lv, n).filter(inDeck).concat(sec === 'vocab' ? myInRange(lv, n).filter(inDeck) : []);
+  const inDeck = it => !VOC(sec) || !it.deck || it.deck === curDeck();
+  if (r === 'lv') return examPool(sec, lv, 6).filter(inDeck).concat(VOC(sec) ? myInRange(lv, 6).filter(inDeck) : []);
+  const n = +r.slice(1); return examPool(sec, lv, n).filter(inDeck).concat(VOC(sec) ? myInRange(lv, n).filter(inDeck) : []);
 }
 function quizPicker(sec, makeQ, opts) {
   const P = qpState(sec), lv = modLv(sec), items = qpItems(sec, P.r), f = P.find.toLowerCase().trim();
   const shown = items.filter(it => !f || it.title.toLowerCase().includes(f) || (it.sub || '').toLowerCase().includes(f));
   const nSel = items.filter(it => P.sel[it.id]).length;
-  const ranges = [1, 2, 3, 4, 5].map(n => ['p' + n, `Part ${n}`]).concat([['lv', `All ${lvName(lv)}`]], sec === 'vocab' ? [['my', `📝 My words (${myItems(curDeck()).length})`]] : []);
-  const dk = sec === 'vocab' ? DECKS()[curDeck()] : null;
+  const ranges = [1, 2, 3, 4, 5].map(n => ['p' + n, `Part ${n}`]).concat([['lv', `All ${lvName(lv)}`]], VOC(sec) ? [['my', `📝 My words (${myItems(curDeck()).length})`]] : []);
+  const dk = VOC(sec) ? DECKS()[curDeck()] : null;
   return `<div class="panel"><h2>🏁 Choose what to quiz${dk ? ` <span class="badge">${dk.icon} ${esc(dk.name)}</span>` : ''}</h2>
-      <p class="small muted">Pick a range, then choose words: tick them, select all, or pick some at random. Parts 1–5 are the same ranges as Exams 1–5${sec === 'vocab' ? '; your My words from that part are included' : ''}.</p>
+      <p class="small muted">${sec === 'phrasal' ? 'Pick a range, then choose verbs: tick them, select all, or pick some at random. Parts 1–5 split your level into five parts, in study order; your own phrasal verbs from that part are included.' : `Pick a range, then choose words: tick them, select all, or pick some at random. Parts 1–5 are the same ranges as Exams 1–5${VOC(sec) ? '; your My words from that part are included' : ''}.`}</p>
       <div class="chips" style="margin-top:10px">${ranges.map(([k, l]) => `<button class="${P.r === k ? 'on' : ''}" data-act="qpRange" data-sec="${sec}" data-k="${k}">${l}</button>`).join('')}</div>
       <div class="qpbar"><button data-act="qpAll" data-sec="${sec}">☑ Select all</button><button data-act="qpNone" data-sec="${sec}">☐ Clear</button>
         <span class="qprand"><button data-act="qpRand" data-sec="${sec}">🎲 Random</button><input type="number" id="qpN" min="1" max="${Math.max(1, items.length)}" value="${Math.min(P.n, Math.max(1, items.length))}" data-inp="qpN" data-sec="${sec}" aria-label="How many random words"></span></div>
@@ -63,7 +63,7 @@ function quizPicker(sec, makeQ, opts) {
           <span class="grow"><b>${esc(it.title)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span>${statusBadge(sec, it.id)}</label>`).join('') : `<p class="muted center" style="padding:14px">${P.r === 'my' ? 'No words in My words yet. Tap “＋ My words” under any word to add it.' : 'Nothing here.'}</p>`}</div></div>
     <div class="qpstart"><button class="primary" style="width:100%" data-act="qpStart" data-sec="${sec}" ${nSel ? '' : 'disabled'}>▶ Start quiz · ${nSel} word${nSel === 1 ? '' : 's'}${nSel > QP_MAX ? ` (${QP_MAX} at random)` : ''}</button></div>`;
 }
-const QP_GEN = {vocab: () => vocabQuizQ, roots: () => rootQuizQ};
+const QP_GEN = {vocab: () => vocabQuizQ, phrasal: () => vocabQuizQ, roots: () => rootQuizQ};
 ACT.qpRange = b => { const P = qpState(b.dataset.sec); P.r = b.dataset.k; P.sel = {}; P.find = ''; render(); };
 ACT.qpAll = b => { const sec = b.dataset.sec, P = qpState(sec); qpItems(sec, P.r).forEach(it => { P.sel[it.id] = 1; }); render(); };
 ACT.qpNone = b => { qpState(b.dataset.sec).sel = {}; render(); };

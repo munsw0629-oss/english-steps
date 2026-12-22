@@ -87,9 +87,13 @@ function word(id) {
 const DECKS = () => Object.assign({general: {name: 'Everyday', icon: '🏠'}}, C.topics || {}, HELP() ? (CES().decks || {}) : {});
 const deckWords = (deck, lv) => (deck === 'general' ? C.vocab[lv] : (Object.assign({}, C.topics || {}, CES().decks || {})[deck] || {})[lv]) || [];
 const wid = (deck, lv, w) => deck === 'general' ? `${lv}:${w}` : `${deck}/${lv}:${w}`;
-ACT.phrasalGo = () => { S.vdeck = 'phrasal'; S.vocab_s = null; go('#/m/vocab/cards'); };
-const curDeck = () => DECKS()[S.vdeck] ? S.vdeck : 'general';
-const vItem = (deck, lv, v) => { const id = wid(deck, lv, v[0]); return {id, lv, deck, title: v[0], sub: v[2], go: '#/m/vocab/i/' + encodeURIComponent(id), es: esFor(v[0], deck)}; };
+// Two studies share these flashcards: Vocabulary (decks Everyday, Business, Church…) and Phrasal verbs (its own page).
+const vstudy = () => route()[1] === 'phrasal' ? 'phrasal' : 'vocab';
+const VDECKS = () => { const d = Object.assign({}, DECKS()); delete d.phrasal; return d; };   // decks on the Vocabulary page
+ACT.phrasalGo = () => go('#/m/phrasal/cards');
+const curDeck = () => vstudy() === 'phrasal' ? 'phrasal' : VDECKS()[S.vdeck] ? S.vdeck : 'general';
+const vhref = deck => deck === 'phrasal' ? '#/m/phrasal' : '#/m/vocab';
+const vItem = (deck, lv, v) => { const id = wid(deck, lv, v[0]); return {id, lv, deck, title: v[0], sub: v[2], go: vhref(deck) + '/i/' + encodeURIComponent(id), es: esFor(v[0], deck)}; };
 const vocabItems = deck => LVS.flatMap(lv => deckWords(deck, lv).map(v => vItem(deck, lv, v)));
 // Which study (deck) a word in My words belongs to: where it was added (Everyday, Business, Church, Phrasal verbs…)
 let PVSET = null;
@@ -101,11 +105,14 @@ function myDeck(w) {
   return isPhrasal(w.w) ? 'phrasal' : 'general';
 }
 // My words as items; with a deck, only the words of that study
-const myItems = deck => state.myWords.filter(w => !deck || myDeck(w) === deck).map(w => ({id: 'my:' + w.id, lv: 'my', deck: myDeck(w), title: w.w, sub: w.def, go: '#/m/vocab/i/' + encodeURIComponent('my:' + w.id)}));
-const allVocabItems = () => Object.keys(DECKS()).flatMap(vocabItems).concat(myItems());
-function deckChips() { const d = curDeck(); return `<div class="chips" role="group" aria-label="Word deck">${Object.entries(DECKS()).map(([k, x]) => `<button class="${d === k ? 'on' : ''}" data-act="vDeck" data-k="${k}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>`; }
+const myItems = deck => state.myWords.filter(w => !deck || myDeck(w) === deck).map(w => ({id: 'my:' + w.id, lv: 'my', deck: myDeck(w), title: w.w, sub: w.def, go: vhref(myDeck(w)) + '/i/' + encodeURIComponent('my:' + w.id)}));
+// Vocabulary study (no phrasal verbs) and the Phrasal verbs study
+const allVocabItems = () => Object.keys(VDECKS()).flatMap(vocabItems).concat(myItems().filter(it => it.deck !== 'phrasal'));
+const phrasalItems = () => vocabItems('phrasal').concat(myItems('phrasal'));
+const studyItems = sec => sec === 'phrasal' ? phrasalItems() : allVocabItems();
+function deckChips() { const d = curDeck(); return `<div class="chips" role="group" aria-label="Word deck">${Object.entries(VDECKS()).map(([k, x]) => `<button class="${d === k ? 'on' : ''}" data-act="vDeck" data-k="${k}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>`; }
 ACT.vDeck = b => { S.vdeck = b.dataset.k; delete S.vocab_s; render(); };
-const dueIds = deck => allVocabItems().filter(it => (!deck || (it.deck || 'general') === deck) && itemStatus('vocab', it.id) === 'due').sort((a, b) => markOf('vocab', a.id).due < markOf('vocab', b.id).due ? -1 : 1).map(it => it.id);
+const dueIds = deck => (deck === 'phrasal' ? phrasalItems() : allVocabItems()).filter(it => (!deck || (it.deck || 'general') === deck) && itemStatus('vocab', it.id) === 'due').sort((a, b) => markOf('vocab', a.id).due < markOf('vocab', b.id).due ? -1 : 1).map(it => it.id);
 const newIds = (lv, deck = 'general') => deckWords(deck, lv).map(v => wid(deck, lv, v[0])).filter(id => itemStatus('vocab', id) === 'new');
 function flashCard(w, flip) {
   return `<div class="panel flash"><span class="badge">${w.lv === 'my' ? 'My word' : (w.deck !== 'general' ? DECKS()[w.deck].icon + ' ' + esc(DECKS()[w.deck].name) + ' · ' : '') + lvName(w.lv)}</span> ${statusBadge('vocab', w.id)}
@@ -123,45 +130,50 @@ function flipCard(w, flip) {
         <p class="big" style="font-size:1.2rem;margin-top:8px">${esc(w.def)}</p>${esHtml(esFor(w.w, w.deck))}${trHtml(w.w, w.pos)}${w.lv !== 'my' ? `<div>${myAddBtn(w.w, w.def, w.ex, w.pos, srcOf('vocab', w.id, w.lv))}</div>` : ''}${w.ex ? `<div class="example" style="width:100%;text-align:left"><div class="grow"><i>${esc(w.ex)}</i></div>${sayBtn(w.ex)}</div>` : ''}</div>
     </div></div>`;
 }
-VIEWS.vocab = ([sub = 'cards', id]) => {
-  const lv = modLv('vocab'), deck = curDeck(), dk = DECKS()[deck];
+VIEWS.vocab = args => vocabView(args, 'vocab');
+VIEWS.phrasal = args => vocabView(args, 'phrasal');
+function vocabView([sub = 'cards', id], sec) {
+  const PH = sec === 'phrasal', base = '#/m/' + sec, title = PH ? 'Phrasal verbs' : 'Vocabulary';
+  if (PH && sub === 'lib') sub = 'cards';   // the Word Library is for Vocabulary only
+  const lv = modLv(sec), deck = curDeck(), dk = DECKS()[deck];
+  const vtabs = () => tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', studyItems(sec))]].concat(PH ? [] : [['lib', '📚 Library']], [['list', PH ? '📋 Verb list' : '📋 Word list'], ['mine', PH ? '📝 My phrasal verbs' : '📝 My words']]), sub, base);
   let body = '';
   if (sub === 'i') {
     const w = word(id);
-    return {title: 'Vocabulary', back: '#/m/vocab/list', html: w ? flashCard(w, true) + `<div class="panel">${markBar('vocab', id)}</div>` : '<div class="panel">Word not found.</div>'};
+    return {title, back: base + '/list', html: w ? flashCard(w, true) + `<div class="panel">${markBar(sec, id)}</div>` : '<div class="panel">Word not found.</div>'};
   }
   if (sub === 'lib') {
-    return {title: 'Vocabulary', back: '#/practice', html: `${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', allVocabItems())], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small modinfo">8,800+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
+    return {title, back: '#/practice', html: `${vtabs()}<div class="row between" style="margin-bottom:10px"><span class="muted small modinfo">8,800+ words · 10 levels · expert topics</span>${todayBadge('vocab')}</div>${wlHtml()}`};
   }
   if (sub === 'cards') {
-    const V = S.vocab_s;
+    const V = S[sec + '_s'];
     if (!V) {
       const due = dueIds(deck), fresh = newIds(lv, deck), myNew = myItems(deck).filter(it => itemStatus('vocab', it.id) === 'new').map(it => it.id);
       const W = wlState();
-      body = `<button class="listbtn ${lv === 'F' ? 'primary' : ''}" data-go="#/m/vocab/lib" style="margin-bottom:12px"><span style="font-size:1.6rem">📚</span><span class="grow">Word Library · Level ${W.lv}<small>${lv === 'F' ? 'Harder words for you: ' : ''}8,800+ words from everyday to rare, plus Law, Medical, Business and Tech</small></span>›</button>
-        <div class="panel"><h2>Flashcards</h2>
+      body = PH ? '' : `<button class="listbtn ${lv === 'F' ? 'primary' : ''}" data-go="#/m/vocab/lib" style="margin-bottom:12px"><span style="font-size:1.6rem">📚</span><span class="grow">Word Library · Level ${W.lv}<small>${lv === 'F' ? 'Harder words for you: ' : ''}8,800+ words from everyday to rare, plus Law, Medical, Business and Tech</small></span>›</button>`;
+      body += `<div class="panel"><h2>Flashcards</h2>
         <div class="howto"><div><span>👀</span>See the word. Try to remember the meaning.</div><div><span>👆</span>Tap the card to turn it over and see the meaning.</div><div><span>🏷️</span>Mark it: <b>🔁 Again</b> (tomorrow) · <b>📌 Need practice</b> (in 2 days) · <b>💪 Confident</b> (goes to the quiz) · <b>✅ Completed</b> (done).</div></div>
-        <button class="${due.length ? 'primary ' : ''}listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">Review words that are due<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>
+        <button class="${due.length ? 'primary ' : ''}listbtn" data-act="vStart" data-k="due" ${due.length ? '' : 'disabled'}><span style="font-size:1.5rem">🔁</span><span class="grow">${PH ? 'Review phrasal verbs that are due' : 'Review words that are due'}<small>${due.length ? due.length + ' words ready to review' : 'Nothing due right now. Nice work!'}</small></span></button>
         <button class="listbtn" data-act="vStart" data-k="new" ${fresh.length ? '' : 'disabled'}><span style="font-size:1.5rem">✨</span><span class="grow">Learn new ${deck === 'general' ? 'words' : deck === 'phrasal' ? 'phrasal verbs' : esc(dk.name) + ' words'} · ${lvName(lv)}<small>${fresh.length} of ${deckWords(deck, lv).length} still new</small></span></button>
         ${myNew.length ? `<button class="listbtn" data-act="vStart" data-k="my"><span style="font-size:1.5rem">📝</span><span class="grow">Learn my own ${deck === 'phrasal' ? 'phrasal verbs' : deck === 'general' ? 'words' : esc(dk.name) + ' words'}<small>${myNew.length} new</small></span></button>` : ''}</div>`;
     } else if (V.i >= V.q.length) {
-      const n = quizCount('vocab', allVocabItems());
-      body = `<div class="panel center">${dadPop('🎉')}<h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p><p class="small" style="margin-top:6px">Too easy? <a href="#/m/vocab/lib">📚 Try the Word Library</a>. It moves up when you know the words.</p><div class="grid2" style="margin-top:14px"><button class="primary" data-act="vEnd">Back to flashcards</button>${n ? `<button data-go="#/m/vocab/quiz">🏁 Quiz (${n})</button>` : ''}</div></div>`;
+      const n = quizCount('vocab', studyItems(sec));
+      body = `<div class="panel center">${dadPop('🎉')}<h1>Session done</h1><p class="muted">You went through ${V.n} cards.</p>${PH ? '' : '<p class="small" style="margin-top:6px">Too easy? <a href="#/m/vocab/lib">📚 Try the Word Library</a>. It moves up when you know the words.</p>'}<div class="grid2" style="margin-top:14px"><button class="primary" data-act="vEnd">Back to flashcards</button>${n ? `<button data-go="${base}/quiz">🏁 Quiz (${n})</button>` : ''}</div></div>`;
     } else {
       const w = word(V.q[V.i]);
-      if (!w) { V.i++; return VIEWS.vocab([sub]); }
+      if (!w) { V.i++; return vocabView([sub], sec); }
       body = `<div class="row between insession"><span class="muted">Card ${V.i + 1} of ${V.q.length}</span><button class="small ghost" data-act="vEnd">End session</button></div>
         <div class="bar" style="margin:8px 0 14px"><span style="width:${pct(V.i, V.q.length)}%"></span></div>
         ${flipCard(w, V.flip)}
-        <div class="flip-after" style="margin-top:12px">${markBar('vocab', w.id, {compact: true, q: 'How well did you know it?', noClear: true})}</div>
-        <div class="flip-before">${V.i > 0 ? `<button class="ghost" style="width:100%;margin-top:12px" data-act="navPrev" data-sec="vocab" data-id="${esc(w.id)}">‹ Previous card</button>` : ''}</div>`;
+        <div class="flip-after" style="margin-top:12px">${markBar(sec, w.id, {compact: true, q: 'How well did you know it?', noClear: true})}</div>
+        <div class="flip-before">${V.i > 0 ? `<button class="ghost" style="width:100%;margin-top:12px" data-act="navPrev" data-sec="${sec}" data-id="${esc(w.id)}">‹ Previous card</button>` : ''}</div>`;
     }
   } else if (sub === 'quiz') {
-    body = quizHtml('vocab', allVocabItems(), vocabQuizQ, {back: '#/m/vocab/cards', pick: true});
+    body = quizHtml(sec, studyItems(sec), vocabQuizQ, {back: base + '/cards', pick: true});
   } else if (sub === 'list') {
-    body = `<input type="search" placeholder="Search words…" value="${esc(S.vocab_find || '')}" data-inp="vFind" aria-label="Search words" id="vfind">
+    body = `<input type="search" placeholder="${PH ? 'Search phrasal verbs…' : 'Search words…'}" value="${esc(S[sec + '_find'] || '')}" data-inp="vFind" aria-label="Search words" id="vfind">
       <div style="margin-top:12px" id="vlist">${vocabListHtml()}</div>
-      ${myItems(curDeck()).length ? `<h2 style="margin:18px 0 8px">📝 My words (${myItems(curDeck()).length}) <span class="small muted">· ${esc(DECKS()[curDeck()].name)} · all levels</span></h2>${listHtml('vocab', myItems(curDeck()), {})}` : ''}`;
+      ${myItems(curDeck()).length ? `<h2 style="margin:18px 0 8px">${PH ? '📝 My phrasal verbs' : '📝 My words'} (${myItems(curDeck()).length}) <span class="small muted">· ${esc(DECKS()[curDeck()].name)} · all levels</span></h2>${listHtml('vocab', myItems(curDeck()), {})}` : ''}`;
   } else if (sub === 'mine') {
     const myMine = state.myWords.filter(w => myDeck(w) === curDeck());
     body = `<div class="panel"><h2>Add a word · ${esc(DECKS()[curDeck()].name)}</h2><p class="small muted">Add words you meet in daily life. They join the ${esc(DECKS()[curDeck()].name)} flashcards.</p>
@@ -169,28 +181,28 @@ VIEWS.vocab = ([sub = 'cards', id]) => {
       <button class="primary" style="width:100%;margin-top:10px" data-act="myAdd">＋ Add word</button></div>
       <div class="panel"><h2>My words · ${esc(DECKS()[curDeck()].name)} (${myMine.length})</h2>${myMine.length ? myMine.slice().reverse().map(w => `<div class="example"><div class="grow"><b>${esc(w.w)}</b> — ${esc(w.def)}${w.ex ? `<br><i class="small">${esc(w.ex)}</i>` : ''}<br>${w.from ? `<span class="badge">📚 ${esc(w.from)}</span> ` : ''}${statusBadge('vocab', 'my:' + w.id)}</div>${sayBtn(w.w)}<button class="say" data-act="myDel" data-id="${w.id}" aria-label="Delete ${esc(w.w)}">🗑</button></div>`).join('') : '<p class="muted">No words yet.</p>'}</div>`;
   }
-  const all = allVocabItems(), cnt = {due: 0, conf: 0, done: 0}; all.forEach(it => { const s = itemStatus('vocab', it.id); if (cnt[s] != null) cnt[s]++; });
-  return {title: 'Vocabulary', back: '#/practice', html: `${levelTabs('vocab')}${deckChips()}${tabs([['cards', '🔁 Flashcards'], ['quiz', qTab('vocab', all)], ['lib', '📚 Library'], ['list', '📋 Word list'], ['mine', '📝 My words']], sub, '#/m/vocab')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${cnt.due} due · ${cnt.conf} confident · ${cnt.done} completed</span>${todayBadge('vocab')}</div>${body}`};
-};
-function vocabListHtml() {
-  const lv = modLv('vocab'), deck = curDeck(), f = (S.vocab_find || '').toLowerCase().trim();
-  const items = vocabItems(deck).filter(it => !f || it.title.toLowerCase().includes(f) || it.sub.toLowerCase().includes(f));
-  return listHtml('vocab', items, {lv});
+  const all = studyItems(sec), cnt = {due: 0, conf: 0, done: 0}; all.forEach(it => { const s = itemStatus('vocab', it.id); if (cnt[s] != null) cnt[s]++; });
+  return {title, back: '#/practice', html: `${levelTabs(sec)}${PH ? '' : deckChips()}${vtabs()}<div class="row between" style="margin-bottom:10px"><span class="muted small">${cnt.due} due · ${cnt.conf} confident · ${cnt.done} completed</span>${todayBadge(sec)}</div>${body}`};
 }
-INP.vFind = el => { S.vocab_find = el.value; const box = $('vlist'); box.innerHTML = vocabListHtml(); translateDom(box); };
+function vocabListHtml() {
+  const lv = modLv(vstudy()), deck = curDeck(), f = (S[vstudy() + '_find'] || '').toLowerCase().trim();
+  const items = vocabItems(deck).filter(it => !f || it.title.toLowerCase().includes(f) || it.sub.toLowerCase().includes(f));
+  return listHtml(vstudy(), items, {lv});
+}
+INP.vFind = el => { S[vstudy() + '_find'] = el.value; const box = $('vlist'); box.innerHTML = vocabListHtml(); translateDom(box); };
 ACT.vStart = b => {
-  const k = b.dataset.k, lv = modLv('vocab');
+  const k = b.dataset.k, sec = vstudy(), lv = modLv(sec);
   const q = k === 'due' ? dueIds(curDeck()).slice(0, 25) : k === 'new' ? newIds(lv, curDeck()).slice(0, 10) : myItems(curDeck()).filter(it => itemStatus('vocab', it.id) === 'new').map(it => it.id).slice(0, 10);
-  if (!q.length) return; S.vocab_s = {q, i: 0, flip: false, n: 0}; render();
+  if (!q.length) return; S[sec + '_s'] = {q, i: 0, flip: false, n: 0}; render();
 };
 ACT.vFlip = (b, e) => {
-  const V = S.vocab_s; if (!V) return;
+  const V = S[vstudy() + '_s']; if (!V) return;
   if (e && e.type === 'click' && (vLong || cardSel())) { vLong = false; return; }   // a long press selects a word instead of flipping
   V.flip = !V.flip;
   const c = $('vcard'); if (c) c.classList.toggle('flipped', V.flip); else render();
 };
-MARK_AFTER.vocab = id => { const V = S.vocab_s; if (inSession('vocab') && V && V.q[V.i] === id) { V.seen = V.seen || {}; if (!V.seen[id]) { V.seen[id] = 1; V.n++; addUnits('vocab'); } } render(); };
-ACT.vEnd = () => { delete S.vocab_s; render(); };
+MARK_AFTER.vocab = MARK_AFTER.phrasal = id => { const sec = vstudy(), V = S[sec + '_s']; if (inSession(sec) && V && V.q[V.i] === id) { V.seen = V.seen || {}; if (!V.seen[id]) { V.seen[id] = 1; V.n++; addUnits(sec); } } render(); };
+ACT.vEnd = () => { delete S[vstudy() + '_s']; render(); };
 function vocabQuizQ(it) {
   const w = word(it.id); if (!w) return null;
   let pool = w.lv === 'my' ? state.myWords.map(x => [x.w, '', x.def, x.ex]) : deckWords(w.deck, w.lv);
@@ -822,5 +834,5 @@ ACT.clipRetry = b => { const c = C.listening.clips.find(x => x.id === b.dataset.
 ACT.openLink = b => window.open(b.dataset.u, '_blank', 'noopener');
 
 // Every section's material (all levels), used by Progress and the lists
-window.SECTION_ITEMS = {roots: rootItems, vocab: allVocabItems, grammar: grammarItems, reading: readingItems, writing: writingItems, speaking: speakItems, smalltalk: stItems, listening: () => dictItems().concat(clipItems())};
+window.SECTION_ITEMS = {roots: rootItems, vocab: allVocabItems, phrasal: phrasalItems, grammar: grammarItems, reading: readingItems, writing: writingItems, speaking: speakItems, smalltalk: stItems, listening: () => dictItems().concat(clipItems())};
 // boot() runs at the end of grammar2.js (the last app script), so every screen is ready first.

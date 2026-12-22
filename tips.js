@@ -83,12 +83,22 @@ const TIPS = {
       'Look at the word, try to remember it, then tap the card to turn it over.',
       'Then mark it: <b>🔁 Again</b> if you forgot (tomorrow), <b>📌 Need more practice</b> (in 2 days), <b>💪 Confident</b> (goes to the quiz) or <b>✅ Completed</b>.',
       '<b>🏁 Quiz</b> checks your Confident words. A right answer marks the word ✅ Completed.',
-      'Choose a deck (Everyday, Business, Church, Phrasal verbs…) at the top. Add your own words in <b>📝 My words</b>.']},
+      'Choose a deck (Everyday, Business, Church…) at the top. Add your own words in <b>📝 My words</b>.']},
     es: {t: 'Tarjetas de vocabulario', s: [
       'Mira la palabra, intenta recordarla y toca <b>Ver significado</b>.',
       'Luego márcala: <b>🔁 Otra vez</b> si la olvidaste (mañana), <b>📌 Necesito más práctica</b> (en 2 días), <b>💪 Seguro</b> (va a la prueba) o <b>✅ Terminado</b>.',
       '<b>🏁 Prueba</b> revisa tus palabras marcadas Seguro. Una respuesta correcta la marca ✅ Terminado.',
-      'Elige un grupo (Cotidiano, Negocios, Iglesia, Verbos frasales…) arriba. Agrega tus propias palabras en <b>📝 Mis palabras</b>.']}},
+      'Elige un grupo (Cotidiano, Negocios, Iglesia…) arriba. Agrega tus propias palabras en <b>📝 Mis palabras</b>.']}},
+  'm/phrasal': {icon: '🧗', en: {t: 'Phrasal verbs', s: [
+      'A phrasal verb is a verb + a small word, with its own meaning: <b>give up</b> = stop trying, <b>look after</b> = take care of.',
+      'See the verb, try to remember the meaning, then tap the card to turn it over.',
+      'Mark it: <b>🔁 Again</b>, <b>📌 Need more practice</b>, <b>💪 Confident</b> or <b>✅ Completed</b>. The <b>🏁 Quiz</b> checks the ones you know.',
+      'Add phrasal verbs you meet in <b>📝 My phrasal verbs</b>. They stay here, apart from your vocabulary.']},
+    es: {t: 'Verbos frasales', s: [
+      'Un verbo frasal es un verbo + una palabra corta, con un significado propio: <b>give up</b> = rendirse, <b>look after</b> = cuidar.',
+      'Mira el verbo, intenta recordar el significado y toca la tarjeta para darle la vuelta.',
+      'Márcalo: <b>🔁 Otra vez</b>, <b>📌 Necesito más práctica</b>, <b>💪 Seguro</b> o <b>✅ Terminado</b>. La <b>🏁 Prueba</b> revisa los que sabes.',
+      'Agrega los verbos frasales que encuentres en <b>📝 Mis verbos frasales</b>. Se quedan aquí, separados de tu vocabulario.']}},
   'm/grammar': {icon: '🧩', en: {t: 'Grammar lessons', s: [
       'Each lesson has 5 short parts: Learn, Examples & tips, Practice, Use it and a Quiz. Do one or two parts a day.',
       'Tap <b>🔊</b> to hear the examples.',
@@ -142,7 +152,7 @@ const TIPS = {
       '<b>💬 Diálogos</b>: escucha conversaciones y anuncios y responde preguntas. Marca cada uno al terminar.',
       'Puedes reproducir el audio todas las veces que quieras.']}}
 };
-const TIP_ORDER = ['start', 'today', 'practice', 'plan', 'progress', 'settings', 'm/roots', 'm/vocab', 'm/grammar', 'm/reading', 'm/writing', 'm/speaking', 'm/smalltalk', 'm/listening'];
+const TIP_ORDER = ['start', 'today', 'practice', 'plan', 'progress', 'settings', 'm/roots', 'm/vocab', 'm/phrasal', 'm/grammar', 'm/reading', 'm/writing', 'm/speaking', 'm/smalltalk', 'm/listening'];
 const tipsShown = {}; // tips already shown in this session
 
 function tipText(id) { const t = TIPS[id]; return t && ((KO() && window.KO_TIPS && KO_TIPS[id]) || (ES() && t.es) || t.en); }

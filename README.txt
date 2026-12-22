@@ -1,5 +1,13 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.22.1
+- 🧗 Phrasal verbs are a separate study: Practice › Phrasal verbs (#/m/phrasal). It has its own level
+  tabs, flashcards, 🏁 quiz, 📋 Verb list and 📝 My phrasal verbs, and its own daily goal (add
+  "Phrasal verbs" in My plan; it shows on Today's path and in Progress › By area).
+- Vocabulary no longer shows or counts phrasal verbs: no Phrasal verbs chip, and its counts, quiz, word
+  list, My words and Exams use only the vocabulary decks. The 📚 Word Library is only on Vocabulary.
+- Marks you already made on phrasal verbs are kept (they are still saved under the same word ids).
+
 NEW IN 1.22.0
 - 🇰🇷 Korean help mode (Settings › Help language › 한국어, also on the welcome screen). Menus, buttons,
   messages, tips and quiz instructions appear in Korean; the English you practice stays in English.

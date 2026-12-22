@@ -5,7 +5,7 @@
 'use strict';
 (() => {
 const LV = {Beginner: '초급', Intermediate: '중급', Fluent: '고급'};
-const MOD = {'Root words': '어근', Vocabulary: '어휘', Grammar: '문법', Reading: '읽기', Writing: '쓰기', Speaking: '말하기', 'Small talk': '일상 대화', Listening: '듣기', Exams: '시험'};
+const MOD = {'Phrasal verbs': '구동사', 'Root words': '어근', Vocabulary: '어휘', Grammar: '문법', Reading: '읽기', Writing: '쓰기', Speaking: '말하기', 'Small talk': '일상 대화', Listening: '듣기', Exams: '시험'};
 const UNIT = {questions: '문제', cards: '카드', lessons: '레슨', passages: '지문', pieces: '편', phrases: '문장', replies: '대답', exercises: '연습', conversations: '대화', words: '단어', sentences: '문장', parts: '부분', 'lesson parts': '레슨 파트'};
 const DAY = {Sun: '일', Mon: '월', Tue: '화', Wed: '수', Thu: '목', Fri: '금', Sat: '토'};
 const DECK = {Everyday: '일상', Business: '비즈니스', Church: '교회', 'False friends': '헷갈리는 단어', 'Phrasal verbs': '구동사', phrasal: '구동사', Konglish: '콩글리시 바로잡기'};
@@ -15,6 +15,13 @@ const MARK = {Again: '다시', 'Need more practice': '연습 더 필요', Confid
 const LANG_KO = {"Arabic": "아랍어", "Bengali": "벵골어", "Burmese": "미얀마어", "Chinese": "중국어", "French": "프랑스어", "German": "독일어", "Hindi": "힌디어", "Indonesian": "인도네시아어", "Italian": "이탈리아어", "Japanese": "일본어", "Korean": "한국어", "Persian": "페르시아어", "Polish": "폴란드어", "Portuguese": "포르투갈어", "Russian": "러시아어", "Spanish": "스페인어", "Swahili": "스와힐리어", "Tagalog": "타갈로그어", "Thai": "태국어", "Turkish": "튀르키예어", "Ukrainian": "우크라이나어", "Urdu": "우르두어", "Vietnamese": "베트남어"};
 const ex = e => e === 'Final exam' ? '최종 시험' : e.replace(/^Exam (\d)/, '시험 $1');
 window.KO_UI_TABLE = {
+  "Phrasal verbs are now their own study (Practice \u203a Phrasal verbs), separate from Vocabulary, with their own daily goal, quiz, list and My phrasal verbs.": "이제 구동사는 어휘와 따로 공부해요(연습 › 구동사). 하루 목표, 퀴즈, 목록, 내 구동사도 따로 있어요.",
+  "Review phrasal verbs that are due": "복습할 구동사 공부하기",
+  "📋 Verb list": "📋 구동사 목록",
+  "📝 My phrasal verbs": "📝 내 구동사",
+  "Search phrasal verbs…": "구동사 검색…",
+  "Verbs like give up, look after, find out.": "give up, look after, find out 같은 구동사.",
+  "Pick a range, then choose verbs: tick them, select all, or pick some at random. Parts 1–5 split your level into five parts, in study order; your own phrasal verbs from that part are included.": "범위를 고른 뒤 구동사를 고르세요: 하나씩 체크하거나, 전체 선택하거나, 무작위로 고를 수 있어요. 파트 1~5는 내 단계를 공부 순서대로 다섯 부분으로 나눈 것이고, 그 파트에 내가 추가한 구동사도 들어가요.",
   "Menus and explanations now come in Korean too (Settings \u203a Help language), with a new Konglish word deck. Spanish help now covers every screen.": "이제 메뉴와 설명을 한국어로도 볼 수 있어요(설정 › 도움말 언어). 콩글리시 바로잡기 단어 묶음도 새로 생겼어요. 스페인어 도움말도 모든 화면에 적용됐어요.",
   "Konglish": "콩글리시 바로잡기",
   "English words that Korean speakers often say differently.": "한국 사람들이 흔히 다르게 말하는 영어 단어.",
@@ -951,7 +958,7 @@ const P = window.KO_UI_PATTERNS = [
   [/^In the word (.+), what does the (prefix|root|suffix) (.+) mean\?$/, (_, w, t, p) => `${w}에서 ${{prefix: '접두사', root: '어근', suffix: '접미사'}[t]} ${p}는 무슨 뜻인가요?`],
   [/^Which word means “(.+)”\?$/, (_, m) => `“${m}”라는 뜻의 단어는 무엇인가요?`], [/^Which word part means “(.+)”\?$/, (_, m) => `“${m}”라는 뜻의 단어 부분은 무엇인가요?`], [/^Which reply fits what they said\?$/, '상대방의 말에 알맞은 대답은 무엇인가요?'],
   // ---- 1.22: newer screens ----
-  [/^(Root words|Vocabulary|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${un(u)} ${b}개 중 ${a}개`],
+  [/^(Root words|Vocabulary|Phrasal verbs|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${un(u)} ${b}개 중 ${a}개`],
   [/^(\d+) \/ (\d+) lesson parts$/, (_, a, b) => `레슨 파트 ${a} / ${b}`], [/^lesson parts per day$/, '하루 레슨 파트 수'],
   [/^✅ (\d+) · 💪 (\d+) · 📌 (\d+) · ✨ (\d+) new of (\d+) · (\d+) lesson parts practiced$/, (_, a, b, c, d, e, f) => `✅ ${a} · 💪 ${b} · 📌 ${c} · ✨ 새 항목 ${d}/${e} · 레슨 파트 ${f}개 연습함`],
   [/^([\d,]+) verbs like give up, look after, find out\.$/, (_, n) => `give up, look after, find out 같은 구동사 ${n}개.`],
@@ -962,7 +969,7 @@ const P = window.KO_UI_PATTERNS = [
   [/^Part (\d) of 5 of this level · (\d+) questions · (\d+) min$/, (_, n, q, m) => `파트 ${n}/5 · ${q}문제 · ${m}분`], [/^Everything at this level · (\d+) questions · (\d+) min$/, (_, q, m) => `이 단계 전체 · ${q}문제 · ${m}분`],
   [/^Part (\d) of 5$/, (_, n) => `파트 ${n} / 5`], [/^Everything at this level$/, '이 단계 전체'],
   [/^Score history · (\w+)$/, (_, l) => `점수 기록 · ${lv(l)}`], [/^Scores for (.+)$/, (_, e) => `${ex(e)} 점수`],
-  [/^(\S+) (Vocabulary|Root words|Grammar|Reading|Writing|Speaking|Small talk|Listening) · (\d+) of (\d+)$/, (_, i, m, a, b) => `${i} ${md(m)} · ${a} / ${b}`],
+  [/^(\S+) (Vocabulary|Phrasal verbs|Root words|Grammar|Reading|Writing|Speaking|Small talk|Listening) · (\d+) of (\d+)$/, (_, i, m, a, b) => `${i} ${md(m)} · ${a} / ${b}`],
   [/^\((\d+) of (\d+) answered\)$/, (_, a, b) => `(${b}문제 중 ${a}문제 답함)`], [/^Question (\d+)$/, (_, n) => `${n}번 문제`],
   [/^(\d+) of (\d+) answered · ([\d:]+) left$/, (_, a, b, t) => `${b}문제 중 ${a}문제 답함 · ${t} 남음`],
   [/^(\d+) questions? (?:is|are) not answered yet\. Finish anyway\?$/, (_, n) => `아직 답하지 않은 문제가 ${n}개 있어요. 그래도 끝낼까요?`],
@@ -991,7 +998,7 @@ const P = window.KO_UI_PATTERNS = [
   [/^Your phone's language is (.+)\.$/, (_, l) => `휴대폰 언어가 ${l}(이)에요.`], [/^Word meanings will also show in (.+)\.$/, (_, l) => `단어 뜻이 ${l}(으)로도 나와요.`], [/^No (.+) translation for this word yet\.$/, (_, l) => `이 단어는 아직 ${LANG_KO[l] || l} 번역이 없어요.`],
   [/^(.+) · (Arabic|Bengali|Burmese|Chinese|French|German|Hindi|Indonesian|Italian|Japanese|Korean|Persian|Polish|Portuguese|Russian|Spanish|Swahili|Tagalog|Thai|Turkish|Ukrainian|Urdu|Vietnamese)$/, (_, n, l) => `${n} · ${LANG_KO[l]}`],
   [/^\((noun|verb|adjective|adverb)\)$/, (_, p) => `(${{noun: '명사', verb: '동사', adjective: '형용사', adverb: '부사'}[p]})`],
-  [/^(\S+) (Root words|Vocabulary|Grammar|Reading|Writing|Speaking|Small talk|Listening) goal done for today!$/, (_, i, m) => `${i} 오늘 ${md(m)} 목표 달성!`],
+  [/^(\S+) (Root words|Vocabulary|Phrasal verbs|Grammar|Reading|Writing|Speaking|Small talk|Listening) goal done for today!$/, (_, i, m) => `${i} 오늘 ${md(m)} 목표 달성!`],
   [/^🏁 Quiz(?: \((\d+)\))?$/, (_, n) => n ? `🏁 퀴즈 (${n})` : '🏁 퀴즈'], [/^🏁 Take the quiz \((\d+)\)$/, (_, n) => `🏁 퀴즈 풀기 (${n})`], [/^New quiz \((\d+)\)$/, (_, n) => `새 퀴즈 (${n})`],
   [/^✅ (\d+) moved to Completed$/, (_, n) => `✅ ${n}개를 완료로 옮겼어요`], [/^🔁 (\d+) will come back tomorrow$/, (_, n) => `🔁 ${n}개는 내일 다시 나와요`],
   [/^(?:(\d+) ready again · )?(\d+) new( at this level)?$/, (_, d, n, lvl) => `${d ? '복습할 것 ' + d + ' · ' : ''}${lvl ? '이 단계의 ' : ''}새 항목 ${n}`],
@@ -1106,7 +1113,12 @@ window.KO_TIPS = {
     '단어를 보고 뜻을 떠올린 다음, 카드를 눌러 뒤집으세요.',
     '그리고 표시하세요: 잊어버렸으면 <b>🔁 다시</b>(내일), <b>📌 연습 더 필요</b>(2일 후), <b>💪 자신 있음</b>(퀴즈에 나옴), <b>✅ 완료</b>.',
     '<b>🏁 퀴즈</b>에서 자신 있는 단어를 확인해요. 맞히면 ✅ 완료로 표시돼요.',
-    '위쪽에서 단어 묶음(일상, 비즈니스, 교회, 구동사…)을 고르세요. 내 단어는 <b>📝 내 단어</b>에 추가하세요.']},
+    '위쪽에서 단어 묶음(일상, 비즈니스, 교회…)을 고르세요. 내 단어는 <b>📝 내 단어</b>에 추가하세요.']},
+  'm/phrasal': {t: '구동사', s: [
+    '구동사는 동사 + 짧은 단어로, 따로 뜻을 가져요: <b>give up</b> = 포기하다, <b>look after</b> = 돌보다.',
+    '구동사를 보고 뜻을 떠올린 다음, 카드를 눌러 뒤집으세요.',
+    '표시하세요: <b>🔁 다시</b>, <b>📌 연습 더 필요</b>, <b>💪 자신 있음</b>, <b>✅ 완료</b>. <b>🏁 퀴즈</b>에서 아는 구동사를 확인해요.',
+    '새로 만난 구동사는 <b>📝 내 구동사</b>에 추가하세요. 어휘와 따로 여기에 모여요.']},
   'm/grammar': {t: '문법 레슨', s: [
     '레슨마다 짧은 5개 파트가 있어요: 규칙과 예문을 읽고 연습 문제를 풀어요.',
     '<b>🔊</b>를 누르면 예문을 들을 수 있어요.',
