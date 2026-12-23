@@ -12,3 +12,6 @@ that Wiktionary does not translate; Wiktionary's translations are listed first.
 License: Wiktionary content is available under the Creative Commons Attribution-ShareAlike 4.0
 License (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/). These files are a derived
 work and are shared under the same license. Credit: Wiktionary contributors.
+
+Ranking (1.23.0): translations are ordered by how common each word is, using wordfreq
+(Robyn Speer, https://github.com/rspeer/wordfreq; data CC BY-SA 4.0), and by sense order in Wiktionary.

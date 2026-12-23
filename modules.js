@@ -111,6 +111,8 @@ const allVocabItems = () => Object.keys(VDECKS()).flatMap(vocabItems).concat(myI
 const phrasalItems = () => vocabItems('phrasal').concat(myItems('phrasal'));
 const studyItems = sec => sec === 'phrasal' ? phrasalItems() : allVocabItems();
 function deckChips() { const d = curDeck(); return `<div class="chips" role="group" aria-label="Word deck">${Object.entries(VDECKS()).map(([k, x]) => `<button class="${d === k ? 'on' : ''}" data-act="vDeck" data-k="${k}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>`; }
+// What the chosen deck is (False friends, Konglish… need a word of explanation)
+function deckInfo() { const k = curDeck(), d = DECKS()[k]; if (k === 'general' || !d) return ''; return `<p class="small deckinfo" style="margin:-4px 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft)">${d.icon} <b>${esc(d.name)}</b><br><span>${esc(d.desc || '')}</span>${d.example ? `<br><span class="muted">${esc(d.example)}</span>` : ''}</p>`; }
 ACT.vDeck = b => { S.vdeck = b.dataset.k; delete S.vocab_s; render(); };
 const dueIds = deck => (deck === 'phrasal' ? phrasalItems() : allVocabItems()).filter(it => (!deck || (it.deck || 'general') === deck) && itemStatus('vocab', it.id) === 'due').sort((a, b) => markOf('vocab', a.id).due < markOf('vocab', b.id).due ? -1 : 1).map(it => it.id);
 const newIds = (lv, deck = 'general') => deckWords(deck, lv).map(v => wid(deck, lv, v[0])).filter(id => itemStatus('vocab', id) === 'new');
@@ -182,7 +184,7 @@ function vocabView([sub = 'cards', id], sec) {
       <div class="panel"><h2>My words · ${esc(DECKS()[curDeck()].name)} (${myMine.length})</h2>${myMine.length ? myMine.slice().reverse().map(w => `<div class="example"><div class="grow"><b>${esc(w.w)}</b> — ${esc(w.def)}${w.ex ? `<br><i class="small">${esc(w.ex)}</i>` : ''}<br>${w.from ? `<span class="badge">📚 ${esc(w.from)}</span> ` : ''}${statusBadge('vocab', 'my:' + w.id)}</div>${sayBtn(w.w)}<button class="say" data-act="myDel" data-id="${w.id}" aria-label="Delete ${esc(w.w)}">🗑</button></div>`).join('') : '<p class="muted">No words yet.</p>'}</div>`;
   }
   const all = studyItems(sec), cnt = {due: 0, conf: 0, done: 0}; all.forEach(it => { const s = itemStatus('vocab', it.id); if (cnt[s] != null) cnt[s]++; });
-  return {title, back: '#/practice', html: `${levelTabs(sec)}${PH ? '' : deckChips()}${vtabs()}<div class="row between" style="margin-bottom:10px"><span class="muted small">${cnt.due} due · ${cnt.conf} confident · ${cnt.done} completed</span>${todayBadge(sec)}</div>${body}`};
+  return {title, back: '#/practice', html: `${levelTabs(sec)}${PH ? '' : deckChips() + deckInfo()}${vtabs()}<div class="row between" style="margin-bottom:10px"><span class="muted small">${cnt.due} due · ${cnt.conf} confident · ${cnt.done} completed</span>${todayBadge(sec)}</div>${body}`};
 }
 function vocabListHtml() {
   const lv = modLv(vstudy()), deck = curDeck(), f = (S[vstudy() + '_find'] || '').toLowerCase().trim();

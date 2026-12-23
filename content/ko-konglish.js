@@ -4,7 +4,7 @@
 window.CONTENT = window.CONTENT || {};
 CONTENT.ko = CONTENT.ko || {};
 CONTENT.ko.decks = {
-konglish: {name: 'Konglish', icon: '🇰🇷', desc: 'English words that Korean speakers often say differently.',
+konglish: {name: 'Konglish', icon: '🇰🇷', desc: 'English words that Korean speakers often say differently.', example: 'Example: say “cell phone”, not “hand phone”; “laptop”, not “notebook”.',
 B: [
   ["cell phone","noun","a phone you carry with you","My cell phone is in my pocket."],
   ["laptop","noun","a small computer you can carry","I use my laptop at the coffee shop."],

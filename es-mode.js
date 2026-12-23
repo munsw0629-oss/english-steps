@@ -83,7 +83,8 @@ const _confirm = window.confirm.bind(window), _alert = window.alert.bind(window)
 window.confirm = m => _confirm(T(m)); window.alert = m => _alert(T(m));
 ACT.setHelp = b => {
   state.settings.help = b.dataset.k;
-  // Korean help: word meanings in Korean too (unless another language was chosen)
-  if (b.dataset.k === 'ko' && !state.settings.native) state.settings.native = 'ko';
+  // Word meanings follow the help language, unless the person picked My language themselves
+  const s = state.settings, k = b.dataset.k;
+  if (!s.native || s.nativeAuto) { s.native = k === 'en' ? (typeof detectLang === 'function' ? detectLang() : '') : k; s.nativeAuto = true; }
   save(); document.documentElement.lang = HL(); render();
 };

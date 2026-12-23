@@ -3,7 +3,7 @@
 window.CONTENT = window.CONTENT || {};
 CONTENT.es = CONTENT.es || {};
 CONTENT.es.decks = {
-falsefriends: {name: 'False friends', esName: 'Falsos amigos', icon: '⚠️', desc: 'Words that look like Spanish but mean something else.',
+falsefriends: {name: 'False friends', esName: 'Falsos amigos', icon: '⚠️', desc: 'English words that look like Spanish words but mean something different.', example: 'Example: “actual” means real, not current; “embarrassed” means avergonzado, not embarazada.',
 B: [
   ["embarrassed","adjective","feeling shy or ashamed in front of others","I was embarrassed when I forgot his name."],
   ["library","noun","a place where you can read or borrow books","I borrowed three books from the library."],

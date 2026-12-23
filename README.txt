@@ -1,5 +1,25 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.23.0
+- 🏅 Medals (medals.js): 48 medals for streaks (3 → 365 days), complete days, total time, words,
+  phrasal verbs, word parts, grammar, reading, speaking, listening, small talk, journal, My words,
+  exams (first exam, pass, perfect score, big jump, Five for Five, level champions) and fun ones
+  (Early Bird, Night Owl, Weekend Warrior, Welcome Back, Explorer, All-Rounder, Know Yourself).
+  Each medal is earned once (state.medals = {id: date}); a new one pops up with a celebration.
+  All medals are in Progress › Medals, with locked ones showing how to earn them.
+- Complete days stay complete: the day's plan is saved in the day's log (pl, st) and a finished day is
+  marked (pd). Raising or lowering goals later no longer changes past days, the calendar or streak
+  medals. Days that were already complete were kept when updating.
+- Help languages: switching Help language also switches word meanings (unless My language was picked
+  by hand), so no Korean shows in Spanish mode. In help mode, cards and the dictionary always show the
+  meaning in the help language, plus My language if it is different.
+- Word translations (Spanish and 16 other languages) re-ranked: common words first (wordfreq
+  frequencies, CC BY-SA 4.0), main meaning first, rare/slang/regional words dropped.
+  e.g. eat → comer (not morfar), top → tapa, water → agua.
+- Vocabulary decks show what they are (False friends: "English words that look like Spanish words but
+  mean something different…"; Konglish; Business; Church).
+- Word Library swipe labels shortened in Spanish.
+
 NEW IN 1.22.1
 - 🧗 Phrasal verbs are a separate study: Practice › Phrasal verbs (#/m/phrasal). It has its own level
   tabs, flashcards, 🏁 quiz, 📋 Verb list and 📝 My phrasal verbs, and its own daily goal (add

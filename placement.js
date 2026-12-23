@@ -146,6 +146,7 @@ ACT.plPick = b => {
 ACT.plNext = () => {
   const P = S.pl; P.i++;
   if (P.i >= PL_N) P.done = true; else { plNext(P); if (!P.cur) P.done = true; }
+  if (P.done && !state.placedOnce) { state.placedOnce = 1; save(); }
   render(); scrollTo(0, 0);
 };
 ACT.plPlay = b => { const P = S.pl, q = P && P.cur; if (q) qzPlayQ(q, b.dataset.slow === '1'); };

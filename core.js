@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.22.1';
-const WHATS_NEW = 'Phrasal verbs are now their own study (Practice › Phrasal verbs), separate from Vocabulary, with their own daily goal, quiz, list and My phrasal verbs.';
+const APP_VERSION = '1.23.0';
+const WHATS_NEW = 'New: 🏅 medals for streaks, complete days, words, exams and more (Progress › Medals). Changing your goals no longer takes away days you already completed. Better word translations.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -99,6 +99,7 @@ function mergeState(s) {
   // 1.17.1: undo 1.17.0's grammar goal bump (4 → 2); the whole Learn part counts as 1 again
   if (out.gStepsV === 1) [out.plan.items, ...Object.values(out.plan.custom)].forEach(a => Array.isArray(a) && a.forEach(x => { if (x.m === 'grammar' && x.n === 4) x.n = 2; }));
   out.gStepsV = 2;
+  out.pdV = out.pdV || 0;
   return out;
 }
 function save() {
@@ -113,12 +114,22 @@ function isStudyDay(d = new Date()) { return !!state.plan.days[d.getDay()]; }
 function targetFor(m) { const it = planItems().find(x => x.m === m); return it ? it.n : 0; }
 function addUnits(m, n = 1) {
   const L = dayLog(), before = L.u[m] || 0;
-  L.u[m] = before + n; save();
+  L.u[m] = before + n;
+  const h = new Date().getHours(); L.h0 = Math.min(L.h0 ?? 24, h); L.h1 = Math.max(L.h1 ?? -1, h);   // for the Early bird / Night owl medals
+  snapPlan();
   const t = targetFor(m);
   if (isStudyDay() && t && before < t && L.u[m] >= t) {
     const all = planItems().every(x => (L.u[x.m] || 0) >= x.n);
     toast(all ? '🎉 You finished today\'s whole plan!' : `${MODS[m].icon} ${MODS[m].name} goal done for today!`);
   }
+  save();
+}
+// Today's plan is copied into the day's log, and a finished day stays finished:
+// changing the goals later never takes away a day you already completed.
+function snapPlan(k = today()) {
+  const L = state.log[k]; if (!L || k !== today()) return;
+  L.pl = planItems().map(x => ({m: x.m, n: x.n})); L.st = isStudyDay() ? 1 : 0;
+  if (!L.pd && planDoneLive(k)) L.pd = 1;
 }
 // One item counts at most once a day from marking it (Again, Need more practice, Confident or Completed).
 // noteItem() records that an activity already counted this item today, so marking it afterwards doesn't count twice.
@@ -128,10 +139,20 @@ function activeDay(k) { const L = state.log[k]; return !!L && (!!L.exam || Objec
 // A day is complete when you took an exam, or finished the day's plan (or both).
 // The plan itself always shows what you really did.
 const examDay = (L = dayLog()) => !!L.exam;
-function planDone(k) {
-  const [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), L = state.log[k], items = planItems(dt);
-  return !!L && isStudyDay(dt) && items.length > 0 && items.every(x => ((L.u || {})[x.m] || 0) >= x.n);
+// The plan a day was studied with (saved in the log; older days use the current plan)
+function dayPlan(k) { const L = state.log[k] || {}, [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), now = k === today(); return {items: !now && L.pl ? L.pl : planItems(dt), study: !now && L.st != null ? !!L.st : isStudyDay(dt)}; }
+function planDoneLive(k) {
+  const L = state.log[k], P = dayPlan(k);
+  return !!L && P.study && P.items.length > 0 && P.items.every(x => ((L.u || {})[x.m] || 0) >= x.n);
 }
+function planDone(k) {
+  const L = state.log[k]; if (!L) return false;
+  if (L.pd) return true;
+  if (k === today() && planDoneLive(k)) { L.pd = 1; save(); return true; }
+  return false;
+}
+// One time: keep the days that were already complete before day plans were saved
+if (!state.pdV) { for (const k of Object.keys(state.log)) if (planDoneLive(k)) state.log[k].pd = 1; state.pdV = 1; save(); }
 const dayComplete = k => !!((state.log[k] || {}).exam) || planDone(k);
 function streak() {
   let k = today(), n = 0;
@@ -476,6 +497,7 @@ function render() {
   document.documentElement.lang = HL();
   document.querySelectorAll('[data-en]').forEach(el => { el.textContent = T(el.dataset.en); });
   translateDom($('app')); translateDom($('top'));
+  if (typeof medalsSoon === 'function') medalsSoon();
   const tab = r[0] === 'm' ? 'practice' : r[0];
   document.querySelectorAll('#nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('nav').hidden = r[0] === 'welcome';
@@ -527,7 +549,7 @@ SHELL.today = () => {
   const name = state.profile.name ? ', ' + esc(state.profile.name) : '';
   const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const mins = Math.floor(L.sec / 60), goal = state.plan.goal;
-  const ex = examDay(L), doneN = items.filter(x => (L.u[x.m] || 0) >= x.n).length, pd = study && items.length && doneN === items.length;
+  const ex = examDay(L), doneN = items.filter(x => (L.u[x.m] || 0) >= x.n).length, pd = (study && items.length && doneN === items.length) || planDone(today());
   const nextItem = items.find(x => (L.u[x.m] || 0) < x.n);
   // The bubble over the next activity cheers on how far today's path is done (any order counts).
   const pathFrac = items.length ? items.reduce((a, x) => a + Math.min(1, (L.u[x.m] || 0) / x.n), 0) / items.length : 0;
@@ -630,6 +652,7 @@ SHELL.progress = () => {
   <div class="grid2" style="margin-bottom:14px;gap:8px"><div class="stat"><b>🔥 ${streak()}</b><small>day streak</small></div><div class="stat"><b>${days.length}</b><small>days practiced</small></div><div class="stat"><b>${Math.round(totalSec / 3600 * 10) / 10}</b><small>hours total</small></div><div class="stat"><b>${days.length ? Math.round(totalSec / 60 / days.length) : 0}</b><small>average minutes per day practiced</small></div></div>
   <div class="panel"><h2>Last 7 days (minutes)</h2><div class="chart">${week.map(x => `<div><small>${x.min || ''}</small><span style="height:${pct(x.min, maxMin)}%"></span>${x.d}</div>`).join('')}</div></div>
   ${calendarPanel()}
+  ${typeof medalsPanel === 'function' ? medalsPanel() : ''}
   <div class="panel"><h2>By area</h2><p class="small muted">How much of each area you have marked. ✅ completed · 💪 confident · 📌 practicing (Again / Need more practice).</p>${MODLIST.map(m => { const c = markSummary(m); return `<button class="item linkitem" data-go="#/m/${m}/list"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b>
       <div class="bar stack" style="margin:6px 0"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-conf" style="width:${pct(c.conf, c.total)}%"></span><span class="s-prac" style="width:${pct(c.prac, c.total)}%"></span></div>
       <div class="small muted">✅ ${c.done} · 💪 ${c.conf} · 📌 ${c.prac} · ✨ ${c.fresh} new of ${c.total} · ${tot[m] || 0} ${MODS[m].unit} practiced</div></div></button>`; }).join('')}</div>
@@ -663,10 +686,10 @@ function calendarPanel() {
     ${daySummary(sel)}</div>`;
 }
 function daySummary(k) {
-  const L = state.log[k], [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), items = planItems(dt), ex = state.exams.filter(x => x.date === k);
+  const L = state.log[k], [y, m, d] = k.split('-').map(Number), dt = new Date(y, m - 1, d), items = dayPlan(k).items, ex = state.exams.filter(x => x.date === k);
   const title = dt.toLocaleDateString(HLOC(), {weekday: 'long', month: 'long', day: 'numeric'});
   if (!L || (!activeDay(k) && !ex.length)) return `<div class="daysum"><b>${title}</b><p class="small muted" style="margin-top:4px">${k === today() ? 'No practice yet today.' : 'No practice on this day.'}${isStudyDay(dt) ? '' : ' (Rest day in your plan.)'}</p></div>`;
-  const min = Math.round((L.sec || 0) / 60), study = isStudyDay(dt), doneN = items.filter(x => ((L.u || {})[x.m] || 0) >= x.n).length;
+  const min = Math.round((L.sec || 0) / 60), study = dayPlan(k).study, doneN = items.filter(x => ((L.u || {})[x.m] || 0) >= x.n).length;
   return `<div class="daysum"><div class="row between"><b>${title}</b>${dayComplete(k) ? '<span class="badge good">✅ Complete</span>' : ''}</div>
     <div class="grid2" style="gap:8px;margin-top:8px"><div class="stat"><b>${min}</b><small>minutes</small></div><div class="stat"><b>${study ? `${doneN}/${items.length}` : '—'}</b><small>${study ? 'plan activities done' : 'rest day'}</small></div></div>
     ${ex.length ? `<div style="margin-top:10px">${ex.map(x => `<button class="listbtn" data-go="#/exams/r/${state.exams.indexOf(x)}"><span class="grow">🎓 <b>${examName(x.n)}</b> · ${lvName(x.lv)}<small>${x.score} / ${x.total} · ${fmtMin(x.secs)} min</small></span><span class="badge ${x.pct >= EXAM_PASS ? 'good' : 'warn'}">${x.pct}%</span></button>`).join('')}</div>` : ''}
