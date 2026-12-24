@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.24.1';
-const WHATS_NEW = 'Listening voices now show 👨 Men and 👩 Women, and “Deeper voice” makes any voice lower (Listening › Choose voices).';
+const APP_VERSION = '1.25.0';
+const WHATS_NEW = 'New: 📰 Daily reading, a new short reading every day (Today or Practice). Listening voices now show 👨 Men and 👩 Women, with a “Deeper voice” switch.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -20,6 +20,7 @@ const MODS = {
   phrasal:   {name: 'Phrasal verbs', icon: '🧗', unit: 'cards', desc: 'Verbs like give up, look after, find out.'},
   grammar:   {name: 'Grammar', icon: '🧩', unit: 'lesson parts', desc: 'Lessons in 5 short parts: learn, tips, practice, use it, quiz.'},
   reading:   {name: 'Reading', icon: '📖', unit: 'passages', desc: 'Read, listen and answer questions.'},
+  daily:     {name: 'Daily reading', icon: '📰', unit: 'readings', desc: 'A new short reading every day.'},
   writing:   {name: 'Writing', icon: '✍️', unit: 'pieces', desc: 'From one sentence to full paragraphs.'},
   speaking:  {name: 'Speaking', icon: '🗣️', unit: 'phrases', desc: 'Listen, repeat and check your speech.'},
   smalltalk: {name: 'Small talk', icon: '💬', unit: 'replies', desc: 'Friendly everyday conversations.'},
@@ -593,6 +594,7 @@ SHELL.today = () => {
       <div class="pnode goal ${ex || pd ? 'done' : ''}">${pd ? '<div class="pbub">YOU DID IT! 🎉</div>' : ''}<div class="pbtn trophy" aria-hidden="true"><span>🏆</span></div><div class="plab"><b>${ex || pd ? 'Day complete!' : 'Finish the path'}</b></div></div></div>`
       : '<p class="muted">No activities in your plan yet. Tap Edit to add some.</p>'}
   </div>
+  ${typeof dailyCard === 'function' ? dailyCard() : ''}
   <div class="panel soft"><div class="eyebrow">Word of the day · ${lvName(state.profile.level)}</div>
     <div class="row" style="margin-top:6px"><h2 class="grow">${esc(wod[0])} <span class="small muted">(${esc(wod[1])})</span></h2>${sayBtn(wod[0])}</div>
     <p>${esc(wod[2])}</p>${esHtml(esFor(wod[0]))}<div class="example"><div class="grow"><i>"${esc(wod[3])}"</i></div>${sayBtn(wod[3])}</div>
@@ -633,7 +635,7 @@ SHELL.plan = () => {
     ${MODLIST.filter(m => !used.has(m)).length ? `<div class="eyebrow" style="margin-top:14px">Add an activity</div><div class="chips">${MODLIST.filter(m => !used.has(m)).map(m => `<button data-act="itemAdd" data-m="${m}">＋ ${MODS[m].icon} ${MODS[m].name}</button>`).join('')}</div>` : ''}
     <p class="note">Estimated time for this list: about ${est} minutes.${est > p.goal + 5 ? ' That is more than your daily goal.' : ''}</p></div>`};
 };
-function estMinutes(items) { const per = {roots: .6, vocab: .5, phrasal: .5, grammar: 5, reading: 10, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
+function estMinutes(items) { const per = {roots: .6, vocab: .5, phrasal: .5, grammar: 5, reading: 10, daily: 6, writing: 12, speaking: 1, smalltalk: 1.2, listening: 1.5}; return Math.round(items.reduce((a, x) => a + per[x.m] * x.n, 0)); }
 function editItems() { // returns the list being edited, creating a custom copy for a day if needed
   const d = S.planDay ?? 'all', p = state.plan;
   if (d === 'all') return p.items;
@@ -665,7 +667,7 @@ SHELL.progress = () => {
   <div class="panel"><h2>Last 7 days (minutes)</h2><div class="chart">${week.map(x => `<div><small>${x.min || ''}</small><span style="height:${pct(x.min, maxMin)}%"></span>${x.d}</div>`).join('')}</div></div>
   ${calendarPanel()}
   ${typeof medalsPanel === 'function' ? medalsPanel() : ''}
-  <div class="panel"><h2>By area</h2><p class="small muted">How much of each area you have marked. ✅ completed · 💪 confident · 📌 practicing (Again / Need more practice).</p>${MODLIST.map(m => { const c = markSummary(m); return `<button class="item linkitem" data-go="#/m/${m}/list"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b>
+  <div class="panel"><h2>By area</h2><p class="small muted">How much of each area you have marked. ✅ completed · 💪 confident · 📌 practicing (Again / Need more practice).</p>${MODLIST.filter(m => m !== 'daily').map(m => { const c = markSummary(m); return `<button class="item linkitem" data-go="#/m/${m}/list"><div class="ic">${MODS[m].icon}</div><div class="grow"><b>${MODS[m].name}</b>
       <div class="bar stack" style="margin:6px 0"><span class="s-done" style="width:${pct(c.done, c.total)}%"></span><span class="s-conf" style="width:${pct(c.conf, c.total)}%"></span><span class="s-prac" style="width:${pct(c.prac, c.total)}%"></span></div>
       <div class="small muted">✅ ${c.done} · 💪 ${c.conf} · 📌 ${c.prac} · ✨ ${c.fresh} new of ${c.total} · ${tot[m] || 0} ${MODS[m].unit} practiced</div></div></button>`; }).join('')}</div>
   <div class="panel"><div class="row between"><h2>📝 Exams</h2><button class="small ghost" data-go="#/exams">Open</button></div>${state.exams.length ? `<p class="small muted">${state.exams.length} ${state.exams.length === 1 ? 'exam' : 'exams'} taken · best ${Math.max(...state.exams.map(x => x.pct))}% · last ${state.exams[state.exams.length - 1].pct}%</p>${examChart(state.exams[state.exams.length - 1].lv)}` : '<p class="small muted">No exams yet. Exams mix all areas and show your score history here.</p>'}</div>

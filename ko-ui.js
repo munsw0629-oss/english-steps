@@ -5,8 +5,8 @@
 'use strict';
 (() => {
 const LV = {Beginner: '초급', Intermediate: '중급', Fluent: '고급'};
-const MOD = {'Phrasal verbs': '구동사', 'Root words': '어근', Vocabulary: '어휘', Grammar: '문법', Reading: '읽기', Writing: '쓰기', Speaking: '말하기', 'Small talk': '일상 대화', Listening: '듣기', Exams: '시험'};
-const UNIT = {questions: '문제', cards: '카드', lessons: '레슨', passages: '지문', pieces: '편', phrases: '문장', replies: '대답', exercises: '연습', conversations: '대화', words: '단어', sentences: '문장', parts: '부분', 'lesson parts': '레슨 파트'};
+const MOD = {'Daily reading': '매일 읽기', 'Phrasal verbs': '구동사', 'Root words': '어근', Vocabulary: '어휘', Grammar: '문법', Reading: '읽기', Writing: '쓰기', Speaking: '말하기', 'Small talk': '일상 대화', Listening: '듣기', Exams: '시험'};
+const UNIT = {readings: '글', questions: '문제', cards: '카드', lessons: '레슨', passages: '지문', pieces: '편', phrases: '문장', replies: '대답', exercises: '연습', conversations: '대화', words: '단어', sentences: '문장', parts: '부분', 'lesson parts': '레슨 파트'};
 const DAY = {Sun: '일', Mon: '월', Tue: '화', Wed: '수', Thu: '목', Fri: '금', Sat: '토'};
 const DECK = {Everyday: '일상', Business: '비즈니스', Church: '교회', 'False friends': '헷갈리는 단어', 'Phrasal verbs': '구동사', phrasal: '구동사', Konglish: '콩글리시 바로잡기'};
 const PRESET = {Light: '가볍게', Balanced: '균형 있게', Intensive: '집중적으로'};
@@ -15,6 +15,27 @@ const MARK = {Again: '다시', 'Need more practice': '연습 더 필요', Confid
 const LANG_KO = {"Arabic": "아랍어", "Bengali": "벵골어", "Burmese": "미얀마어", "Chinese": "중국어", "French": "프랑스어", "German": "독일어", "Hindi": "힌디어", "Indonesian": "인도네시아어", "Italian": "이탈리아어", "Japanese": "일본어", "Korean": "한국어", "Persian": "페르시아어", "Polish": "폴란드어", "Portuguese": "포르투갈어", "Russian": "러시아어", "Spanish": "스페인어", "Swahili": "스와힐리어", "Tagalog": "타갈로그어", "Thai": "태국어", "Turkish": "튀르키예어", "Ukrainian": "우크라이나어", "Urdu": "우르두어", "Vietnamese": "베트남어"};
 const ex = e => e === 'Final exam' ? '최종 시험' : e.replace(/^Exam (\d)/, '시험 $1');
 window.KO_UI_TABLE = {
+  "New: 📰 Daily reading, a new short reading every day (Today or Practice). Listening voices now show 👨 Men and 👩 Women, with a “Deeper voice” switch.": "새 기능: 📰 매일 읽기, 날마다 새로운 짧은 글(오늘 또는 연습). 듣기 목소리를 👨 남자와 👩 여자로 나눠 볼 수 있고 ‘더 낮은 목소리’도 있어요.",
+  "Daily reading": "매일 읽기",
+  "A new short reading every day.": "날마다 새로운 짧은 글.",
+  "readings": "글",
+  "Today’s reading": "오늘의 글",
+  "Earlier reading": "지난 글",
+  "Earlier readings": "지난 글",
+  "Done for today. A new one comes tomorrow.": "오늘은 끝! 내일 새 글이 나와요.",
+  "Shortened from Wikipedia:": "위키백과 글을 줄였어요:",
+  "Words to look up": "찾아볼 단어",
+  "Tap a word to see its meaning.": "단어를 누르면 뜻이 나와요.",
+  "Which word is missing?": "빠진 단어는 무엇일까요?",
+  "Each sentence comes from the reading.": "모든 문장은 위의 글에 나와요.",
+  "Could not load the reading. Connect to the internet once, then try again.": "글을 불러올 수 없었어요. 인터넷에 한 번 연결한 뒤 다시 해 보세요.",
+  "Loading…": "불러오는 중…",
+  "Daily Reader": "매일 읽는 사람",
+  "Finish 7 daily readings.": "매일 읽기 글 7개 끝내기.",
+  "Morning Paper": "아침 신문",
+  "Finish 30 daily readings.": "매일 읽기 글 30개 끝내기.",
+  "Front Page": "1면 기사",
+  "Finish 100 daily readings.": "매일 읽기 글 100개 끝내기.",
   "Listening voices now show 👨 Men and 👩 Women, and “Deeper voice” makes any voice lower (Listening › Choose voices).": "듣기 목소리를 👨 남자와 👩 여자로 나눠 볼 수 있고, ‘더 낮은 목소리’로 어떤 목소리든 낮출 수 있어요(듣기 › 목소리 고르기).",
   "👨 Man": "👨 남자",
   "👩 Woman": "👩 여자",
@@ -1098,8 +1119,9 @@ const P = window.KO_UI_PATTERNS = [
   [/^Which word means “(.+)”\?$/, (_, m) => `“${m}”라는 뜻의 단어는 무엇인가요?`], [/^Which word part means “(.+)”\?$/, (_, m) => `“${m}”라는 뜻의 단어 부분은 무엇인가요?`], [/^Which reply fits what they said\?$/, '상대방의 말에 알맞은 대답은 무엇인가요?'],
   [/^🏅 Medals$/, '🏅 메달'], [/^✅ Earned on (.+)$/, (_, d) => `✅ ${d}에 받음`], [/^🏅 (\d+) medals for what you already did! See Progress › Medals\.$/, (_, n) => `🏅 지금까지 한 학습으로 메달 ${n}개를 받았어요! 진도 › 메달에서 보세요.`], [/^(.+) \(locked\)$/, (_, m) => `${window.KO_UI_TABLE[m] || m} (잠김)`],
   [/^(Voice|Female voice|Male voice) (\d+)$/, (_, v, n) => `${({'Voice': '목소리', 'Female voice': '여자 목소리', 'Male voice': '남자 목소리'})[v]} ${n}`],
+  [/^About (\d+) min · new every day$/, (_, n) => `약 ${n}분 · 매일 새 글`],
   // ---- 1.22: newer screens ----
-  [/^(Root words|Vocabulary|Phrasal verbs|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${un(u)} ${b}개 중 ${a}개`],
+  [/^(Root words|Vocabulary|Phrasal verbs|Daily reading|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${un(u)} ${b}개 중 ${a}개`],
   [/^(\d+) \/ (\d+) lesson parts$/, (_, a, b) => `레슨 파트 ${a} / ${b}`], [/^lesson parts per day$/, '하루 레슨 파트 수'],
   [/^✅ (\d+) · 💪 (\d+) · 📌 (\d+) · ✨ (\d+) new of (\d+) · (\d+) lesson parts practiced$/, (_, a, b, c, d, e, f) => `✅ ${a} · 💪 ${b} · 📌 ${c} · ✨ 새 항목 ${d}/${e} · 레슨 파트 ${f}개 연습함`],
   [/^([\d,]+) verbs like give up, look after, find out\.$/, (_, n) => `give up, look after, find out 같은 구동사 ${n}개.`],
@@ -1110,7 +1132,7 @@ const P = window.KO_UI_PATTERNS = [
   [/^Part (\d) of 5 of this level · (\d+) questions · (\d+) min$/, (_, n, q, m) => `파트 ${n}/5 · ${q}문제 · ${m}분`], [/^Everything at this level · (\d+) questions · (\d+) min$/, (_, q, m) => `이 단계 전체 · ${q}문제 · ${m}분`],
   [/^Part (\d) of 5$/, (_, n) => `파트 ${n} / 5`], [/^Everything at this level$/, '이 단계 전체'],
   [/^Score history · (\w+)$/, (_, l) => `점수 기록 · ${lv(l)}`], [/^Scores for (.+)$/, (_, e) => `${ex(e)} 점수`],
-  [/^(\S+) (Vocabulary|Phrasal verbs|Root words|Grammar|Reading|Writing|Speaking|Small talk|Listening) · (\d+) of (\d+)$/, (_, i, m, a, b) => `${i} ${md(m)} · ${a} / ${b}`],
+  [/^(\S+) (Vocabulary|Phrasal verbs|Daily reading|Root words|Grammar|Reading|Writing|Speaking|Small talk|Listening) · (\d+) of (\d+)$/, (_, i, m, a, b) => `${i} ${md(m)} · ${a} / ${b}`],
   [/^\((\d+) of (\d+) answered\)$/, (_, a, b) => `(${b}문제 중 ${a}문제 답함)`], [/^Question (\d+)$/, (_, n) => `${n}번 문제`],
   [/^(\d+) of (\d+) answered · ([\d:]+) left$/, (_, a, b, t) => `${b}문제 중 ${a}문제 답함 · ${t} 남음`],
   [/^(\d+) questions? (?:is|are) not answered yet\. Finish anyway\?$/, (_, n) => `아직 답하지 않은 문제가 ${n}개 있어요. 그래도 끝낼까요?`],
@@ -1139,7 +1161,7 @@ const P = window.KO_UI_PATTERNS = [
   [/^Your phone's language is (.+)\.$/, (_, l) => `휴대폰 언어가 ${l}(이)에요.`], [/^Word meanings will also show in (.+)\.$/, (_, l) => `단어 뜻이 ${l}(으)로도 나와요.`], [/^No (.+) translation for this word yet\.$/, (_, l) => `이 단어는 아직 ${LANG_KO[l] || l} 번역이 없어요.`],
   [/^(.+) · (Arabic|Bengali|Burmese|Chinese|French|German|Hindi|Indonesian|Italian|Japanese|Korean|Persian|Polish|Portuguese|Russian|Spanish|Swahili|Tagalog|Thai|Turkish|Ukrainian|Urdu|Vietnamese)$/, (_, n, l) => `${n} · ${LANG_KO[l]}`],
   [/^\((noun|verb|adjective|adverb)\)$/, (_, p) => `(${{noun: '명사', verb: '동사', adjective: '형용사', adverb: '부사'}[p]})`],
-  [/^(\S+) (Root words|Vocabulary|Phrasal verbs|Grammar|Reading|Writing|Speaking|Small talk|Listening) goal done for today!$/, (_, i, m) => `${i} 오늘 ${md(m)} 목표 달성!`],
+  [/^(\S+) (Root words|Vocabulary|Phrasal verbs|Daily reading|Grammar|Reading|Writing|Speaking|Small talk|Listening) goal done for today!$/, (_, i, m) => `${i} 오늘 ${md(m)} 목표 달성!`],
   [/^🏁 Quiz(?: \((\d+)\))?$/, (_, n) => n ? `🏁 퀴즈 (${n})` : '🏁 퀴즈'], [/^🏁 Take the quiz \((\d+)\)$/, (_, n) => `🏁 퀴즈 풀기 (${n})`], [/^New quiz \((\d+)\)$/, (_, n) => `새 퀴즈 (${n})`],
   [/^✅ (\d+) moved to Completed$/, (_, n) => `✅ ${n}개를 완료로 옮겼어요`], [/^🔁 (\d+) will come back tomorrow$/, (_, n) => `🔁 ${n}개는 내일 다시 나와요`],
   [/^(?:(\d+) ready again · )?(\d+) new( at this level)?$/, (_, d, n, lvl) => `${d ? '복습할 것 ' + d + ' · ' : ''}${lvl ? '이 단계의 ' : ''}새 항목 ${n}`],
@@ -1268,6 +1290,10 @@ window.KO_TIPS = {
     '이야기를 읽거나, <b>▶ 소리 내어 읽기</b>를 누르고 강조되는 단어를 따라가며 들어 보세요.',
     '<b>👆 단어 누르기</b>를 켜면 아무 단어나 눌러 뜻을 볼 수 있어요.',
     '마지막 문제에 답하며 이해했는지 확인하세요.']},
+  'm/daily': {t: '매일 읽기', s: [
+    '날마다 단계별로 새로운 짧은 글이 나와요.',
+    '<b>▶ 소리 내어 읽기</b>를 누르면 들으면서 읽을 수 있어요. <b>👆 단어 누르기</b>를 켜면 단어 뜻을 볼 수 있어요.',
+    '그다음 빠진 단어를 고르세요. 지난 2주 동안의 글도 다시 읽을 수 있어요.']},
   'm/writing': {t: '쓰기', s: [
     '쓰기 주제를 고르세요. 초급은 한 문장, 높은 단계는 문단을 써요.',
     '<b>✔ 문법 검사</b>를 누르면 고칠 점이 나와요(인터넷이 있으면 LanguageTool도 검사해요). 제안을 눌러 고치거나 <b>✨ 모두 고치기</b>를 누르세요. 받아들인 수정은 🏁 퀴즈에 나와요.',

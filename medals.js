@@ -22,7 +22,7 @@ function medalStats() {
     exams: ex.length, passed: ex.some(x => x.pct >= EXAM_PASS), perfect: ex.some(x => x.pct === 100), jump,
     final: lv => ex.some(x => x.lv === lv && +x.n === 6 && x.pct >= EXAM_PASS), five: ['B', 'I', 'F'].some(lv => [1, 2, 3, 4, 5].every(n => ex.some(x => x.lv === lv && +x.n === n && x.pct >= EXAM_PASS))),
     early: logs.some(L => L.h0 != null && L.h0 < 7), owl: logs.some(L => L.h1 != null && L.h1 >= 22), weekend, back,
-    explorer: logs.some(L => Object.values(L.u || {}).filter(v => v > 0).length >= 5), allround: MODLIST.every(m => areasEver.has(m)), placed: !!state.placedOnce
+    explorer: logs.some(L => Object.values(L.u || {}).filter(v => v > 0).length >= 5), daily: Object.keys(state.daily || {}).length, allround: MODLIST.every(m => m === 'daily' || areasEver.has(m)), placed: !!state.placedOnce
   };
 }
 // [id, icon, name, what to do, tier (1 bronze · 2 silver · 3 gold · 4 special), test]
@@ -53,6 +53,9 @@ const MEDALS = [
   ['g5', '🧩', 'Grammar Builder', 'Complete 5 grammar lessons.', 1, s => s.grammar >= 5],
   ['g24', '🏛️', 'Grammar Master', 'Complete all 24 grammar lessons.', 3, s => s.grammar >= 24],
   ['rd10', '📖', 'Bookworm', 'Read and mark 10 passages.', 2, s => s.reading >= 10],
+  ['dr7', '📰', 'Daily Reader', 'Finish 7 daily readings.', 1, s => s.daily >= 7],
+  ['dr30', '☕', 'Morning Paper', 'Finish 30 daily readings.', 2, s => s.daily >= 30],
+  ['dr100', '🗞️', 'Front Page', 'Finish 100 daily readings.', 3, s => s.daily >= 100],
   ['sp25', '🗣️', 'Clear Voice', 'Pass 25 speaking phrases.', 1, s => s.speaking >= 25],
   ['sp100', '🎙️', 'Golden Voice', 'Pass 100 speaking phrases.', 3, s => s.speaking >= 100],
   ['li50', '🎧', 'Sharp Ears', 'Do 50 listening exercises.', 2, s => s.listening >= 50],

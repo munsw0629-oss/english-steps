@@ -1,5 +1,16 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.25.0
+- 📰 Daily reading (daily.js, #/m/daily): a new short reading every day at each level, with read aloud,
+  tap a word, words to look up and missing-word questions. The last 14 days stay open. It has its own
+  tile, a card on Today, and can be added to My plan; each reading counts once. Never used in exams,
+  quizzes or Progress › parts. 3 new medals (7, 30, 100 readings).
+  Texts: content/daily/B.json (327), I.json (262), F.json (185), all inside the app, so it works offline.
+  The date picks the text; when a list ends it starts again. To add more, append items to the files
+  (adding items changes which text each date shows).
+  Source: Wikipedia and Simple English Wikipedia (Nov 2023), shortened, CC BY-SA 4.0, linked on each page.
+- Word translations: phones that had saved the old ones now get the better-ranked ones from 1.23.0.
+
 NEW IN 1.24.1
 - Choose voices: 👨 Man / 👩 Woman labels and an All / Men / Women filter. Browsers don't report this,
   so it goes by known voice names; voices with an unknown name have no label and are under All.

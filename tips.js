@@ -115,6 +115,14 @@ const TIPS = {
       'Lee la historia, o toca <b>▶ Leer en voz alta</b> para escuchar mientras sigues las palabras resaltadas.',
       'Activa <b>👆 Tocar una palabra</b> y toca cualquier palabra para ver su significado.',
       'Responde las preguntas al final para revisar tu comprensión.']}},
+  'm/daily': {icon: '📰', en: {t: 'Daily reading', s: [
+      'There is a new short reading every day at each level.',
+      'Tap <b>▶ Read aloud</b> to listen while you read. Turn on <b>👆 Tap a word</b> to see what a word means.',
+      'Then choose the missing words. You can go back to the readings from the last two weeks.']},
+    es: {t: 'Lectura diaria', s: [
+      'Cada día hay una lectura corta nueva en cada nivel.',
+      'Toca <b>▶ Leer en voz alta</b> para escuchar mientras lees. Activa <b>👆 Tocar una palabra</b> para ver qué significa.',
+      'Luego elige las palabras que faltan. Puedes volver a las lecturas de las últimas dos semanas.']}},
   'm/writing': {icon: '✍️', en: {t: 'Writing', s: [
       'Pick a prompt. Beginners write one sentence; higher levels write paragraphs.',
       'Tap <b>✔ Check grammar</b> to see suggestions (with internet, LanguageTool checks too). Tap a suggestion to fix it, or <b>✨ Fix all</b>. Fixes you accept go into the 🏁 Quiz.',
@@ -152,7 +160,7 @@ const TIPS = {
       '<b>💬 Diálogos</b>: escucha conversaciones y anuncios y responde preguntas. Marca cada uno al terminar.',
       'Puedes reproducir el audio todas las veces que quieras.']}}
 };
-const TIP_ORDER = ['start', 'today', 'practice', 'plan', 'progress', 'settings', 'm/roots', 'm/vocab', 'm/phrasal', 'm/grammar', 'm/reading', 'm/writing', 'm/speaking', 'm/smalltalk', 'm/listening'];
+const TIP_ORDER = ['start', 'today', 'practice', 'plan', 'progress', 'settings', 'm/roots', 'm/vocab', 'm/phrasal', 'm/grammar', 'm/reading', 'm/daily', 'm/writing', 'm/speaking', 'm/smalltalk', 'm/listening'];
 const tipsShown = {}; // tips already shown in this session
 
 function tipText(id) { const t = TIPS[id]; return t && ((KO() && window.KO_TIPS && KO_TIPS[id]) || (ES() && t.es) || t.en); }

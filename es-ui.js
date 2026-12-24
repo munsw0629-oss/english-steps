@@ -4,14 +4,37 @@
 'use strict';
 (() => {
 const LV = {Beginner: 'Principiante', Intermediate: 'Intermedio', Fluent: 'Avanzado'};
-const MOD = {'Phrasal verbs': 'Verbos frasales', 'Root words': 'Raíces de palabras', Vocabulary: 'Vocabulario', Grammar: 'Gramática', Reading: 'Lectura', Writing: 'Escritura', Speaking: 'Hablar', 'Small talk': 'Charla casual', Listening: 'Escuchar'};
-const UNIT = {'lesson parts': 'partes de lección', sentences: 'oraciones', questions: 'preguntas', cards: 'tarjetas', lessons: 'lecciones', passages: 'lecturas', pieces: 'textos', phrases: 'frases', replies: 'respuestas', exercises: 'ejercicios', conversations: 'conversaciones', words: 'palabras'};
+const MOD = {'Daily reading': 'Lectura diaria', 'Phrasal verbs': 'Verbos frasales', 'Root words': 'Raíces de palabras', Vocabulary: 'Vocabulario', Grammar: 'Gramática', Reading: 'Lectura', Writing: 'Escritura', Speaking: 'Hablar', 'Small talk': 'Charla casual', Listening: 'Escuchar'};
+const UNIT = {readings: 'lecturas', 'lesson parts': 'partes de lección', sentences: 'oraciones', questions: 'preguntas', cards: 'tarjetas', lessons: 'lecciones', passages: 'lecturas', pieces: 'textos', phrases: 'frases', replies: 'respuestas', exercises: 'ejercicios', conversations: 'conversaciones', words: 'palabras'};
 const DAY = {Sun: 'Dom', Mon: 'Lun', Tue: 'Mar', Wed: 'Mié', Thu: 'Jue', Fri: 'Vie', Sat: 'Sáb'};
 const DECK = {Everyday: 'Cotidiano', Business: 'Negocios', Church: 'Iglesia', 'False friends': 'Falsos amigos', 'Phrasal verbs': 'Verbos frasales'};
 const LANG_ES = {"Arabic": "árabe", "Bengali": "bengalí", "Burmese": "birmano", "Chinese": "chino", "French": "francés", "German": "alemán", "Hindi": "hindi", "Indonesian": "indonesio", "Italian": "italiano", "Japanese": "japonés", "Korean": "coreano", "Persian": "persa", "Polish": "polaco", "Portuguese": "portugués", "Russian": "ruso", "Spanish": "español", "Swahili": "suajili", "Tagalog": "tagalo", "Thai": "tailandés", "Turkish": "turco", "Ukrainian": "ucraniano", "Urdu": "urdu", "Vietnamese": "vietnamita"};
 const PRESET = {Light: 'Ligero', Balanced: 'Equilibrado', Intensive: 'Intensivo'};
 const lv = x => LV[x] || x, md = x => MOD[x] || x, un = x => UNIT[x] || x;
 const U = window.ES_UI_TABLE = {
+  "New: 📰 Daily reading, a new short reading every day (Today or Practice). Listening voices now show 👨 Men and 👩 Women, with a “Deeper voice” switch.": "Nuevo: 📰 Lectura diaria, una lectura corta nueva cada día (Hoy o Practicar). Las voces para escuchar ahora indican 👨 Hombres y 👩 Mujeres, con la opción “Voz más grave”.",
+  "Daily reading": "Lectura diaria",
+  "A new short reading every day.": "Una lectura corta nueva cada día.",
+  "readings": "lecturas",
+  "Today’s reading": "Lectura de hoy",
+  "Earlier reading": "Lectura anterior",
+  "Earlier readings": "Lecturas anteriores",
+  "Done for today. A new one comes tomorrow.": "Listo por hoy. Mañana hay una nueva.",
+  "Shortened from Wikipedia:": "Resumido de Wikipedia:",
+  "Words to look up": "Palabras para buscar",
+  "Tap a word to see its meaning.": "Toca una palabra para ver su significado.",
+  "Which word is missing?": "¿Qué palabra falta?",
+  "Each sentence comes from the reading.": "Cada oración viene de la lectura.",
+  "Could not load the reading. Connect to the internet once, then try again.": "No se pudo cargar la lectura. Conéctate a internet una vez e intenta de nuevo.",
+  "Loading…": "Cargando…",
+  "Try again": "Intentar de nuevo",
+  "Check answers": "Revisar respuestas",
+  "Daily Reader": "Lector diario",
+  "Finish 7 daily readings.": "Termina 7 lecturas diarias.",
+  "Morning Paper": "Periódico de la mañana",
+  "Finish 30 daily readings.": "Termina 30 lecturas diarias.",
+  "Front Page": "Primera plana",
+  "Finish 100 daily readings.": "Termina 100 lecturas diarias.",
   "Listening voices now show 👨 Men and 👩 Women, and “Deeper voice” makes any voice lower (Listening › Choose voices).": "Las voces para escuchar ahora indican 👨 Hombres y 👩 Mujeres, y “Voz más grave” baja el tono de cualquier voz (Escuchar › Elegir voces).",
   "👨 Man": "👨 Hombre",
   "👩 Woman": "👩 Mujer",
@@ -783,8 +806,9 @@ const P = window.ES_UI_PATTERNS = [
   [/^Which word means “(.+)”\?$/, (_, m) => `¿Qué palabra significa “${m}”?`], [/^Which word part means “(.+)”\?$/, (_, m) => `¿Qué parte de palabra significa “${m}”?`], [/^Which reply fits what they said\?$/, '¿Qué respuesta va con lo que te dijeron?'],
   [/^🏅 Medals$/, '🏅 Medallas'], [/^✅ Earned on (.+)$/, (_, d) => `✅ Ganada el ${d}`], [/^🏅 (\d+) medals for what you already did! See Progress › Medals\.$/, (_, n) => `🏅 ¡${n} medallas por lo que ya hiciste! Míralas en Progreso › Medallas.`], [/^(.+) \(locked\)$/, (_, m) => `${U[m] || m} (bloqueada)`],
   [/^(Voice|Female voice|Male voice) (\d+)$/, (_, v, n) => `${({'Voice': 'Voz', 'Female voice': 'Voz de mujer', 'Male voice': 'Voz de hombre'})[v]} ${n}`],
+  [/^About (\d+) min · new every day$/, (_, n) => `Unos ${n} min · nueva cada día`],
   // ---- 1.22: newer screens ----
-  [/^(Root words|Vocabulary|Phrasal verbs|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${a} de ${b} ${un(u)}`],
+  [/^(Root words|Vocabulary|Phrasal verbs|Daily reading|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${a} de ${b} ${un(u)}`],
   [/^(\d+) \/ (\d+) lesson parts$/, (_, a, b) => `${a} / ${b} partes de lección`], [/^lesson parts per day$/, 'partes de lección por día'],
   [/^✅ (\d+) · 💪 (\d+) · 📌 (\d+) · ✨ (\d+) new of (\d+) · (\d+) lesson parts practiced$/, (_, a, b, c, d, e, f) => `✅ ${a} · 💪 ${b} · 📌 ${c} · ✨ ${d} nuevas de ${e} · ${f} partes de lección practicadas`],
   [/^([\d,]+) verbs like give up, look after, find out\.$/, (_, n) => `${n} verbos como give up, look after, find out.`],
@@ -795,7 +819,7 @@ const P = window.ES_UI_PATTERNS = [
   [/^Part (\d) of 5 of this level · (\d+) questions · (\d+) min$/, (_, n, q, m) => `Parte ${n} de 5 de este nivel · ${q} preguntas · ${m} min`], [/^Everything at this level · (\d+) questions · (\d+) min$/, (_, q, m) => `Todo este nivel · ${q} preguntas · ${m} min`],
   [/^Part (\d) of 5$/, (_, n) => `Parte ${n} de 5`], [/^Everything at this level$/, 'Todo este nivel'],
   [/^Score history · (\w+)$/, (_, l) => `Historial de puntajes · ${lv(l)}`], [/^Scores for (.+)$/, (_, e) => `Puntajes de ${e.replace('Final exam', 'Examen final').replace('Exam', 'Examen')}`],
-  [/^(\S+) (Vocabulary|Phrasal verbs|Root words|Grammar|Reading|Writing|Speaking|Small talk|Listening) · (\d+) of (\d+)$/, (_, i, m, a, b) => `${i} ${md(m)} · ${a} de ${b}`],
+  [/^(\S+) (Vocabulary|Phrasal verbs|Daily reading|Root words|Grammar|Reading|Writing|Speaking|Small talk|Listening) · (\d+) of (\d+)$/, (_, i, m, a, b) => `${i} ${md(m)} · ${a} de ${b}`],
   [/^\((\d+) of (\d+) answered\)$/, (_, a, b) => `(${a} de ${b} respondidas)`], [/^Question (\d+)$/, (_, n) => `Pregunta ${n}`],
   [/^(\d+) of (\d+) answered · ([\d:]+) left$/, (_, a, b, t) => `${a} de ${b} respondidas · quedan ${t}`],
   [/^(\d+) questions? (?:is|are) not answered yet\. Finish anyway\?$/, (_, n) => `${n} pregunta${n === '1' ? '' : 's'} sin responder. ¿Terminar de todos modos?`],
@@ -824,7 +848,7 @@ const P = window.ES_UI_PATTERNS = [
   [/^Your phone's language is (.+)\.$/, (_, l) => `El idioma de tu teléfono es ${l}.`], [/^Word meanings will also show in (.+)\.$/, (_, l) => `El significado de las palabras también aparecerá en ${l}.`], [/^No (.+) translation for this word yet\.$/, (_, l) => `Todavía no hay traducción al ${LANG_ES[l] || l} para esta palabra.`],
   [/^(.+) · (Arabic|Bengali|Burmese|Chinese|French|German|Hindi|Indonesian|Italian|Japanese|Korean|Persian|Polish|Portuguese|Russian|Spanish|Swahili|Tagalog|Thai|Turkish|Ukrainian|Urdu|Vietnamese)$/, (_, n, l) => `${n} · ${LANG_ES[l]}`],
   [/^\((noun|verb|adjective|adverb)\)$/, (_, p) => `(${{noun: 'sustantivo', verb: 'verbo', adjective: 'adjetivo', adverb: 'adverbio'}[p]})`],
-  [/^(\S+) (Root words|Vocabulary|Phrasal verbs|Grammar|Reading|Writing|Speaking|Small talk|Listening) goal done for today!$/, (_, i, m) => `${i} ¡Meta de ${md(m)} cumplida hoy!`],
+  [/^(\S+) (Root words|Vocabulary|Phrasal verbs|Daily reading|Grammar|Reading|Writing|Speaking|Small talk|Listening) goal done for today!$/, (_, i, m) => `${i} ¡Meta de ${md(m)} cumplida hoy!`],
   // ---- 1.6 ----
   [/^🏁 Quiz(?: \((\d+)\))?$/, (_, n) => n ? `🏁 Prueba (${n})` : '🏁 Prueba'], [/^🏁 Take the quiz \((\d+)\)$/, (_, n) => `🏁 Hacer la prueba (${n})`], [/^New quiz \((\d+)\)$/, (_, n) => `Nueva prueba (${n})`],
   [/^✅ (\d+) moved to Completed$/, (_, n) => `✅ ${n} pasaron a Terminado`], [/^🔁 (\d+) will come back tomorrow$/, (_, n) => `🔁 ${n} volverán mañana`],
