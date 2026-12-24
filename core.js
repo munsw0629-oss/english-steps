@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.23.0';
-const WHATS_NEW = 'New: 🏅 medals for streaks, complete days, words, exams and more (Progress › Medals). Changing your goals no longer takes away days you already completed. Better word translations.';
+const APP_VERSION = '1.24.0';
+const WHATS_NEW = 'Choose the voices for listening: Listening › Choose voices. Pick one for each speaker and hear it right away.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -68,7 +68,7 @@ function defaults() {
   return {
     v: 1, created: today(),
     profile: {name: '', level: 'B', setup: false},
-    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en', sfx: true},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', voiceL: '', voiceB: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en', sfx: true},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
     log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}, marks: {}, wmist: {}, talkDone: {}, exams: [], examLive: null
   };
@@ -211,17 +211,22 @@ const TTS = {
     const all = speechSynthesis.getVoices();
     this.voices = all.filter(v => /^en([-_]|$)/i.test(v.lang));
   },
+  // Novelty voices (iPhone / Mac) are never chosen automatically
+  odd: v => /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph)\b/i.test(v.name || ''),
+  // Is this sound part of listening practice? (then the voice chosen for listening is used)
+  listening() {
+    const r = route(), L = state.examLive;
+    return (r[0] === 'm' && r[1] === 'listening') || r[0] === 'placement' || (r[0] === 'exams' && r[1] === 'take' && !!L && (L.qs[L.i] || {}).sec === 'listening');
+  },
   voice(speaker) {
     const s = state.settings, list = this.voices;
     if (!list.length) return null;
-    const pref = (s.lang || 'en-US').toLowerCase().replace('_', '-');
-    const sameLang = list.filter(v => v.lang.toLowerCase().replace('_', '-') === pref);
-    const pool = sameLang.length ? sameLang : list;
-    let main = list.find(v => v.voiceURI === s.voice) || pool.find(v => v.default) || pool[0];
-    if (speaker === 'B') {
-      const other = pool.find(v => v !== main) || list.find(v => v !== main);
-      return other || main;
-    }
+    const pref = (s.lang || 'en-US').toLowerCase().replace('_', '-'), by = uri => uri ? list.find(v => v.voiceURI === uri) : null;
+    const nice = list.filter(v => !this.odd(v)), base = nice.length ? nice : list;
+    const sameLang = base.filter(v => v.lang.toLowerCase().replace('_', '-') === pref);
+    const pool = sameLang.length ? sameLang : base;
+    const main = (this.listening() && by(s.voiceL)) || by(s.voice) || pool.find(v => v.default) || pool[0];
+    if (speaker === 'B') return by(s.voiceB) || pool.find(v => v !== main) || base.find(v => v !== main) || main;
     return main;
   },
   // Splits long text into sentence-sized pieces (some browsers stop long speech early).
@@ -266,7 +271,7 @@ const TTS = {
     if (!silent) showAudioBar();
   }
 };
-if (TTS.ok) { TTS.load(); speechSynthesis.onvoiceschanged = () => { TTS.load(); if (route()[0] === 'settings') render(); }; }
+if (TTS.ok) { TTS.load(); speechSynthesis.onvoiceschanged = () => { TTS.load(); if (route()[0] === 'settings' || route()[2] === 'voices') render(); }; }
 const say = (t, o) => TTS.speak(t, o);
 
 // ---------- Highlight a passage and hear it ----------
@@ -759,6 +764,7 @@ SHELL.settings = () => {
     <label class="row between" for="rt" style="margin-top:12px"><b>Speaking speed</b><span class="badge">${s.rate}×</span></label>
     <input id="rt" type="range" min="0.5" max="1.3" step="0.05" value="${s.rate}" data-inp="rate" aria-label="Speaking speed">
     <button style="margin-top:8px" data-say="Hello! This is how I sound. Let's practice English together.">▶ Test the voice</button>
+    ${typeof vcButton === 'function' ? `<div class="eyebrow" style="margin-top:14px">Listening voices</div>${vcButton('#/settings')}` : ''}
     <label class="row between" style="margin-top:14px"><span><b>Listen to highlighted text</b><br><span class="small muted">Shows a Listen button when you highlight words</span></span><input type="checkbox" ${s.selTTS ? 'checked' : ''} data-chg="selTTS" style="width:28px;height:28px;accent-color:var(--accent)"></label>`
     : '<p class="muted">This browser does not support text-to-speech. Try Chrome, Edge or Safari.</p>'}</div>
   <div class="panel"><h2>Sounds</h2><label class="row between" style="margin-top:6px"><span><b>Sound effects</b><br><span class="small muted">A short sound for right and wrong answers</span></span><input type="checkbox" ${s.sfx !== false ? 'checked' : ''} data-chg="sfx" style="width:28px;height:28px;accent-color:var(--accent)"></label></div>

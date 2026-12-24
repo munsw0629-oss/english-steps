@@ -1,5 +1,13 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.24.0
+- 🎙️ Choose voices for listening (voices.js, #/m/listening/voices): one voice for Speaker 1 (also
+  dictation) and one for Speaker 2 (also the Small talk partner). Tap a voice to hear and use it.
+  Open it from Dictation, Talks, a conversation, the listening quiz, or Settings › Voice.
+  Used in listening practice, the listening quiz, listening questions in exams and the level check.
+  The list comes from the device; if a chosen voice is missing, the app picks one automatically.
+- Novelty voices (iPhone / Mac) are never picked automatically any more; they are under "Fun voices".
+
 NEW IN 1.23.0
 - 🏅 Medals (medals.js): 48 medals for streaks (3 → 365 days), complete days, total time, words,
   phrasal verbs, word parts, grammar, reading, speaking, listening, small talk, journal, My words,

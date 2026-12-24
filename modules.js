@@ -763,6 +763,7 @@ ACT.stPlay = b => { const P = S['smalltalk_r_' + b.dataset.id]; if (P && P.url) 
 const dictItems = () => LVS.flatMap(lv => C.listening.dictation[lv].map(s => ({id: 'd:' + s, lv, title: s, go: '#/m/listening/i/' + encodeURIComponent('d:' + s)})));
 const clipItems = () => C.listening.clips.map(c => ({id: 'c:' + c.id, lv: c.lv, title: c.title, sub: `${c.lines.length > 1 ? 'Conversation' : 'Announcement'} · ${c.qs.length} questions`, go: '#/m/listening/talks/' + c.id, es: CES().titles && CES().titles[c.id]}));
 VIEWS.listening = ([sub = 'dictation', id]) => {
+  if (sub === 'voices') return voicesView();
   const lv = modLv('listening'), dItems = dictItems(), cItems = clipItems(), all = dItems.concat(cItems);
   let body = '';
   if (sub === 'dictation' || sub === 'i') {
@@ -789,6 +790,7 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
     return {title: c.title, back: '#/m/listening/talks', html: `<div class="hero"><span class="badge">${lvName(c.lv)}</span> ${statusBadge('listening', 'c:' + id)}<h1 style="margin-top:6px">${esc(c.title)}</h1><p class="muted">Listen first without reading. Then answer the questions.</p></div>
       <div class="panel"><div class="grid2"><button class="primary" data-act="clipPlay" data-id="${id}">▶ Play</button><button data-act="clipPlay" data-id="${id}" data-slow="1">🐢 Slowly</button></div>
         <button class="ghost" style="width:100%;margin-top:8px" data-act="clipShow" data-id="${id}">${L.show ? '🙈 Hide transcript' : '📄 Show transcript'}</button>
+        ${vcButton('#/m/listening/talks/' + id)}
         ${L.show ? `<div style="margin-top:10px">${c.lines.map(([sp, t]) => `<div class="example"><div class="grow"><b>${c.lines.length > 1 ? (sp === 'A' ? 'Speaker 1' : 'Speaker 2') + ':' : ''}</b> ${esc(t)}</div>${sayBtn(t)}</div>`).join('')}</div>` : ''}</div>
       <div class="panel"><h2>Questions</h2>${c.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q[0])}</b>${L.order[i].map(o => `<button class="opt ${L.checked ? (o === q[1] ? 'right' : o === L.ans[i] ? 'wrong' : '') : L.ans[i] === o ? 'on' : ''}" data-act="clipPick" data-id="${id}" data-i="${i}" data-o="${esc(o)}" ${L.checked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`).join('')}
       ${L.checked ? `<div class="fb"><b>Score: ${right} / ${c.qs.length}</b></div><button style="width:100%;margin-top:10px" data-act="clipRetry" data-id="${id}">Try again</button>` : `<button class="primary" style="width:100%;margin-top:14px" data-act="clipCheck" data-id="${id}" ${Object.keys(L.ans).length < c.qs.length ? 'disabled' : ''}>Check answers</button>`}</div>
@@ -807,7 +809,7 @@ VIEWS.listening = ([sub = 'dictation', id]) => {
       <button class="listbtn" data-act="openLink" data-u="https://learningenglish.voanews.com/"><span style="font-size:1.5rem">📻</span><span class="grow">VOA Learning English<small>Slow, clear news and stories at Beginning, Intermediate and Advanced levels. Opens in your browser.</small></span>↗</button>
       <p class="note">Tip: listen once without text, then again with the transcript, then repeat sentences out loud.</p></div>`;
   }
-  return {title: 'Listening', back: '#/practice', html: `${levelTabs('listening')}${tabs([['dictation', '⌨️ Dictation'], ['talks', '💬 Talks'], ['quiz', qTab('listening', all)], ['list', '📋 List'], ['more', '📻 More']], sub, '#/m/listening')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${dItems.filter(i => i.lv === lv).length} sentences · ${cItems.filter(i => i.lv === lv).length} conversations</span>${todayBadge('listening')}</div>${TTS.ok ? '' : '<div class="warnbox">This browser has no text-to-speech, so listening exercises can\'t play. Try Chrome, Edge or Safari.</div>'}${body}`};
+  return {title: 'Listening', back: '#/practice', html: `${levelTabs('listening')}${tabs([['dictation', '⌨️ Dictation'], ['talks', '💬 Talks'], ['quiz', qTab('listening', all)], ['list', '📋 List'], ['more', '📻 More']], sub, '#/m/listening')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${dItems.filter(i => i.lv === lv).length} sentences · ${cItems.filter(i => i.lv === lv).length} conversations</span>${todayBadge('listening')}</div>${TTS.ok ? '' : '<div class="warnbox">This browser has no text-to-speech, so listening exercises can\'t play. Try Chrome, Edge or Safari.</div>'}${body}${sub === 'dictation' || sub === 'talks' || sub === 'quiz' ? vcButton('#/m/listening/' + sub) : ''}`};
 };
 MARK_AFTER.listening = () => render();
 // Listening quiz: hear a sentence and pick it; or answer a question about a conversation (with a Play button)
