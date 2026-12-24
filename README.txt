@@ -1,5 +1,11 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.24.1
+- Choose voices: 👨 Man / 👩 Woman labels and an All / Men / Women filter. Browsers don't report this,
+  so it goes by known voice names; voices with an unknown name have no label and are under All.
+- "Deeper voice" switch for each speaker (settings.deepL, deepB): lowers the pitch of any voice, for
+  devices that have no man's voice.
+
 NEW IN 1.24.0
 - 🎙️ Choose voices for listening (voices.js, #/m/listening/voices): one voice for Speaker 1 (also
   dictation) and one for Speaker 2 (also the Small talk partner). Tap a voice to hear and use it.

@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.24.0';
-const WHATS_NEW = 'Choose the voices for listening: Listening › Choose voices. Pick one for each speaker and hear it right away.';
+const APP_VERSION = '1.24.1';
+const WHATS_NEW = 'Listening voices now show 👨 Men and 👩 Women, and “Deeper voice” makes any voice lower (Listening › Choose voices).';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 
@@ -68,7 +68,7 @@ function defaults() {
   return {
     v: 1, created: today(),
     profile: {name: '', level: 'B', setup: false},
-    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', voiceL: '', voiceB: '', rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en', sfx: true},
+    settings: {theme: 'sage', accent: '', bg: 'plain', mode: 'auto', scale: 1.15, font: 'sans', voice: '', voiceL: '', voiceB: '', deepL: false, deepB: false, rate: 0.9, lang: 'en-US', selTTS: true, ltOn: true, speech: 'browser', deviceReady: false, help: 'en', sfx: true},
     plan: {days: [true, true, true, true, true, true, true], goal: 30, items: presetItems('balanced'), custom: {}},
     log: {}, srs: {}, myWords: [], scores: {}, rootsKnown: {}, journal: [], drafts: {}, marks: {}, wmist: {}, talkDone: {}, exams: [], examLive: null
   };
@@ -229,6 +229,13 @@ const TTS = {
     if (speaker === 'B') return by(s.voiceB) || pool.find(v => v !== main) || base.find(v => v !== main) || main;
     return main;
   },
+  // "Deeper voice" (Choose voices) lowers the pitch; two speakers who share one voice always get different pitches
+  pitch(sp) {
+    const s = state.settings, a = this.listening() && s.deepL ? 0.7 : 1;
+    if (sp !== 'B') return a;
+    const b = s.deepB ? 0.7 : 1;
+    return this.voice('B') !== this.voice('A') || a !== b ? b : b === 1 ? 0.75 : 0.5;
+  },
   // Splits long text into sentence-sized pieces (some browsers stop long speech early).
   chunks(text) {
     const out = []; const re = /[^.!?;:\n]+[.!?;:]*["”']?\s*|\n+/g; let m, buf = '', start = 0;
@@ -253,7 +260,7 @@ const TTS = {
       const q = queue[i], u = new SpeechSynthesisUtterance(q.t);
       const v = this.voice(q.sp); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = state.settings.lang || 'en-US';
       u.rate = (o.rate || state.settings.rate) * (o.slow ? 0.7 : 1);
-      u.pitch = q.sp === 'B' && this.voice('B') === this.voice('A') ? 0.75 : 1;
+      u.pitch = this.pitch(q.sp);
       if (o.onword) u.onboundary = e => { if (e.name === 'word' || e.name === undefined) o.onword(q.at + e.charIndex); };
       u.onend = () => next(i + 1);
       u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { this.busy = false; showAudioBar(); toast('Audio stopped: ' + (e.error || 'unknown error')); } };

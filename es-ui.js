@@ -12,6 +12,16 @@ const LANG_ES = {"Arabic": "árabe", "Bengali": "bengalí", "Burmese": "birmano"
 const PRESET = {Light: 'Ligero', Balanced: 'Equilibrado', Intensive: 'Intensivo'};
 const lv = x => LV[x] || x, md = x => MOD[x] || x, un = x => UNIT[x] || x;
 const U = window.ES_UI_TABLE = {
+  "Listening voices now show 👨 Men and 👩 Women, and “Deeper voice” makes any voice lower (Listening › Choose voices).": "Las voces para escuchar ahora indican 👨 Hombres y 👩 Mujeres, y “Voz más grave” baja el tono de cualquier voz (Escuchar › Elegir voces).",
+  "👨 Man": "👨 Hombre",
+  "👩 Woman": "👩 Mujer",
+  "👨 Men": "👨 Hombres",
+  "👩 Women": "👩 Mujeres",
+  "All": "Todas",
+  "Deeper voice": "Voz más grave",
+  "Makes any voice lower, more like a man's voice": "Hace más grave cualquier voz, más parecida a la de un hombre",
+  "No voice on this device is marked as a man’s voice. Turn on “Deeper voice” above, or try the voices under All.": "Ninguna voz de este dispositivo está marcada como voz de hombre. Activa “Voz más grave” arriba o prueba las voces en Todas.",
+  "No voice on this device is marked as a woman’s voice. Try the voices under All.": "Ninguna voz de este dispositivo está marcada como voz de mujer. Prueba las voces en Todas.",
   "Choose the voices for listening: Listening › Choose voices. Pick one for each speaker and hear it right away.": "Elige las voces para escuchar: Escuchar › Elegir voces. Escoge una para cada persona y óyela al instante.",
   "Voices": "Voces",
   "Choose voices": "Elegir voces",

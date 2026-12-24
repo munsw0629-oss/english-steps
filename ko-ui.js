@@ -15,6 +15,15 @@ const MARK = {Again: '다시', 'Need more practice': '연습 더 필요', Confid
 const LANG_KO = {"Arabic": "아랍어", "Bengali": "벵골어", "Burmese": "미얀마어", "Chinese": "중국어", "French": "프랑스어", "German": "독일어", "Hindi": "힌디어", "Indonesian": "인도네시아어", "Italian": "이탈리아어", "Japanese": "일본어", "Korean": "한국어", "Persian": "페르시아어", "Polish": "폴란드어", "Portuguese": "포르투갈어", "Russian": "러시아어", "Spanish": "스페인어", "Swahili": "스와힐리어", "Tagalog": "타갈로그어", "Thai": "태국어", "Turkish": "튀르키예어", "Ukrainian": "우크라이나어", "Urdu": "우르두어", "Vietnamese": "베트남어"};
 const ex = e => e === 'Final exam' ? '최종 시험' : e.replace(/^Exam (\d)/, '시험 $1');
 window.KO_UI_TABLE = {
+  "Listening voices now show 👨 Men and 👩 Women, and “Deeper voice” makes any voice lower (Listening › Choose voices).": "듣기 목소리를 👨 남자와 👩 여자로 나눠 볼 수 있고, ‘더 낮은 목소리’로 어떤 목소리든 낮출 수 있어요(듣기 › 목소리 고르기).",
+  "👨 Man": "👨 남자",
+  "👩 Woman": "👩 여자",
+  "👨 Men": "👨 남자",
+  "👩 Women": "👩 여자",
+  "Deeper voice": "더 낮은 목소리",
+  "Makes any voice lower, more like a man's voice": "어떤 목소리든 낮춰서 남자 목소리에 가깝게 해요",
+  "No voice on this device is marked as a man’s voice. Turn on “Deeper voice” above, or try the voices under All.": "이 기기에는 남자 목소리로 표시된 것이 없어요. 위의 ‘더 낮은 목소리’를 켜거나 ‘전체’에 있는 목소리를 들어 보세요.",
+  "No voice on this device is marked as a woman’s voice. Try the voices under All.": "이 기기에는 여자 목소리로 표시된 것이 없어요. ‘전체’에 있는 목소리를 들어 보세요.",
   "Choose the voices for listening: Listening › Choose voices. Pick one for each speaker and hear it right away.": "듣기 목소리를 고를 수 있어요: 듣기 › 목소리 고르기. 화자마다 목소리를 고르고 바로 들어 보세요.",
   "Voices": "목소리",
   "Choose voices": "목소리 고르기",
