@@ -12,6 +12,9 @@ const LANG_ES = {"Arabic": "árabe", "Bengali": "bengalí", "Burmese": "birmano"
 const PRESET = {Light: 'Ligero', Balanced: 'Equilibrado', Intensive: 'Intensivo'};
 const lv = x => LV[x] || x, md = x => MOD[x] || x, un = x => UNIT[x] || x;
 const U = window.ES_UI_TABLE = {
+  "30 new reading texts (10 at each level). Studying something again, even if it is ✅ Completed, now counts toward today.": "30 lecturas nuevas (10 en cada nivel). Volver a estudiar algo, aunque esté ✅ Terminado, ahora cuenta para hoy.",
+  "📚 I studied this again today": "📚 Hoy lo estudié otra vez",
+  "✓ Counted toward today": "✓ Cuenta para hoy",
   "New: 📰 Daily reading, a new short reading every day (Today or Practice). Listening voices now show 👨 Men and 👩 Women, with a “Deeper voice” switch.": "Nuevo: 📰 Lectura diaria, una lectura corta nueva cada día (Hoy o Practicar). Las voces para escuchar ahora indican 👨 Hombres y 👩 Mujeres, con la opción “Voz más grave”.",
   "Daily reading": "Lectura diaria",
   "A new short reading every day.": "Una lectura corta nueva cada día.",
@@ -807,6 +810,7 @@ const P = window.ES_UI_PATTERNS = [
   [/^🏅 Medals$/, '🏅 Medallas'], [/^✅ Earned on (.+)$/, (_, d) => `✅ Ganada el ${d}`], [/^🏅 (\d+) medals for what you already did! See Progress › Medals\.$/, (_, n) => `🏅 ¡${n} medallas por lo que ya hiciste! Míralas en Progreso › Medallas.`], [/^(.+) \(locked\)$/, (_, m) => `${U[m] || m} (bloqueada)`],
   [/^(Voice|Female voice|Male voice) (\d+)$/, (_, v, n) => `${({'Voice': 'Voz', 'Female voice': 'Voz de mujer', 'Male voice': 'Voz de hombre'})[v]} ${n}`],
   [/^About (\d+) min · new every day$/, (_, n) => `Unos ${n} min · nueva cada día`],
+  [/^(?:✓ Saved: (\S+) (Again|Need more practice|Confident|Completed) · )?(\d+) of (\d+) at this level$/, (_, i, m, a, b) => `${m ? `✓ Guardado: ${i} ${U[m] || m} · ` : ''}${a} de ${b} en este nivel`],
   // ---- 1.22: newer screens ----
   [/^(Root words|Vocabulary|Phrasal verbs|Daily reading|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${a} de ${b} ${un(u)}`],
   [/^(\d+) \/ (\d+) lesson parts$/, (_, a, b) => `${a} / ${b} partes de lección`], [/^lesson parts per day$/, 'partes de lección por día'],

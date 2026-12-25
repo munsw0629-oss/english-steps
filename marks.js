@@ -50,6 +50,15 @@ function statusBadge(sec, id) {
   return `<span class="badge mk-${r.m}">${MARK[r.m].icon} ${MARK[r.m].label}${r.m === 'again' || r.m === 'more' ? ' · ' + when : ''}</span>`;
 }
 
+// Studying something again (completed items too) counts toward today, once per item per day.
+// Shown on item pages for anything marked on an earlier day. Speaking counts when the phrase is passed, grammar when a part is finished.
+function againHtml(sec, id, cur) {
+  if (!cur || inSession(sec) || sec === 'grammar' || (sec === 'speaking' && canCheckSpeech())) return '';
+  if ((dayLog().it || {})[sec + '|' + id]) return '<p class="small center againok">✓ Counted toward today</p>';
+  return cur.d === today() ? '' : `<button class="againbtn" data-act="studyAgain" data-sec="${sec}" data-id="${esc(id)}">📚 I studied this again today</button>`;
+}
+ACT.studyAgain = b => { countItem(b.dataset.sec, b.dataset.id); render(); };
+
 // ---------- The four mark buttons ----------
 // opts.q: question above the buttons · opts.compact: smaller buttons (flashcards)
 function markBar(sec, id, opts = {}) {
@@ -57,6 +66,7 @@ function markBar(sec, id, opts = {}) {
   return `<div class="markbar ${opts.compact ? 'compact' : ''}" role="group" aria-label="Mark this">
     <p class="eyebrow center">${opts.q || 'How well do you know this?'}</p>
     <div class="marks">${MARK_ORDER.map(m => `<button class="mk mk-${m} ${cur && cur.m === m ? 'on' : ''}" data-act="mark" data-sec="${sec}" data-id="${esc(id)}" data-m="${m}" aria-pressed="${!!(cur && cur.m === m)}"><span class="mk-ic" aria-hidden="true">${MARK[m].icon}</span><b>${MARK[m].label}</b><small>${MARK[m].hint}</small></button>`).join('')}</div>
+    ${againHtml(sec, id, cur)}
     ${cur && !opts.noClear ? `<button class="linkbtn" data-act="markClear" data-sec="${sec}" data-id="${esc(id)}">Clear mark (treat as new)</button>` : ''}
     ${opts.noNav ? '' : navRow(sec, id)}</div>`;
 }

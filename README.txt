@@ -1,5 +1,15 @@
 DAD ENGLISH 1.6.3 — free English study app (GitHub Pages, works offline)
 
+NEW IN 1.26.0
+- 30 new texts in Reading (content/reading-more.js): 10 each for Beginner, Intermediate and Fluent,
+  written for this app, with 4 questions and helpful words each, plus Spanish and Korean titles and word
+  help (CONTENT.es/ko.readGloss). Reading now has 19 texts per level. They are also used in the
+  reading quiz and in exams, so the reading range of Exams 1-5 is wider.
+- Studying something again counts toward the day, completed items too, once per item per day:
+  answering a reading or conversation again, a grammar lesson part, a daily reading, or marking a word
+  or root from the list. Item pages also have a "I studied this again today" button.
+  Speaking still counts only when the phrase is passed.
+
 NEW IN 1.25.0
 - 📰 Daily reading (daily.js, #/m/daily): a new short reading every day at each level, with read aloud,
   tap a word, words to look up and missing-word questions. The last 14 days stay open. It has its own

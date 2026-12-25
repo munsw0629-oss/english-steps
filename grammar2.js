@@ -84,9 +84,9 @@ function gpTable(T) {
 function gpState(id) { const a = state.gparts || (state.gparts = {}); return a[id] || (a[id] = {}); }
 const gpDoneN = id => G_PARTS.filter(p => gpState(id)[p[0]]).length;
 function gpFinish(id, part, score) {
-  const s = gpState(id), first = !s[part];
+  const s = gpState(id);
   s[part] = Math.max(s[part] || 0, score || 1);
-  if (first) addUnits('grammar');
+  countItem('grammar', id + '#' + part);   // each part counts once a day, also when a finished lesson is studied again
   noteItem('grammar', id);
   if (part === 'quiz') {
     state.scores['g:' + id] = Math.max(state.scores['g:' + id] || 0, score);

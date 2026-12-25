@@ -51,9 +51,9 @@ ACT.dailyPick = b => { S.dailyR[b.dataset.id].ans[+b.dataset.i] = b.dataset.o; r
 ACT.dailyCheck = b => {
   const {k, lv} = b.dataset, id = k + '|' + lv, x = dailyFor(lv, k), R = S.dailyR[id]; if (!x || !R) return;
   R.checked = true;
-  const first = dailyScore(lv, k) == null, sc = pct(x.q.filter((q, i) => R.ans[i] === q[1]).length, x.q.length);
+  const sc = pct(x.q.filter((q, i) => R.ans[i] === q[1]).length, x.q.length);
   (state.daily || (state.daily = {}))[id] = Math.max(state.daily[id] || 0, sc);
-  if (first) addUnits('daily');   // each reading counts once
+  countItem('daily', id);   // each reading counts once a day
   save(); render();
 };
 ACT.dailyAgain = b => { delete S.dailyR[b.dataset.id]; render(); };

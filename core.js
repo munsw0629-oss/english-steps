@@ -2,8 +2,8 @@
    routing, shared helpers, and the Today / Practice / Plan / Progress / Settings / Welcome screens.
    No accounts, no server: everything is saved in this browser's local storage. */
 'use strict';
-const APP_VERSION = '1.25.0';
-const WHATS_NEW = 'New: 📰 Daily reading, a new short reading every day (Today or Practice). Listening voices now show 👨 Men and 👩 Women, with a “Deeper voice” switch.';
+const APP_VERSION = '1.26.0';
+const WHATS_NEW = '30 new reading texts (10 at each level). Studying something again, even if it is ✅ Completed, now counts toward today.';
 const KEY = 'english-steps-v1', PHOTO_KEY = 'english-steps-photo';
 const C = window.CONTENT;
 

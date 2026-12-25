@@ -50,7 +50,7 @@ VIEWS.roots = ([sub = 'learn', id]) => {
   const tabSub = sub === 'practice' ? 'quiz' : sub;
   return {title: 'Root words', back: '#/practice', html: `${levelTabs('roots')}${tabs([['learn', '📘 Learn'], ['quiz', qTab('roots', items)], ['list', '📋 List']], tabSub, '#/m/roots')}<div class="row between" style="margin-bottom:10px"><span class="muted small">${items.filter(i => i.lv === lv).length} word parts at this level</span>${todayBadge('roots')}</div>${body}`};
 };
-MARK_AFTER.roots = (id, m, first) => { if (inSession('roots') && first) addUnits('roots'); render(); };
+MARK_AFTER.roots = (id, m, first) => { if (!inSession('roots')) countItem('roots', id); else if (first) { addUnits('roots'); noteItem('roots', id); } render(); };
 function rootQuizQ(it) {
   const r = findRoot(it.id); if (!r) return null;
   const all = C.roots.map(rootObj), ex = pick(r.ex, 1)[0], others = shuffle(all.filter(x => !rootsClash(x, r))), t = Math.floor(Math.random() * 3);
@@ -203,7 +203,7 @@ ACT.vFlip = (b, e) => {
   V.flip = !V.flip;
   const c = $('vcard'); if (c) c.classList.toggle('flipped', V.flip); else render();
 };
-MARK_AFTER.vocab = MARK_AFTER.phrasal = id => { const sec = vstudy(), V = S[sec + '_s']; if (inSession(sec) && V && V.q[V.i] === id) { V.seen = V.seen || {}; if (!V.seen[id]) { V.seen[id] = 1; V.n++; addUnits(sec); } } render(); };
+MARK_AFTER.vocab = MARK_AFTER.phrasal = id => { const sec = vstudy(), V = S[sec + '_s']; if (inSession(sec) && V && V.q[V.i] === id) { V.seen = V.seen || {}; if (!V.seen[id]) { V.seen[id] = 1; V.n++; addUnits(sec); noteItem(sec, id); } } else if (!inSession(sec)) countItem(sec, id); render(); };
 ACT.vEnd = () => { delete S[vstudy() + '_s']; render(); };
 function vocabQuizQ(it) {
   const w = word(it.id); if (!w) return null;
@@ -282,7 +282,7 @@ ACT.gCheck = b => {
   const id = b.dataset.id, G = S['grammar_' + id], g = C.grammar.find(x => x.id === id);
   G.checked = true; const sc = pct(g.ex.filter((e, i) => isRight(e, G.ans[i])).length, g.ex.length);
   state.scores['g:' + id] = Math.max(state.scores['g:' + id] || 0, sc);
-  if (!G.logged) { G.logged = true; addUnits('grammar'); noteItem('grammar', id); } save(); render();
+  countItem('grammar', id); save(); render();
 };
 ACT.gRetry = b => { S['grammar_' + b.dataset.id] = {ans: {}, checked: false, logged: true}; render(); };
 
@@ -324,7 +324,7 @@ VIEWS.reading = ([id]) => {
     <div class="panel"><div class="row" style="margin-bottom:12px"><button class="primary" data-act="readAll">▶ Read aloud</button><button data-act="readAll" data-slow="1">🐢 Slowly</button><button class="${tap ? 'on' : ''}" data-act="readTap" aria-pressed="${tap}">👆 Tap a word</button></div>
       <div class="passage ${tap ? 'tap' : ''}" id="passage">${P.html}</div>
       <p class="note">${tap ? 'Tap any word to hear it and see its meaning.' : 'Tip: highlight a word to look it up, or a sentence to hear just that part.'}</p>${r.source ? `<p class="small muted notr" style="margin-top:6px">📚 ${esc(r.source)}</p>` : ''}</div>
-    ${r.gloss.length ? `<div class="panel"><h2>Helpful words</h2>${r.gloss.map(([w, d]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(d)}${esHtml(esFor(w), 'inline')}</div>${sayBtn(w)}</div>`).join('')}</div>` : ''}
+    ${r.gloss.length ? `<div class="panel"><h2>Helpful words</h2>${r.gloss.map(([w, d]) => `<div class="example"><div class="grow"><b>${esc(w)}</b> — ${esc(d)}${esHtml((CES().readGloss || {})[w] || esFor(w), 'inline')}</div>${sayBtn(w)}</div>`).join('')}</div>` : ''}
     <div class="panel"><h2>Questions</h2>${r.qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q[0])}</b>${R.order[i].map(o => `<button class="opt ${R.checked ? (o === q[1] ? 'right' : o === R.ans[i] ? 'wrong' : '') : R.ans[i] === o ? 'on' : ''}" data-act="rPick" data-id="${id}" data-i="${i}" data-o="${esc(o)}" ${R.checked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`).join('')}
     ${R.checked ? `<div class="fb ${right === r.qs.length ? 'good' : ''}"><b>Score: ${right} / ${r.qs.length}</b></div><button style="width:100%;margin-top:10px" data-act="rRetry" data-id="${id}">Try again</button>`
       : `<button class="primary" style="width:100%;margin-top:14px" data-act="rCheck" data-id="${id}" ${Object.keys(R.ans).length < r.qs.length ? 'disabled' : ''}>Check answers</button>`}</div>
@@ -345,7 +345,7 @@ ACT.rCheck = b => {
   const id = b.dataset.id, R = S['reading_' + id], r = C.reading.find(x => x.id === id);
   R.checked = true; const sc = pct(r.qs.filter((q, i) => R.ans[i] === q[1]).length, r.qs.length);
   state.scores['r:' + id] = Math.max(state.scores['r:' + id] || 0, sc);
-  if (!R.logged) { R.logged = true; addUnits('reading'); noteItem('reading', id); } save(); render();
+  countItem('reading', id); save(); render();
 };
 ACT.rRetry = b => { const r = C.reading.find(x => x.id === b.dataset.id); S['reading_' + b.dataset.id] = {ans: {}, checked: false, logged: true, order: r.qs.map(q => shuffle(q.slice(1)))}; render(); };
 
@@ -832,7 +832,7 @@ ACT.clipCheck = b => {
   const id = b.dataset.id, L = S['listening_' + id], c = C.listening.clips.find(x => x.id === id);
   L.checked = true; L.show = true; const sc = pct(c.qs.filter((q, i) => L.ans[i] === q[1]).length, c.qs.length);
   state.scores['l:' + id] = Math.max(state.scores['l:' + id] || 0, sc);
-  if (!L.logged) { L.logged = true; addUnits('listening'); noteItem('listening', 'c:' + id); } save(); render();
+  countItem('listening', 'c:' + id); save(); render();
 };
 ACT.clipRetry = b => { const c = C.listening.clips.find(x => x.id === b.dataset.id); S['listening_' + b.dataset.id] = {ans: {}, checked: false, show: false, logged: true, order: c.qs.map(q => shuffle(q.slice(1)))}; render(); };
 ACT.openLink = b => window.open(b.dataset.u, '_blank', 'noopener');

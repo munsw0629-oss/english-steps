@@ -15,6 +15,9 @@ const MARK = {Again: '다시', 'Need more practice': '연습 더 필요', Confid
 const LANG_KO = {"Arabic": "아랍어", "Bengali": "벵골어", "Burmese": "미얀마어", "Chinese": "중국어", "French": "프랑스어", "German": "독일어", "Hindi": "힌디어", "Indonesian": "인도네시아어", "Italian": "이탈리아어", "Japanese": "일본어", "Korean": "한국어", "Persian": "페르시아어", "Polish": "폴란드어", "Portuguese": "포르투갈어", "Russian": "러시아어", "Spanish": "스페인어", "Swahili": "스와힐리어", "Tagalog": "타갈로그어", "Thai": "태국어", "Turkish": "튀르키예어", "Ukrainian": "우크라이나어", "Urdu": "우르두어", "Vietnamese": "베트남어"};
 const ex = e => e === 'Final exam' ? '최종 시험' : e.replace(/^Exam (\d)/, '시험 $1');
 window.KO_UI_TABLE = {
+  "30 new reading texts (10 at each level). Studying something again, even if it is ✅ Completed, now counts toward today.": "새 읽기 글 30개(단계마다 10개). ✅ 완료한 것을 다시 공부해도 이제 오늘 분량에 들어가요.",
+  "📚 I studied this again today": "📚 오늘 다시 공부했어요",
+  "✓ Counted toward today": "✓ 오늘 분량에 들어갔어요",
   "New: 📰 Daily reading, a new short reading every day (Today or Practice). Listening voices now show 👨 Men and 👩 Women, with a “Deeper voice” switch.": "새 기능: 📰 매일 읽기, 날마다 새로운 짧은 글(오늘 또는 연습). 듣기 목소리를 👨 남자와 👩 여자로 나눠 볼 수 있고 ‘더 낮은 목소리’도 있어요.",
   "Daily reading": "매일 읽기",
   "A new short reading every day.": "날마다 새로운 짧은 글.",
@@ -1120,6 +1123,7 @@ const P = window.KO_UI_PATTERNS = [
   [/^🏅 Medals$/, '🏅 메달'], [/^✅ Earned on (.+)$/, (_, d) => `✅ ${d}에 받음`], [/^🏅 (\d+) medals for what you already did! See Progress › Medals\.$/, (_, n) => `🏅 지금까지 한 학습으로 메달 ${n}개를 받았어요! 진도 › 메달에서 보세요.`], [/^(.+) \(locked\)$/, (_, m) => `${window.KO_UI_TABLE[m] || m} (잠김)`],
   [/^(Voice|Female voice|Male voice) (\d+)$/, (_, v, n) => `${({'Voice': '목소리', 'Female voice': '여자 목소리', 'Male voice': '남자 목소리'})[v]} ${n}`],
   [/^About (\d+) min · new every day$/, (_, n) => `약 ${n}분 · 매일 새 글`],
+  [/^(?:✓ Saved: (\S+) (Again|Need more practice|Confident|Completed) · )?(\d+) of (\d+) at this level$/, (_, i, m, a, b) => `${m ? `✓ 저장됨: ${i} ${MARK[m]} · ` : ''}이 단계 ${b}개 중 ${a}번째`],
   // ---- 1.22: newer screens ----
   [/^(Root words|Vocabulary|Phrasal verbs|Daily reading|Grammar|Reading|Writing|Speaking|Small talk|Listening): (\d+) of (\d+) (.+)$/, (_, m, a, b, u) => `${md(m)}: ${un(u)} ${b}개 중 ${a}개`],
   [/^(\d+) \/ (\d+) lesson parts$/, (_, a, b) => `레슨 파트 ${a} / ${b}`], [/^lesson parts per day$/, '하루 레슨 파트 수'],
